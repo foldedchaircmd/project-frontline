@@ -30,7 +30,7 @@ describe("versioned world state", () => {
 
   it("returns the same state when zero steps are requested", () => {
     const world = createWorldState({ value: 1 });
-    const update = vi.fn(stepWorld);
+    const update = vi.fn((data: { value: number }) => data);
     expect(advanceWorld(world, 0, update)).toBe(world);
     expect(update).not.toHaveBeenCalled();
   });
@@ -120,7 +120,7 @@ describe("simulation runtime", () => {
     expect(runtime.world.data).toEqual({ food: 4, events: ["tick-1"] });
   });
 
-  it("runs multiple fixed updates at accelerated speed without skipping steps", () => {
+  it("keeps clock and world aligned at accelerated speed", () => {
     const start = createSimulationRuntime<TestWorld>({ food: 10, events: [] });
     const fast = {
       ...start,
@@ -131,6 +131,26 @@ describe("simulation runtime", () => {
     expect(result.steps).toBe(1);
     expect(result.runtime.world.data.events).toEqual(["tick-1"]);
     expect(result.runtime.world.tick).toBe(result.runtime.clock.tick);
+  });
+
+  it("applies accelerated ticks over successive bounded frames", () => {
+    const start = createSimulationRuntime<TestWorld>({ food: 10, events: [] });
+    const fast = {
+      ...start,
+      clock: setSimulationSpeed(start.clock, 4),
+    };
+    let runtime = fast;
+    let totalSteps = 0;
+
+    for (let frame = 0; frame < 4; frame += 1) {
+      const result = advanceSimulation(runtime, 250, stepWorld);
+      runtime = result.runtime;
+      totalSteps += result.steps;
+    }
+
+    expect(totalSteps).toBe(4);
+    expect(runtime.world.tick).toBe(4);
+    expect(runtime.world.data.events).toEqual(["tick-1", "tick-2", "tick-3", "tick-4"]);
   });
 
   it("keeps deterministic output across repeated frame sequences", () => {
