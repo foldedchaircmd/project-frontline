@@ -117,13 +117,21 @@ These results apply to the Task 3A PR head, not automatically to this new docume
 
 Full record: `docs/HISTORICAL_SOURCES.md` section 9.
 
-- Ellis sketch map "German Dispositions on 10th May 1940": visually inspected from an owner-attached image. Operational evidence only; its legend does not define the solid lines.
-- Army University Press Figure 1.1: caption and extracted text read; graphic not seen.
-- RAF Map 4 and Map 109: not opened. The session's network settings and fetch allowlist did not give access to the map pages.
-- Political status, frontier detail and any province-level claim remain unresolved.
-- Documentation only: no application code, ownership data or geometry changed.
+- **M1 — Ellis, “German Dispositions on 10th May 1940”:** owner-attached reproduction inspected at 256 × 336 px. It depicts German Army Group dispositions. Its legend keys dash-dot Army Group boundaries but does not define the solid lines. Fine frontier detail remains unresolved.
+- **M2 — Army University Press Figure 1.1:** caption and extracted text are available, but the graphic itself has not been seen.
+- **M3 — RAF Air Ministry Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940”:** official RAF online entry identifies Map 4 and describes operational boundaries and initial/subsequent thrust arrows. The graphic itself has not been visually inspected.
+- **M4 — RAF AHB “Targets Attacked by the Royal Air Force, May 10th 1940 to May 14/15th 1940”:** the owner reports inspecting the supplied image. The image's title, dates, scale and legend correspond to the official RAF entry for **Map No. 109**. The number is not legible on the image itself; official RAF page confirms the map number and metadata. It depicts dated RAF air attacks and includes a keyed dash-dot international-boundary symbol. It does not depict army positions, a ground front, advance arrows, occupation, annexation or legal status.
+- **M1/M4 comparison:** different subjects (German ground dispositions versus RAF air targets); no broad conflict was noticed. M1's solid lines are not keyed; M4 explicitly keys its dash-dot international-boundary lines. Eupen-Malmedy boundary detail remains unresolved.
+- **M5 — Ellis, “Europe in 1939 and 1940”, p. 329:** HyperWar index lead only; image not opened. Candidate political map.
+- No dated political map has been inspected and no province ownership or geometry has changed.
 
-Remaining gates: finish 2c-maps, then 2c-regions, 2c-exceptions, and only then 2c-ownership.
+### Files updated in this 2c-maps pass
+
+- `docs/HISTORICAL_SOURCES.md`: expanded section 9 with the RAF Map No. 109 observation, source confirmation, legend interpretation, limitations and evidence table.
+- `docs/TASKS.md`: 2c-maps remains unchecked and lists the outstanding map graphics and political map.
+- `HANDOFF.md`: records progress and preserves Task 3A implementation and verification details.
+
+Documentation only. No application code, ownership data, runtime integration or geography changes.
 
 ## Next task — finish 2c-maps
 
