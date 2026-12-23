@@ -6,12 +6,12 @@
 - Repository: `foldedchaircmd/project-frontline`
 - Feature branch: `gameplay/faction-scenario-foundation`
 - Base: `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`
-- The remote feature branch existed as an empty branch at the base commit; this session added the Task 3A implementation to it.
-- This handoff was prepared through the GitHub integration. The user's local checkout was not inspected or modified.
+- Draft review: PR #4 — Add reusable faction and scenario foundation.
+- The GitHub-connected session modified the remote branch. The user's local checkout was not inspected or changed.
 
 ## Current project state
 
-### Implemented and confirmed before this task
+### Implemented before this task
 
 - Vite + TypeScript browser application using a Canvas 2D map renderer.
 - Pan and zoom physical map of western and central Europe.
@@ -53,11 +53,19 @@ The scenario validator checks:
 
 Neutral provinces are permitted by omission. The validator does not impose CSS colour syntax rules or catalogue-wide scenario ID uniqueness; those concerns belong to future data/catalogue layers.
 
-## Verification status
+## Verification
 
-- The pre-task baseline on `main` was reported by the project owner as 7 test files / 40 tests passing, with `npm ci` and `npm run build` successful.
-- This GitHub-connected session did not execute Node.js or run local test/build commands.
-- The repository's pull-request workflow runs province-data regeneration verification, `npm test`, `npm run build` and `npm audit --audit-level=high`. Confirm its result on this branch's pull request before merging; do not treat the earlier 40-test baseline as verification of Task 3A.
+GitHub Actions **Project checks**, run #41 on PR #4, passed:
+
+- Dependency installation completed.
+- Province data regeneration and no-diff check passed.
+- `npm test`: 8 test files, 56 tests passed.
+- `npm run build`: production build passed.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+
+Run: https://github.com/foldedchaircmd/project-frontline/actions/runs/51336610627
+
+These checks ran on GitHub's Node.js 22.12.0 runner. No local Node.js commands were executed from this GitHub-connected session.
 
 ## Known limitations
 
