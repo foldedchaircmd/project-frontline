@@ -11,7 +11,6 @@ import {
   type SupplyQuantities,
 } from "../src/sim/supplyClasses";
 import { stepSupplyNetwork } from "../src/sim/supply";
-import { testTheatre } from "../src/data/testTheatre";
 
 const z = (): SupplyQuantities => ({ food: 0, ammunition: 0, fuel: 0 });
 const q = (food: number, ammunition: number, fuel: number): SupplyQuantities =>
@@ -83,6 +82,21 @@ describe("unit-specific supply classes", () => {
       requested: 12, delivered: 12, coveragePercent: 100,
     });
     expect(delivered.reports.front?.byCommodity.ammunition.coveragePercent).toBe(100);
+  });
+
+  it("reserves commodity convoy capacity before general-store dispatch", () => {
+    const formation = testFormationState.formations.find((item) => item.id === "west-infantry-1");
+    expect(formation).toBeDefined();
+    if (!formation) return;
+    const result = stepSupplyNetwork(
+      testSupplyState,
+      [formation],
+      1,
+      [{ routeEdgeIds: ["west-road-depot-meadow"], amount: 50 }],
+    );
+    expect(result.shipments.find((shipment) =>
+      shipment.routeEdgeIds.includes("west-road-depot-meadow"),
+    )?.amount).toBe(20);
   });
 
   it("limits class convoy dispatch by remaining shared road and rail throughput", () => {

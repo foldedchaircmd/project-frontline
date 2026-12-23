@@ -344,7 +344,9 @@ export function stepSupplyCommodities(
     for (const entry of [...entries].sort((a, b) =>
       b.priority - a.priority || compareIds(a.formation.id, b.formation.id),
     )) {
-      const current = stores.get(nodeId) ?? zeroQuantities();
+      const current: Record<SupplyCommodity, number> = {
+        ...(stores.get(nodeId) ?? zeroQuantities()),
+      };
       const byCommodity = {} as Record<SupplyCommodity, SupplyCommodityStatus>;
       for (const commodity of SUPPLY_COMMODITIES) {
         const delivered = Math.min(current[commodity], entry.demand[commodity]);
