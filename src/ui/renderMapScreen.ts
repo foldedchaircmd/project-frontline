@@ -1,23 +1,28 @@
 export function renderMapScreen(): string {
-  return `
-    <main class="atlas">
-      <canvas tabindex="0" role="application"
-        aria-label="Physical map of western and central Europe. Drag or use arrow keys to pan; scroll or use plus and minus to zoom."></canvas>
-      <div class="neatline" aria-hidden="true"></div>
-      <header class="cartouche">
-        <h1>Project Frontline</h1>
-        <p>Western and central Europe, physical</p>
-        <p class="map-status" role="status">Loading the map…</p>
-      </header>
-      <nav class="zoom" aria-label="Map zoom">
-        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
-        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
-        <button type="button" data-zoom="fit">Whole map</button>
-      </nav>
-      <footer class="margin-note">
-        <div class="scale"><span class="scale-rule"></span><span class="scale-text"></span></div>
-        <p>Natural Earth 1:10m. Present-day coastlines and rivers. No relief or land cover yet.</p>
-      </footer>
-    </main>
-  `;
+  return [
+    '<main class="atlas">',
+    '  <canvas tabindex="0" role="application" aria-label="Physical map of western and central Europe. Drag or use arrow keys to pan; scroll or use plus and minus to zoom."></canvas>',
+    '  <div class="neatline" aria-hidden="true"></div>',
+    '  <header class="cartouche">',
+    '    <h1>Project Frontline</h1>',
+    '    <p>Western and central Europe, physical</p>',
+    '    <p class="map-status" role="status">Loading the map…</p>',
+    '  </header>',
+    '  <nav class="zoom" aria-label="Map zoom">',
+    '    <button type="button" data-zoom="in" aria-label="Zoom in">+</button>',
+    '    <button type="button" data-zoom="out" aria-label="Zoom out">−</button>',
+    '    <button type="button" data-zoom="fit">Whole map</button>',
+    '  </nav>',
+    '  <footer class="margin-note">',
+    '    <div class="scale"><span class="scale-rule"></span><span class="scale-text"></span></div>',
+    '    <p>Natural Earth 1:10m. Relief is currently available only for the Alps sample.</p>',
+    '    <details class="source-note">',
+    '      <summary>Relief source and attribution</summary>',
+    '      <p>Copernicus DEM GLO-90 is a Digital Surface Model (DSM), not a bare-earth terrain model. It can include vegetation and buildings. The current game asset covers only the N45 E006 Alps tile.</p>',
+    '      <p>produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved</p>',
+    '      <p><a href="https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM" target="_blank" rel="noreferrer">Copernicus DEM product and licence information</a></p>',
+    '    </details>',
+    '  </footer>',
+    '</main>',
+  ].join("\\n");
 }

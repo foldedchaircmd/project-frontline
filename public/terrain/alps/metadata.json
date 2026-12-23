@@ -1,0 +1,53 @@
+{
+  "schemaVersion": 1,
+  "source": "Copernicus DEM GLO-90",
+  "product": "Copernicus_DSM_COG_30_N45_00_E006_00_DEM",
+  "sourceUrl": "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_30_N45_00_E006_00_DEM/Copernicus_DSM_COG_30_N45_00_E006_00_DEM.tif",
+  "licenceUrl": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+  "attribution": "produced using Copernicus WorldDEM-90 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved",
+  "modelType": "Digital Surface Model",
+  "verticalDatum": "EGM2008 (EPSG:3855), specified by the Copernicus DEM product documentation; not encoded in the inspected sample GeoTIFF tags.",
+  "crs": "EPSG:4326",
+  "width": 1200,
+  "height": 1200,
+  "bounds": {
+    "west": 5.999583333333334,
+    "south": 45.000416666666666,
+    "east": 6.999583333333334,
+    "north": 46.000416666666666
+  },
+  "pixelCenterWest": 6.0,
+  "pixelCenterNorth": 46.0,
+  "pixelSizeLongitude": 0.0008333333333333334,
+  "pixelSizeLatitude": 0.0008333333333333334,
+  "heightFile": "height.int16le",
+  "hillshadeFile": "hillshade.png",
+  "hillshadeProjection": "EPSG:3857",
+  "hillshadeWidth": 1200,
+  "hillshadeHeight": 1712,
+  "hillshadeBounds": [
+    667870.5616384776,
+    5621587.082069597,
+    779190.0524317512,
+    5780415.9916331675
+  ],
+  "noDataValue": -32768,
+  "units": "m",
+  "storage": "signed Int16 little-endian",
+  "sourceNoData": null,
+  "sourcePixelInterpretation": "Point",
+  "sourceTags": {
+    "AREA_OR_POINT": "Point"
+  },
+  "imageStructureTags": {
+    "LAYOUT": "COG",
+    "COMPRESSION": "DEFLATE",
+    "INTERLEAVE": "BAND",
+    "PREDICTOR": "3"
+  },
+  "processing": {
+    "heightConversion": "Float32 source metres rounded to nearest metre using numpy.rint (round-to-even); invalid cells stored as -32768.",
+    "rowOrder": "north-to-south, row-major",
+    "hillshade": "Central differences; east-west spacing varies by row with cos(latitude); 315° azimuth, 45° altitude; 24-pixel transparent edge feather, then bilinear warp to EPSG:3857 for exact map projection alignment."
+  }
+}

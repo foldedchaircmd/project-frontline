@@ -1,10 +1,11 @@
-import type { Geography, Polygon, Ring } from "../../geo/geography";
+import type { Geography, Polygon, Ring, Bounds } from "../../geo/geography";
 import { project, unprojectLat, WORLD, zoomLevel, type Camera, type Size } from "./camera";
 
 const INK = "#3a2d1e";
 const SEA = "#a7ae9e";
 const LAND = "#d8c699";
 const WATER_INK = "#4c676b";
+const RELIEF_MIN_ZOOM = 6.4;
 export const FONT = '"Old Standard TT", "Old Standard", Georgia, serif';
 
 interface Level {
@@ -12,9 +13,15 @@ interface Level {
   readonly path: Path2D;
 }
 
+export interface TerrainOverlay {
+  readonly image: CanvasImageSource;
+  readonly bounds: Bounds;
+}
+
 export interface MapPaths {
   readonly geography: Geography;
   readonly land: readonly Path2D[];
+  readonly landClip: Path2D;
   readonly lakes: readonly Level[];
   readonly rivers: readonly Level[];
   readonly grain: CanvasPattern | null;
@@ -54,6 +61,7 @@ export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography):
   return {
     geography,
     land: [area(geography.land), area(geography.islands)],
+    landClip: area([...geography.land, ...geography.islands]),
     lakes: geography.lakes.map((lake) => ({ minZoom: lake.minZoom, path: area([lake.rings]) })),
     rivers: geography.rivers.map((river) => {
       const path = new Path2D();
@@ -64,7 +72,14 @@ export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography):
   };
 }
 
-export function drawMap(ctx: CanvasRenderingContext2D, map: MapPaths, camera: Camera, size: Size, ratio: number) {
+export function drawMap(
+  ctx: CanvasRenderingContext2D,
+  map: MapPaths,
+  camera: Camera,
+  size: Size,
+  ratio: number,
+  terrain: TerrainOverlay | null = null,
+) {
   const { scale } = camera;
   const zoom = zoomLevel(camera);
   const originX = size.width / 2 - camera.x * scale;
@@ -80,11 +95,10 @@ export function drawMap(ctx: CanvasRenderingContext2D, map: MapPaths, camera: Ca
   ctx.fillStyle = SEA;
   ctx.fillRect(0, 0, size.width, size.height);
 
-  // Engraved water lines: rings stepping out from the real coastline.
   worldSpace();
   ctx.lineJoin = ctx.lineCap = "round";
   for (const [width, alpha] of [[19, 0.12], [13, 0.2], [7.5, 0.32]] as const) {
-    for (const [colour, w] of [[`rgba(58,45,30,${alpha})`, width], [SEA, width - 1.7]] as const) {
+    for (const [colour, w] of [["rgba(58,45,30," + alpha + ")", width], [SEA, width - 1.7]] as const) {
       ctx.strokeStyle = colour;
       ctx.lineWidth = w / scale;
       for (const path of map.land) ctx.stroke(path);
@@ -99,10 +113,24 @@ export function drawMap(ctx: CanvasRenderingContext2D, map: MapPaths, camera: Ca
     ctx.stroke(path);
   }
 
+  // Relief is restricted to the real DEM bounds, clipped to land and hidden at
+  // overview zooms. Transparent feathering prevents a hard rectangular tile edge.
+  if (terrain && zoom >= RELIEF_MIN_ZOOM) {
+    const [left, top] = project(terrain.bounds.west, terrain.bounds.north);
+    const [right, bottom] = project(terrain.bounds.east, terrain.bounds.south);
+    ctx.save();
+    ctx.clip(map.landClip, "evenodd");
+    ctx.globalCompositeOperation = "multiply";
+    ctx.globalAlpha = 0.28;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(terrain.image, left, top, right - left, bottom - top);
+    ctx.restore();
+  }
+
   ctx.strokeStyle = WATER_INK;
   for (const river of map.rivers) {
     if (river.minZoom > zoom + 0.6) continue;
-    // Rivers that appear at wide views are the major ones and are drawn heavier.
     ctx.lineWidth = Math.min(2.6, 0.7 + Math.max(0, zoom - river.minZoom) * 0.35) / scale;
     ctx.stroke(river.path);
   }
@@ -130,7 +158,7 @@ function drawGraticule(ctx: CanvasRenderingContext2D, size: Size, toScreen: ToSc
   ctx.strokeStyle = "rgba(58,45,30,0.17)";
   ctx.fillStyle = INK;
   ctx.lineWidth = 0.7;
-  ctx.font = `12px ${FONT}`;
+  ctx.font = "12px " + FONT;
   ctx.textAlign = "left";
   ctx.textBaseline = "top";
   for (let lon = -10; lon <= 25; lon += 5) {
@@ -139,7 +167,7 @@ function drawGraticule(ctx: CanvasRenderingContext2D, size: Size, toScreen: ToSc
     ctx.moveTo(x, 0);
     ctx.lineTo(x, size.height);
     ctx.stroke();
-    ctx.fillText(lon === 0 ? "0°" : `${Math.abs(lon)}° ${lon < 0 ? "W" : "E"}`, x + 4, 15);
+    ctx.fillText(lon === 0 ? "0°" : Math.abs(lon) + "° " + (lon < 0 ? "W" : "E"), x + 4, 15);
   }
   for (let lat = 45; lat <= 55; lat += 5) {
     const [, y] = toScreen(0, lat);
@@ -147,7 +175,7 @@ function drawGraticule(ctx: CanvasRenderingContext2D, size: Size, toScreen: ToSc
     ctx.moveTo(0, y);
     ctx.lineTo(size.width, y);
     ctx.stroke();
-    ctx.fillText(`${lat}° N`, 16, y + 4);
+    ctx.fillText(lat + "° N", 16, y + 4);
   }
 }
 
@@ -159,7 +187,6 @@ function drawLettering(ctx: CanvasRenderingContext2D, geography: Geography, zoom
     taken.push([x, y, w, h]);
     return true;
   };
-
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = INK;
@@ -170,7 +197,7 @@ function drawLettering(ctx: CanvasRenderingContext2D, geography: Geography, zoom
     const [x, y] = toScreen(range.lon, range.lat);
     const major = range.minZoom <= 4;
     ctx.save();
-    ctx.font = `italic ${major ? 21 : 15}px ${FONT}`;
+    ctx.font = "italic " + (major ? 21 : 15) + "px " + FONT;
     ctx.letterSpacing = major ? "0.28em" : "0.14em";
     const width = ctx.measureText(range.name).width;
     const radians = (-range.tilt * Math.PI) / 180;
@@ -187,10 +214,10 @@ function drawLettering(ctx: CanvasRenderingContext2D, geography: Geography, zoom
   }
 
   if (zoom < 6.8) return;
-  ctx.font = `13px ${FONT}`;
+  ctx.font = "13px " + FONT;
   for (const peak of [...geography.peaks].sort((a, b) => b.elevation - a.elevation)) {
     const [x, y] = toScreen(peak.lon, peak.lat);
-    const label = `${peak.name}, ${peak.elevation} m`;
+    const label = peak.name + ", " + peak.elevation + " m";
     const width = ctx.measureText(label).width + 8;
     if (!claim(x - width / 2, y - 6, width, 26)) continue;
     ctx.beginPath();
@@ -205,7 +232,6 @@ function drawLettering(ctx: CanvasRenderingContext2D, geography: Geography, zoom
   }
 }
 
-/** A round-number scale bar, correct at the latitude in the middle of the view. */
 export function scaleBar(camera: Camera): { km: number; pixels: number } {
   const metresPerPixel = (40_075_017 * Math.cos((unprojectLat(camera.y) * Math.PI) / 180)) / (WORLD * camera.scale);
   const target = (metresPerPixel * 150) / 1000;
