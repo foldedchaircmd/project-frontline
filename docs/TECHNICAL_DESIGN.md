@@ -5,12 +5,14 @@
 - Browser application: Vite + TypeScript.
 - Tests: Vitest.
 - UI: plain HTML and CSS; no component framework.
-- Planned strategic-map renderer: Canvas 2D.
+- Strategic-map renderer: Canvas 2D (`src/ui/map/`).
 - Node.js requirement: 22.12.0 or newer.
 
 ## Source layout
 
 - `src/sim/`: domain models and simulation rules. No DOM or rendering imports.
+- `src/geo/`: physical geography types. No ownership or rendering data.
+- `scripts/`: data build scripts; output goes to `public/geo/`.
 - `src/data/`: scenario data such as factions, provinces, units and cities.
 - `src/ui/`: rendering, layout and input handling.
 - `tests/`: model and simulation tests.
@@ -37,3 +39,28 @@
 - Prefer a compact, legible strategic map and purpose-built interfaces.
 - Avoid generic dashboard patterns, robotic copy, gratuitous gradients/glow and decorative UI.
 - Historical data must be sourced and distinguished from gameplay abstractions.
+
+## Geography pipeline
+
+`node scripts/build-geodata.mjs` downloads Natural Earth v5.1.2, clips it to 11°W–27°E, 41°–57°N (plus a 2° margin), rounds to 0.001° and writes `public/geo/central-europe.json` (about 1.1 MB, 330 KB gzipped). The output is committed so the app needs no network source at runtime. Source file SHA-256 hashes are stored in the output.
+
+Display is Web Mercator. Data stays in longitude/latitude; future distance and movement rules must use geodesic distances, not screen or Mercator units.
+
+Political data references geography by location and never modifies it. Procedural worlds should produce the same `Geography` shape.
+
+### Data sources
+
+| Layer | Source | Licence | State |
+| --- | --- | --- | --- |
+| Land, islands, rivers, lakes, range names, peaks | [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector) | Public domain | In use |
+| Elevation | [Copernicus DEM GLO-90](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) (a surface model: includes buildings and canopy) | Free licence with a required source notice | Planned |
+| Land cover | [ESA WorldCover 2021](https://worldcover2021.esa.int/download) | CC BY 4.0, attribution required | Planned |
+| Detailed rivers | [HydroRIVERS](https://hydrosheds.org/page/hydrorivers) | HydroSHEDS licence; read before redistributing | Candidate |
+
+Processing needed: DEM tiles to contours, hillshade and slope; land cover resampled and generalised into tiled classes. Both will need level-of-detail tiles, not a single JSON file.
+
+### Known limits
+
+- Coastlines, rivers and lakes are present-day. Parts of the Netherlands differ substantially from 1914–1945. Lakes tagged as reservoirs or dated after 1945 are omitted; this filter is not a historical audit.
+- WorldCover is also modern, so historical forest and built-up extent will need separate sources or a stated abstraction.
+- Natural Earth is generalised. It is not enough for tactical close zoom.

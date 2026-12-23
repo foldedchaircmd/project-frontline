@@ -4,9 +4,7 @@ A historically grounded strategy game set in the 1914–1945 era. The intended f
 
 ## Current state
 
-The repository has a Vite + TypeScript + Vitest scaffold and a validated 12-province test theatre. The theatre is invented test data, not a historical scenario. The current screen remains a development shell; province rendering, units, combat and AI have not been implemented.
-
-The application uses plain TypeScript, HTML and CSS. Simulation models and scenario data are kept separate from presentation. The map renderer is planned as Canvas 2D.
+The app shows a pan and zoom physical map of western and central Europe built from Natural Earth 1:10m data: coastlines, islands, rivers, lakes, mountain range names and surveyed peaks. It has no relief, land cover, provinces on the map, units, combat or AI. The 12-province test theatre remains invented fixture data.
 
 ## Requirements
 
@@ -23,6 +21,4 @@ npm run build
 npm audit --audit-level=high
 ```
 
-Task 2a and Task 2b are implemented. GitHub Actions is the authoritative record for the latest verification results.
-
-Next: Task 2c — draw the twelve provinces, coloured by faction ownership, with legible borders and urban markers at 1366×768.
+`node scripts/build-geodata.mjs` rebuilds the map data. Fonts: Old Standard TT (SIL OFL 1.1).
