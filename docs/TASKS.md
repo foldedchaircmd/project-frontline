@@ -7,6 +7,7 @@
   - [x] 2c-geo. Real physical geography for western and central Europe (Natural Earth 1:10m), pan and zoom atlas rendering. Merged in PR #1.
   - [ ] 2c-terrain. Real elevation, then land cover, through the same pipeline.
   - [x] 2c. Load and draw modern Natural Earth Admin-1 province boundaries in the Canvas 2D map at regional zoom. Ownership state logic exists; historical scenario ownership colours remain pending.
+  - [x] 2c-scenario. Reusable faction and dated scenario definitions with pure validation; verified with synthetic fixtures only. No historical scenario content is included.
   - [ ] 2c-ownership. Connect province IDs to a dated historical scenario and render actual faction ownership colours.
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state
