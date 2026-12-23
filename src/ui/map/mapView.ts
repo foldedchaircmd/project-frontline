@@ -1,15 +1,16 @@
 import type { Geography } from "../../geo/geography";
+import type { ProvinceDataset } from "../../geo/provinceGeometry";
 import { fitCamera, panBy, zoomAt, clampCamera, type Camera, type Size } from "./camera";
 import { buildPaths, drawMap, scaleBar, FONT } from "./drawMap";
 
-export function startMapView(root: HTMLElement, geography: Geography): void {
+export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const bar = root.querySelector<HTMLElement>(".scale-rule");
   const barText = root.querySelector<HTMLElement>(".scale-text");
   const ctx = canvas?.getContext("2d");
   if (!canvas || !bar || !barText || !ctx) throw new Error("Map elements are missing.");
 
-  const map = buildPaths(ctx, geography);
+  const map = buildPaths(ctx, geography, provinceDataset);
   const { bounds } = geography;
   let size: Size = { width: 1, height: 1 };
   let camera: Camera | null = null;

@@ -1,5 +1,7 @@
 import type { Geography, Polygon, Ring } from "../../geo/geography";
+import type { ProvinceDataset } from "../../geo/provinceGeometry";
 import { project, unprojectLat, WORLD, zoomLevel, type Camera, type Size } from "./camera";
+import { type ProvincePaths, buildProvincePaths, drawProvinces } from "./provinceLayer";
 
 const INK = "#3a2d1e";
 const SEA = "#a7ae9e";
@@ -17,6 +19,7 @@ export interface MapPaths {
   readonly land: readonly Path2D[];
   readonly lakes: readonly Level[];
   readonly rivers: readonly Level[];
+  readonly provinces: ProvincePaths;
   readonly grain: CanvasPattern | null;
 }
 
@@ -50,7 +53,7 @@ function paperGrain(ctx: CanvasRenderingContext2D): CanvasPattern | null {
   return ctx.createPattern(tile, "repeat");
 }
 
-export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography): MapPaths {
+export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography, provinceDataset: ProvinceDataset): MapPaths {
   return {
     geography,
     land: [area(geography.land), area(geography.islands)],
@@ -60,6 +63,7 @@ export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography):
       trace(path, river.points, false);
       return { minZoom: river.minZoom, path };
     }),
+    provinces: buildProvincePaths(provinceDataset),
     grain: paperGrain(ctx),
   };
 }
@@ -98,6 +102,9 @@ export function drawMap(ctx: CanvasRenderingContext2D, map: MapPaths, camera: Ca
     ctx.fill(path, "evenodd");
     ctx.stroke(path);
   }
+
+  // Draw provinces overlay
+  drawProvinces(ctx, map.provinces, zoom, scale);
 
   ctx.strokeStyle = WATER_INK;
   for (const river of map.rivers) {

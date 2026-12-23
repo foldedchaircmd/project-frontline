@@ -64,3 +64,13 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Coastlines, rivers and lakes are present-day. Parts of the Netherlands differ substantially from 1914–1945. Lakes tagged as reservoirs or dated after 1945 are omitted; this filter is not a historical audit.
 - WorldCover is also modern, so historical forest and built-up extent will need separate sources or a stated abstraction.
 - Natural Earth is generalised. It is not enough for tactical close zoom.
+
+
+## Geographic provinces
+
+- Province boundaries use Natural Earth 1:10m Admin-1 States/Provinces, pinned to v5.1.2 and verified by source SHA-256.
+- The committed runtime asset is public/geo/provinces/provinces.json. The worldwide source GeoJSON is fetched in memory by scripts/build-provinces.mjs and is not stored under public/.
+- Polygon and MultiPolygon coordinate nesting follows GeoJSON exactly. Interior rings are retained as holes; geometry is not clipped to the map window, so the Canvas viewport performs visual clipping without altering topology.
+- Feature selection uses at least one source vertex inside the map extent plus a 1° margin. Coordinates are rounded to 0.001° for the strategic map.
+- Natural Earth Admin-1 is modern administrative geography, not a reconstruction of borders or subdivisions in 1914–1945. It must not be treated as a historical ownership scenario without a separate dated political dataset.
+- Geographic province identity is separate from simulation ownership. No historical faction ownership is assigned to these modern subdivisions.

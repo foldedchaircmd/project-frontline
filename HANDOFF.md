@@ -1,35 +1,47 @@
 # HANDOFF — Project Frontline
 
-## Session snapshot
+## Snapshot
+
 - Date: 2026-12-23
-- Branch: `geo-foundation` (for review against `main`, not merged), on top of `b5908f5879aa1b7ada309ccd408b7732887c805c`
-- Milestone: 2c-geo (real geographic foundation) implemented. Task 2c (provinces by owner) is not done. Task 2d not started.
-- Worked from a fresh clone. Any uncommitted files from the earlier Claude Code session were not available; compare that local directory before merging.
+- Branch: gameplay/provinces
+- Base: main at b0f8a290359dd81bac824f36a19d05c5dc9f0f08
+- Pull request: #3, draft, not merged.
+- Scope: real geographic province boundaries and ownership state foundation.
 
 ## Implemented
-- `scripts/build-geodata.mjs` and `public/geo/central-europe.json` (Natural Earth v5.1.2).
-- `src/geo/geography.ts`: physical-only data types.
-- `src/ui/map/`: camera (pan, zoom, clamping), Canvas 2D atlas drawing, pointer, pinch and keyboard input.
-- Map screen replaces the empty starter screen (and its false "simulation engine" status).
-- Tests for data, camera and screen markup. Task 2b model and tests are unchanged.
-- Added `@fontsource/old-standard-tt` and dev dependency `@types/node`.
+
+- Natural Earth 1:10m Admin-1 v5.1.2, filtered to the map extent plus a 1° margin.
+- 1,357 geographic features: 1,257 Polygon features and 100 MultiPolygon features.
+- 1,572 polygon parts, 1,615 rings and 43 interior holes.
+- 204,775 coordinate positions retained at 0.001° precision.
+- Source SHA-256: 22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5.
+- Canvas 2D province boundaries at regional zoom, using the existing Web Mercator projection.
+- Immutable scenario ownership state helpers. No historical ownership is assigned yet.
+
+## Corrections in this update
+
+- Corrected Polygon coordinate nesting. The previous generator added an extra array level to Polygon geometry, so the renderer could not traverse those rings correctly.
+- Expanded tests to inspect real GeoJSON nesting, closed rings, MultiPolygon coverage, interior holes and coordinate validity.
+- Pinned and labelled the source consistently as Natural Earth v5.1.2.
+- Removed the 40 MB raw worldwide GeoJSON from public/. The build script now downloads and checksum-verifies the source in memory; only the regional runtime asset is shipped.
+- Raised the province visibility threshold to keep the whole-map overview uncluttered.
+- Corrected task status: modern boundaries are implemented; historical scenario ownership colours remain pending.
 
 ## Verification
-- `npm test`: 5 files, 32 tests pass. `npm run build`: passes. `npm audit --audit-level=high`: 0 vulnerabilities.
-- Rendered in headless Chromium at 1366×768 (whole map and two closer zooms) and 390×780 (whole map); no console errors. Touch pinch was not tested on a device.
 
-## Integration check (second session, 23 Dec 2026)
-- Bundle verified; imported commit `20f1593553ae0f18e3a1d7bcad8c636a01135a05`, parent matches `b5908f5`.
-- Re-run: `npm ci`, 32/32 tests, build and audit (0 vulnerabilities) pass.
-- `node scripts/build-geodata.mjs` reproduces the committed JSON byte for byte.
-- Headless Chromium at 1366x768 and 390x780: no console errors, drag pans, wheel zooms. Pinch and real devices untested.
-- Open issues: at phone size "Whole map" shows only the centre; some labels are clipped or covered by panels; median frame about 51 ms at close zoom in software rendering (not measured with a GPU).
-- Task brief for the next step: `docs/TASK_2C_TERRAIN.md`.
+GitHub Actions run 51328244441 passed on commit 2b8eae918c6c75e087930c94c2fe78ff11e1c92e. The workflow verified the pinned Natural Earth SHA-256, regenerated the province asset and confirmed there was no diff, then passed 7 test files / 40 tests, production build, and npm audit (0 vulnerabilities).
+No local test/build or rendered browser session was run from this GitHub-only environment. Desktop/mobile visual inspection remains outstanding.
 
-## Not done
-- Elevation, land cover, detailed hydrography; close zoom shows only rivers, lakes, coasts and peaks.
-- Present-day geography, not 1914–1945. See `docs/TECHNICAL_DESIGN.md`.
-- Province geometry, ownership colours, settlements.
+## Limitations
+
+- Natural Earth Admin-1 is contemporary administrative geography, not 1914–1945 political geography.
+- Historical ownership requires a dated scenario mapping.
+- Province selection/inspection is not implemented.
+- Shared borders are drawn from both adjacent features; rendered visual weight still needs review.
+- Elevation effects on gameplay remain separate.
 
 ## Next
-2c-terrain: add Copernicus DEM GLO-90 relief for a small test window first (for example the Alps), measure tile sizes, then decide the tiling format. The download hosts were not reachable from this session's sandbox.
+
+1. Inspect corrected rendering at desktop and mobile sizes.
+2. Define the first historical scenario and its province ownership mapping.
+3. Implement province selection and inspection, then move to simulation time and units.
