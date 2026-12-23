@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans and linked fallback/withdrawal planning. Task 4d-c implementation is committed; this session's CI verification is pending.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans and linked fallback/withdrawal planning. Code head `1e7fdb385144734160e370e6d7384fe1ccf84d31` passed Actions run #86; this handoff-only update follows it.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -58,8 +58,8 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions verification for this task is pending. Record the exact run URL, test count, build and audit status after the new PR head completes.
-- The last verified predecessor was run #84 on code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18`: 13 test files / 98 tests, province-data regeneration/no-diff, production build and dependency audit (0 vulnerabilities).
+- GitHub Actions Project checks run #86 passed on code head `1e7fdb385144734160e370e6d7384fe1ccf84d31`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51367688340
+- Run #86 verified dependency installation, province-data regeneration/no-diff (1,357 features), `npm test` (13 test files / 109 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. The drawing, parent selector, responsive assignment panel and line visibility still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
