@@ -5,7 +5,8 @@
 - Agent/session: Task 2b province model and validation
 - Repository and branch: `foldedchaircmd/project-frontline`, `main`
 - Base commit: `eef8334dcbf990f165391980e1c92f1bff4b8822`
-- Implementation commit: recorded in Git history after this handoff commit
+- Implementation commit: `fdc0d1439073bafcaf41968da98e9978d4ce1346`
+- GitHub Actions run: [Project checks](https://github.com/foldedchaircmd/project-frontline/actions/runs/51259898852) — success
 - Current milestone: Task 2b complete; next is Task 2c
 
 ## Current project state
@@ -24,8 +25,13 @@
 
 ## Verification
 - Source ZIP: `project-frontline-task2b.zip` inspected; contained the expected 7 source/documentation files.
-- The ZIP's reported local results (not independently accepted as GitHub CI): 3 test files / 18 tests, build passed, audit reported zero vulnerabilities, browser opened at 1366×768.
-- This repository's GitHub Actions run for the integrated commit must be checked before treating the changes as verified.
+- GitHub Actions verified the integrated commit using Node.js 22.12.0 and npm.
+- `npm install --package-lock-only`: passed; 85 packages audited, 0 vulnerabilities.
+- `npm ci`: passed; 39 packages added, 40 audited, 0 vulnerabilities.
+- `npm test`: passed; 3 test files, 24 tests.
+- `npm run build`: passed; Vite 8.4.5 production bundle generated.
+- `npm audit --audit-level=high`: passed; 0 vulnerabilities.
+- GitHub Actions run status: success.
 - No map visual sign-off is claimed; this task does not render the provinces.
 
 ## Known limitations
