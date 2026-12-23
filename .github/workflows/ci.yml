@@ -2,7 +2,7 @@ name: Project checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, terrain/alps-elevation]
   pull_request:
     branches: [main]
 
