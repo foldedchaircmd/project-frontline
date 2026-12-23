@@ -173,3 +173,39 @@ describe("formation orders", () => {
     expect(run()).toEqual(run());
   });
 });
+
+describe("formations in the fixed-step simulation runner", () => {
+  it("does not advance before a complete simulation tick", () => {
+    const ordered = issueAdvanceOrder(testFormationState, testTheatre, "west-infantry-1", "p05");
+    const start = createSimulationRuntime(ordered);
+    const result = advanceSimulation(start, 250, (data) =>
+      stepInfantryFormations(data, testTheatre),
+    );
+
+    expect(result.steps).toBe(0);
+    expect(result.runtime.world.data.formations[0].provinceId).toBe("p06");
+    expect(result.runtime.world.data.formations[0].movementProgressTicks).toBe(0);
+  });
+
+  it("moves both synthetic factions only through complete fixed simulation ticks", () => {
+    let ordered = issueAdvanceOrder(testFormationState, testTheatre, "west-infantry-1", "p05");
+    ordered = issueAdvanceOrder(ordered, testTheatre, "east-infantry-1", "p08");
+    let runtime = createSimulationRuntime(ordered);
+
+    // Four simulation ticks, each accumulated from four 250 ms render frames.
+    for (let tick = 0; tick < TICKS_PER_PROVINCE_ADVANCE; tick += 1) {
+      for (let frame = 0; frame < 4; frame += 1) {
+        runtime = advanceSimulation(runtime, 250, (data) =>
+          stepInfantryFormations(data, testTheatre),
+        ).runtime;
+      }
+    }
+
+    expect(runtime.world.tick).toBe(TICKS_PER_PROVINCE_ADVANCE);
+    expect(runtime.world.data.formations.map((item) => [item.id, item.provinceId])).toEqual([
+      ["west-infantry-1", "p05"],
+      ["east-infantry-1", "p08"],
+    ]);
+    expect(runtime.world.data.formations.every((item) => item.order.type === "hold")).toBe(true);
+  });
+});
