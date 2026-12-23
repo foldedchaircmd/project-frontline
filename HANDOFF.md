@@ -2,7 +2,7 @@
 
 ## Session snapshot
 - Date: 2026-12-23
-- Branch: `main`, on top of `b5908f5879aa1b7ada309ccd408b7732887c805c`
+- Branch: `geo-foundation` (for review against `main`, not merged), on top of `b5908f5879aa1b7ada309ccd408b7732887c805c`
 - Milestone: 2c-geo (real geographic foundation) implemented. Task 2c (provinces by owner) is not done. Task 2d not started.
 - Worked from a fresh clone. Any uncommitted files from the earlier Claude Code session were not available; compare that local directory before merging.
 
@@ -17,6 +17,14 @@
 ## Verification
 - `npm test`: 5 files, 32 tests pass. `npm run build`: passes. `npm audit --audit-level=high`: 0 vulnerabilities.
 - Rendered in headless Chromium at 1366×768 (whole map and two closer zooms) and 390×780 (whole map); no console errors. Touch pinch was not tested on a device.
+
+## Integration check (second session, 23 Dec 2026)
+- Bundle verified; imported commit `20f1593553ae0f18e3a1d7bcad8c636a01135a05`, parent matches `b5908f5`.
+- Re-run: `npm ci`, 32/32 tests, build and audit (0 vulnerabilities) pass.
+- `node scripts/build-geodata.mjs` reproduces the committed JSON byte for byte.
+- Headless Chromium at 1366x768 and 390x780: no console errors, drag pans, wheel zooms. Pinch and real devices untested.
+- Open issues: at phone size "Whole map" shows only the centre; some labels are clipped or covered by panels; median frame about 51 ms at close zoom in software rendering (not measured with a GPU).
+- Task brief for the next step: `docs/TASK_2C_TERRAIN.md`.
 
 ## Not done
 - Elevation, land cover, detailed hydrography; close zoom shows only rivers, lakes, coasts and peaks.
