@@ -62,6 +62,27 @@ describe("terrain elevation grid", () => {
     expect(elevationAt(1, 1)).toBe(5);
   });
 
+  it("estimates slope from a planar ramp using physical ground distances", () => {
+    const slopeMetadata: TerrainMetadata = {
+      ...metadata,
+      bounds: { west: -0.0005, south: 1.9975, east: 0.0025, north: 2.0005 },
+      pixelSizeLongitude: 0.001,
+      pixelSizeLatitude: 0.001,
+    };
+    installTerrainGrid({
+      metadata: slopeMetadata,
+      samples: new Int16Array([0, 10, 20, 10, 20, 30, 20, 30, 40]),
+    });
+    const slope = slopeAt(1.999, 0.001);
+    expect(slope).not.toBeNull();
+    expect(slope!).toBeGreaterThan(7);
+    expect(slope!).toBeLessThan(8);
+  });
+
+  it("returns null when a central slope sample falls outside coverage", () => {
+    expect(slopeAt(1, 0)).toBeNull();
+  });
+
   it("rejects metadata/sample dimension mismatches", () => {
     expect(() => createElevationSampler(metadata, new Int16Array(8))).toThrow(/sample count/i);
   });

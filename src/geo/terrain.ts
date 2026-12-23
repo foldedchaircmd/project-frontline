@@ -1,12 +1,9 @@
 /**
- * Physical elevation data only. This module has no rendering or DOM dependencies.
+ * Physical elevation data only. No rendering or DOM dependencies.
  * Grid samples are signed Int16 metres, row-major from north to south.
  */
 export interface TerrainBounds {
-  readonly west: number;
-  readonly south: number;
-  readonly east: number;
-  readonly north: number;
+  readonly west: number; readonly south: number; readonly east: number; readonly north: number;
 }
 export interface TerrainMetadata {
   readonly schemaVersion: 1;
@@ -27,16 +24,17 @@ export interface TerrainMetadata {
   readonly pixelSizeLatitude: number;
   readonly heightFile: string;
   readonly hillshadeFile: string;
+  readonly hillshadeProjection: "EPSG:3857";
+  readonly hillshadeWidth: number;
+  readonly hillshadeHeight: number;
+  readonly hillshadeBounds: readonly [west: number, south: number, east: number, north: number];
   readonly noDataValue: number;
   readonly units: "m";
   readonly storage: "signed Int16 little-endian";
   readonly sourceNoData: number | null;
   readonly sourcePixelInterpretation: string;
 }
-export interface TerrainGrid {
-  readonly metadata: TerrainMetadata;
-  readonly samples: Int16Array;
-}
+export interface TerrainGrid { readonly metadata: TerrainMetadata; readonly samples: Int16Array; }
 export type ElevationSampler = (lat: number, lon: number) => number | null;
 
 export function createElevationSampler(metadata: TerrainMetadata, samples: Int16Array): ElevationSampler {
@@ -46,14 +44,10 @@ export function createElevationSampler(metadata: TerrainMetadata, samples: Int16
   }
   if (samples.length !== width * height) throw new Error("Terrain sample count does not match metadata dimensions.");
   if (
-    !Number.isFinite(metadata.pixelCenterWest) ||
-    !Number.isFinite(metadata.pixelCenterNorth) ||
-    !Number.isFinite(metadata.pixelSizeLongitude) ||
-    !Number.isFinite(metadata.pixelSizeLatitude) ||
-    metadata.pixelSizeLongitude <= 0 ||
-    metadata.pixelSizeLatitude <= 0 ||
-    bounds.west >= bounds.east ||
-    bounds.south >= bounds.north
+    !Number.isFinite(metadata.pixelCenterWest) || !Number.isFinite(metadata.pixelCenterNorth) ||
+    !Number.isFinite(metadata.pixelSizeLongitude) || !Number.isFinite(metadata.pixelSizeLatitude) ||
+    metadata.pixelSizeLongitude <= 0 || metadata.pixelSizeLatitude <= 0 ||
+    bounds.west >= bounds.east || bounds.south >= bounds.north
   ) throw new Error("Terrain metadata contains invalid geographic coordinates.");
 
   return (lat: number, lon: number): number | null => {
@@ -61,8 +55,6 @@ export function createElevationSampler(metadata: TerrainMetadata, samples: Int16
     if (lon < bounds.west || lon > bounds.east || lat < bounds.south || lat > bounds.north) return null;
     const rawX = (lon - metadata.pixelCenterWest) / metadata.pixelSizeLongitude;
     const rawY = (metadata.pixelCenterNorth - lat) / metadata.pixelSizeLatitude;
-    // Each pixel supports its half-cell footprint. Clamp this fringe to its
-    // nearest centre; never extrapolate beyond the tile's outer half-pixel.
     if (rawX < -0.5 || rawX > width - 0.5 || rawY < -0.5 || rawY > height - 0.5) return null;
     const x = Math.min(width - 1, Math.max(0, rawX));
     const y = Math.min(height - 1, Math.max(0, rawY));
@@ -86,11 +78,29 @@ export function createElevationSampler(metadata: TerrainMetadata, samples: Int16
 }
 
 let activeSampler: ElevationSampler | null = null;
+let activeGrid: TerrainGrid | null = null;
+
 export function installTerrainGrid(grid: TerrainGrid): void {
   activeSampler = createElevationSampler(grid.metadata, grid.samples);
+  activeGrid = grid;
 }
 export function elevationAt(lat: number, lon: number): number | null {
   return activeSampler ? activeSampler(lat, lon) : null;
+}
+
+/** Central-difference terrain slope in degrees; null at tile or NoData edges. */
+export function slopeAt(lat: number, lon: number): number | null {
+  if (!activeGrid || !activeSampler || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  const { pixelSizeLongitude: dLon, pixelSizeLatitude: dLat } = activeGrid.metadata;
+  const west = activeSampler(lat, lon - dLon), east = activeSampler(lat, lon + dLon);
+  const north = activeSampler(lat + dLat, lon), south = activeSampler(lat - dLat, lon);
+  if (west === null || east === null || north === null || south === null) return null;
+  const radians = Math.PI / 180, radius = 6_371_008.8;
+  const horizontalMetres = 2 * dLon * radians * radius * Math.max(1e-6, Math.cos(lat * radians));
+  const verticalMetres = 2 * dLat * radians * radius;
+  const eastGradient = (east - west) / horizontalMetres;
+  const northGradient = (north - south) / verticalMetres;
+  return Math.atan(Math.hypot(eastGradient, northGradient)) / radians;
 }
 
 export async function loadTerrainTile(baseUrl: string): Promise<TerrainGrid> {

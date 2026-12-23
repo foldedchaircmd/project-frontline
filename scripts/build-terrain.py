@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 import rasterio
 from PIL import Image
+from rasterio.transform import from_bounds
+from rasterio.warp import Resampling, reproject, transform_bounds
 
 TILE = "Copernicus_DSM_COG_30_N45_00_E006_00_DEM"
 BASE_URL = "https://copernicus-dem-90m.s3.eu-central-1.amazonaws.com/"
@@ -88,6 +90,30 @@ def make_hillshade(elevation: np.ndarray, valid: np.ndarray, transform) -> np.nd
     rgba[:, :, 3] = alpha
     return rgba
 
+def warp_hillshade_to_web_mercator(hillshade: np.ndarray, source_transform, bounds) -> tuple[np.ndarray, tuple[float, float, float, float]]:
+    """Warp RGBA shade to the same projected bounds used by the Canvas map."""
+    west, south, east, north = transform_bounds(
+        "EPSG:4326", "EPSG:3857", bounds.left, bounds.bottom, bounds.right, bounds.top, densify_pts=21
+    )
+    width = int(hillshade.shape[1])
+    height = max(2, round(width * (north - south) / (east - west)))
+    destination_transform = from_bounds(west, south, east, north, width, height)
+    source_bands = np.moveaxis(hillshade, 2, 0)
+    destination = np.zeros((4, height, width), dtype=np.uint8)
+    for band in range(4):
+        reproject(
+            source=source_bands[band],
+            destination=destination[band],
+            src_transform=source_transform,
+            src_crs="EPSG:4326",
+            dst_transform=destination_transform,
+            dst_crs="EPSG:3857",
+            resampling=Resampling.bilinear,
+            init_dest_nodata=False,
+        )
+    return np.moveaxis(destination, 0, 2), (float(west), float(south), float(east), float(north))
+
+
 def build(source_path: Path, output: Path, downloaded_bytes: int, report_path: Path) -> dict:
     output.mkdir(parents=True, exist_ok=True)
     with rasterio.open(source_path) as dataset:
@@ -116,15 +142,15 @@ def build(source_path: Path, output: Path, downloaded_bytes: int, report_path: P
         height_grid[valid] = rounded.astype("<i2")
         height_path = output / "height.int16le"
         height_grid.tofile(height_path)
-        hillshade = make_hillshade(source.astype(np.float64), valid, transform)
+        geographic_hillshade = make_hillshade(source.astype(np.float64), valid, transform)
+        hillshade, hillshade_bounds = warp_hillshade_to_web_mercator(geographic_hillshade, transform, dataset.bounds)
         hillshade_path = output / "hillshade.png"
-        Image.fromarray(hillshade, mode="RGBA").save(hillshade_path, optimize=True)
+        Image.fromarray(hillshade).save(hillshade_path, optimize=True)
         bounds = dataset.bounds
         tags, image_tags = dataset.tags(), dataset.tags(ns="IMAGE_STRUCTURE")
         pixel_interpretation = tags.get("AREA_OR_POINT", "Point")
         source_sample = float(next(dataset.sample([(6.865, 45.8326)]))[0])
-        row = int(np.clip(math.floor((transform.f - 45.8326) / abs(transform.e)), 0, dataset.height - 1))
-        col = int(np.clip(math.floor((6.865 - transform.c) / transform.a), 0, dataset.width - 1))
+        row, col = dataset.index(6.865, 45.8326)
         sample_int16 = int(height_grid[row, col])
         metadata = {
             "schemaVersion": 1,
@@ -145,6 +171,10 @@ def build(source_path: Path, output: Path, downloaded_bytes: int, report_path: P
             "pixelSizeLatitude": float(abs(transform.e)),
             "heightFile": "height.int16le",
             "hillshadeFile": "hillshade.png",
+            "hillshadeProjection": "EPSG:3857",
+            "hillshadeWidth": int(hillshade.shape[1]),
+            "hillshadeHeight": int(hillshade.shape[0]),
+            "hillshadeBounds": list(hillshade_bounds),
             "noDataValue": NODATA,
             "units": "m",
             "storage": "signed Int16 little-endian",
@@ -155,7 +185,7 @@ def build(source_path: Path, output: Path, downloaded_bytes: int, report_path: P
             "processing": {
                 "heightConversion": "Float32 source metres rounded to nearest metre using numpy.rint (round-to-even); invalid cells stored as -32768.",
                 "rowOrder": "north-to-south, row-major",
-                "hillshade": "Central differences; east-west spacing varies by row with cos(latitude); 315° azimuth, 45° altitude; 24-pixel transparent edge feather.",
+                "hillshade": "Central differences; east-west spacing varies by row with cos(latitude); 315° azimuth, 45° altitude; 24-pixel transparent edge feather, then bilinear warp to EPSG:3857 for exact map projection alignment.",
             },
         }
         metadata_path = output / "metadata.json"
@@ -184,6 +214,7 @@ def build(source_path: Path, output: Path, downloaded_bytes: int, report_path: P
             "outputs": {
                 "heightBytes": height_path.stat().st_size,
                 "hillshadeBytes": hillshade_path.stat().st_size,
+                "hillshadeDimensions": [int(hillshade.shape[1]), int(hillshade.shape[0])],
                 "metadataBytes": metadata_path.stat().st_size,
             },
             "notes": [
