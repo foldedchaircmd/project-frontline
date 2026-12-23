@@ -5,6 +5,11 @@ import {
   getFormationSupplyPriority,
   type SupplyDeliveryReport,
   type SupplyState,
+  getActiveSupplyEdgeId,
+  getConvoyRaidLoss,
+  getDeterministicRaidRoll,
+  getSupplyEdgeRaidRisk,
+  type SupplyRaidEvent,
 } from "./supply";
 
 export const SUPPLY_COMMODITIES = ["food", "ammunition", "fuel"] as const;
@@ -81,6 +86,7 @@ export interface SupplyCommodityState {
   readonly shipments: readonly SupplyCommodityShipment[];
   readonly reports: Readonly<Record<string, SupplyCommodityReport>>;
   readonly readinessByFormation: Readonly<Record<string, number>>;
+  readonly raidEvents: readonly SupplyRaidEvent[];
   readonly nextShipmentSequence: number;
 }
 
@@ -191,6 +197,7 @@ export function createSupplyCommodityState(
     shipments: [],
     reports: {},
     readinessByFormation: {},
+    raidEvents: [],
     nextShipmentSequence: 1,
   };
 }
@@ -283,9 +290,25 @@ export function stepSupplyCommodities(
   }
 
   const pending: SupplyCommodityShipment[] = [];
+  const raidEvents: SupplyRaidEvent[] = [...previous.raidEvents];
   for (const shipment of [...previous.shipments].sort((a, b) => compareIds(a.id, b.id))) {
     const destination = nodeState.get(shipment.destinationNodeId);
     if (!destination) throw new Error("A commodity convoy has an unknown destination.");
+    const activeEdgeId = getActiveSupplyEdgeId(shipment, network.edges);
+    const activeEdge = network.edges.find((edge) => edge.id === activeEdgeId);
+    const raidRiskPercent = activeEdge ? getSupplyEdgeRaidRisk(activeEdge) : 0;
+    const raided = Boolean(activeEdge && raidRiskPercent > 0 &&
+      getDeterministicRaidRoll(shipment.id, activeEdge.id, tick) < raidRiskPercent);
+    const lostUnits = raided ? getConvoyRaidLoss(shipment.amount) : 0;
+    const cargo = shipment.amount - lostUnits;
+    if (activeEdge && lostUnits > 0) {
+      raidEvents.push({
+        id: "raid-" + shipment.id + "-" + activeEdge.id + "-" + tick,
+        tick, shipmentId: shipment.id, cargoKind: shipment.commodity,
+        edgeId: activeEdge.id, lostUnits, remainingUnits: cargo, raidRiskPercent,
+      });
+    }
+    if (cargo <= 0) continue;
     const remainingTravelTicks = shipment.remainingTravelTicks - 1;
     if (remainingTravelTicks <= 0) {
       const current = stores.get(destination.nodeId) ?? zeroQuantities();
@@ -293,11 +316,11 @@ export function stepSupplyCommodities(
         ...current,
         [shipment.commodity]: Math.min(
           destination.stockCapacity[shipment.commodity],
-          current[shipment.commodity] + shipment.amount,
+          current[shipment.commodity] + cargo,
         ),
       });
     } else {
-      pending.push({ ...shipment, remainingTravelTicks });
+      pending.push({ ...shipment, amount: cargo, remainingTravelTicks });
     }
   }
 
@@ -552,6 +575,7 @@ export function stepSupplyCommodities(
     shipments: [...pending, ...created].sort((a, b) => compareIds(a.id, b.id)),
     reports,
     readinessByFormation: readiness,
+    raidEvents: raidEvents.slice(-500),
     nextShipmentSequence: sequence,
   };
 }
