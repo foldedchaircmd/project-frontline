@@ -12,7 +12,6 @@ const nodes: readonly SupplyNodeInput[] = [
   { id: "east-field", provinceId: "p07", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 180 },
   { id: "east-port", provinceId: "p08", factionId: "east", kind: "port", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 1200, stockCapacity: 1500, dispatchCapacityPerTick: 120 } },
   { id: "west-south", provinceId: "p09", factionId: "west", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
-  { id: "west-ridge", provinceId: "p10", factionId: "west", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-flats", provinceId: "p11", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-wood", provinceId: "p12", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
 ];
@@ -29,8 +28,6 @@ const edges: readonly SupplyEdge[] = [
   edge("west-rail-city-depot", "west-city", "west-depot", "rail", 118, 3, 100),
   edge("west-road-depot-meadow", "west-depot", "west-meadow", "road", 42, 2, 70),
   edge("west-road-meadow-north", "west-meadow", "west-north", "road", 68, 2, 55),
-  edge("west-road-meadow-ridge", "west-meadow", "west-ridge", "road", 82, 3, 55),
-  edge("west-road-ridge-south", "west-ridge", "west-south", "road", 57, 2, 45),
   edge("west-road-south-depot", "west-south", "west-depot", "road", 61, 2, 45),
   edge("east-rail-port-field", "east-port", "east-field", "rail", 64, 2, 100),
   edge("east-road-field-flats", "east-field", "east-flats", "road", 59, 2, 60),

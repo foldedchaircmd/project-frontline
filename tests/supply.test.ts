@@ -28,7 +28,7 @@ const edge = (
 
 describe("supply network validation and controls", () => {
   it("creates road and rail routes from a city, depot and port", () => {
-    expect(testSupplyState.nodes).toHaveLength(12);
+    expect(testSupplyState.nodes).toHaveLength(11);
     expect(testSupplyState.edges.some((item) => item.mode === "rail")).toBe(true);
     expect(testSupplyState.edges.some((item) => item.mode === "road")).toBe(true);
     expect(testSupplyState.nodes.filter((item) => item.source).map((item) => item.kind))
