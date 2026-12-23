@@ -72,7 +72,7 @@ Neutral provinces are permitted by omission. The validator does not impose CSS c
 ### Still unresolved
 
 - Final playable roster and coalition model.
-- Dated political and operational map interpretation for 10 May 1940.
+- Specific 10 May territorial status and the interpretation of individual disputed/exceptional areas (separate 2c-exceptions research).
 - How modern Natural Earth Admin-1 features relate to consistent gameplay regions.
 - Annexed, occupied, disputed and otherwise exceptional territories.
 - Capitals and the distinction between a constitutional capital and seat of government.
@@ -85,7 +85,7 @@ Neutral provinces are permitted by omission. The validator does not impose CSS c
 
 - Ellis's official British history and several supporting historical sources were consulted; source scope and perspective are recorded in `docs/HISTORICAL_SOURCES.md`.
 - An RAF Air Historical Branch map titled “The Campaign for Holland, Belgium and France, 10th May, 1940” has been identified. It is an operational map, not a complete political ownership map.
-- A dated political map and a careful visual comparison against the committed modern province features are still required. No province ownership has been assigned.
+- A National Geographic political map published in May 1940, with boundaries stated as of 1 April 1940, has now been identified and visually reviewed from a full-map reproduction preview. It supplies a contemporaneous high-level baseline, not a 10 May status map or a source for detailed province-edge tracing. No province ownership has been assigned.
 - The original Claude patch's proposed country-to-province mapping table is not an approved decision and must not be implemented.
 
 ### CShapes licence note
@@ -113,35 +113,36 @@ These results apply to the Task 3A PR head, not automatically to this new docume
 - `docs/TECHNICAL_DESIGN.md`: strict separation between simulation and sprite presentation.
 - `HANDOFF.md`: this handoff, retaining the Task 3A implementation and verification record.
 
-## 2c-maps progress — 2026-12-23 (incomplete)
+## 2c-maps progress — 2026-12-23 (initial survey complete)
 
 Full record: `docs/HISTORICAL_SOURCES.md` section 9.
 
 - **M1 — Ellis, “German Dispositions on 10th May 1940”:** owner-attached reproduction inspected at 256 × 336 px. It depicts German Army Group dispositions. Its legend keys dash-dot Army Group boundaries but does not define the solid lines. Fine frontier detail remains unresolved.
-- **M2 — Army University Press Figure 1.1:** caption and extracted text are available, but the graphic itself has not been seen.
-- **M3 — RAF Air Ministry Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940”:** official RAF index and map entry identify Map 4, its date and keyed legend. Extracted map description records dash-dot Army Group operational boundaries; solid arrows for initial German Army thrusts; dashed arrows for subsequent thrusts; Army Group/Fliegerkorps associations; principal Low Countries and northern France labels; and a separate Norway depiction. Direct PDF screenshot failed, so full-resolution visual verification and detailed tracing remain outstanding. This is operational evidence, not political-boundary or legal-status evidence.
+- **M2 — Army University Press Figure 1.1:** caption and extracted text are available, but the graphic itself has not been seen. It is an optional follow-up, not a blocker to the initial map survey.
+- **M3 — RAF Air Ministry Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940”:** official RAF index and map entry identify Map 4, its date and keyed legend. Extracted map description records dash-dot Army Group operational boundaries; solid arrows for initial German Army thrusts; dashed arrows for subsequent thrusts; Army Group/Fliegerkorps associations; principal Low Countries and northern France labels; and a separate Norway depiction. Direct PDF screenshot failed, so full-resolution visual verification remains optional. This is operational evidence, not political-boundary or legal-status evidence.
 - **M4 — RAF AHB “Targets Attacked by the Royal Air Force, May 10th 1940 to May 14/15th 1940”:** the owner reports inspecting the supplied image. The image's title, dates, scale and legend correspond to the official RAF entry for **Map No. 109**. The number is not legible on the image itself; official RAF page confirms the map number and metadata. It depicts dated RAF air attacks and includes a keyed dash-dot international-boundary symbol. It does not depict army positions, a ground front, advance arrows, occupation, annexation or legal status.
 - **M1/M4 comparison:** different subjects (German ground dispositions versus RAF air targets); no broad conflict was noticed. M1's solid lines are not keyed; M4 explicitly keys its dash-dot international-boundary lines. Eupen-Malmedy boundary detail remains unresolved.
-- **M5 — Ellis, “Europe in 1939 and 1940”, p. 329:** HyperWar index lead only; image not opened. Candidate political map.
-- No dated political map has been inspected and no province ownership or geometry has changed.
+- **M5 — Ellis, “Europe in 1939 and 1940”, p. 329:** HyperWar index lead only; image not opened. Optional cross-check.
+- **M6 — National Geographic, “Europe and the Near East” (May 1940):** international boundaries stated as of 1 April 1940; 1:6,000,000; full-map reproduction preview visually reviewed and publisher/catalogue metadata checked. It provides a contemporaneous political/geographic baseline, not a 10 May military-control snapshot or precise boundary source.
+- No province ownership or geometry has changed.
 
 ### Files updated in this 2c-maps pass
 
-- `docs/HISTORICAL_SOURCES.md`: expanded section 9 with the RAF Map No. 109 observation, source confirmation, legend interpretation, limitations and evidence table.
-- `docs/TASKS.md`: 2c-maps remains unchecked and lists the outstanding map graphics and political map.
-- `HANDOFF.md`: records progress and preserves Task 3A implementation and verification details.
+- `docs/HISTORICAL_SOURCES.md`: section 9 records M1–M6, adds the National Geographic political-map baseline and distinguishes contemporary political boundaries from operational evidence.
+- `docs/TASKS.md`: marks the initial 2c-maps survey complete; M2/M3 full-resolution graphics and Ellis p. 329 remain optional follow-ups.
+- `HANDOFF.md`: records the completed initial map survey and the next research tasks while preserving Task 3A implementation and verification details.
 
 Documentation only. No application code, ownership data, runtime integration or geography changes.
 
-## Next task — finish 2c-maps
+## Next tasks — 2c-regions, then 2c-exceptions
 
-The RAF target map described in section 9 is now identified as Map No. 109 (M4); do not treat it as the still-missing RAF Map 4 (M3).
+The initial 2c-maps survey is complete for current project needs. The selected evidence set is:
 
-Attach or visually inspect the remaining references:
+- **M6 — National Geographic, “Europe and the Near East” (May 1940; boundaries as of 1 April 1940):** contemporary political/geographic baseline, visually reviewed from a full-map reproduction preview.
+- **M1 — Ellis, “German Dispositions on 10th May 1940”:** operational disposition sketch; inspected only at 256 × 336 px, so do not use it for fine frontier tracing.
+- **M4 — RAF Map No. 109:** dated RAF air-target map for 10–14/15 May 1940; image description and official identity recorded.
+- **M3 — RAF Map 4:** official source description and legend recorded; full graphic not independently inspected.
 
-- **M3 — RAF Map 4**, “The Campaign for Holland, Belgium and France, 10th May, 1940”: its official legend and extracted graphic description are now recorded in section 9. Complete the full-resolution visual review of the actual plate and trace the arrows/operational boundaries only where legible: https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/rise-and-fall-of-the-german-air-force-1933-1945/#page=88
-- **M2 — Army University Press Figure 1.1**, “Campaign in the West, 10–16 May 1940” (graphic, not just extracted text): https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/deep-maneuver-lsco-volume-5.pdf
-- **M5 — Ellis, “Europe in 1939 and 1940,” p. 329** (candidate political map; index lead only, image not opened).
-- **M1 — Ellis “German Dispositions on 10th May 1940”** full-size image if available, because the 256 × 336 reproduction is too small for frontier detail: https://ibiblio.org/hyperwar/UN/UK/UK-NWE-Flanders/maps/UK-NWE-Flanders-ivm.jpg
+The M2 Army University Press graphic, M3 full-resolution RAF plate, M5 Ellis p. 329 plate and a larger M1 scan can be revisited only if a specific research question requires them. Do not make the user hunt for these images as a prerequisite to progress.
 
-Do not assign ownership or change province geometry during 2c-maps. Then complete 2c-regions and 2c-exceptions. Ownership remains blocked until those reviews are complete.
+Next, complete **2c-regions** (compare Natural Earth Admin-1 with consistent gameplay regions), then **2c-exceptions** (verify annexed, occupied and disputed territories). Only after both reviews may 2c-ownership be proposed. Keep all ownership data and geometry changes out of these research tasks.
