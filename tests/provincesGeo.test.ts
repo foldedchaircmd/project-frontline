@@ -32,11 +32,8 @@ describe("Natural Earth province dataset", () => {
     )).toBe(true);
   });
 
-  it("uses correct GeoJSON Polygon and MultiPolygon nesting, closed rings and preserved holes", () => {
-    expect(dataset.stats.featureCount).toBe(dataset.provinces.length);
-    expect(dataset.stats.multiPolygonFeatureCount).toBe(100);
-    expect(dataset.stats.holeCount).toBe(43);
-
+  it("uses correct GeoJSON nesting, closed rings and preserved holes", () => {
+    if (dataset.stats.featureCount !== dataset.provinces.length) throw new Error("Feature count mismatch");
     let multiCount = 0;
     let holeCount = 0;
     let polygonCount = 0;
@@ -44,26 +41,32 @@ describe("Natural Earth province dataset", () => {
 
     for (const province of dataset.provinces) {
       const polygons = polygonsOf(province.geometry);
-      expect(polygons.length).toBeGreaterThan(0);
+      if (!polygons.length) throw new Error("Empty geometry: " + province.id);
       if (province.geometry.type === "MultiPolygon") multiCount += 1;
+      else if (province.geometry.type !== "Polygon") throw new Error("Unsupported geometry: " + province.id);
 
       for (const polygon of polygons) {
         polygonCount += 1;
-        expect(polygon.length).toBeGreaterThan(0);
-        for (const [ringIndex, ring] of polygon.entries()) {
+        if (!polygon.length) throw new Error("Empty polygon: " + province.id);
+
+        for (let ringIndex = 0; ringIndex < polygon.length; ringIndex += 1) {
+          const ring = polygon[ringIndex];
           if (ringIndex > 0) holeCount += 1;
-          expect(ring.length).toBeGreaterThanOrEqual(4);
-          expect(ring[0]).toEqual(ring[ring.length - 1]);
+          if (ring.length < 4) throw new Error("Ring too short: " + province.id);
+          const first = ring[0];
+          const last = ring[ring.length - 1];
+          if (first[0] !== last[0] || first[1] !== last[1]) {
+            throw new Error("Ring is not closed: " + province.id);
+          }
 
           for (const position of ring) {
             coordinateCount += 1;
-            expect(position).toHaveLength(2);
-            expect(Number.isFinite(position[0])).toBe(true);
-            expect(Number.isFinite(position[1])).toBe(true);
-            expect(position[0]).toBeGreaterThanOrEqual(-180);
-            expect(position[0]).toBeLessThanOrEqual(180);
-            expect(position[1]).toBeGreaterThanOrEqual(-90);
-            expect(position[1]).toBeLessThanOrEqual(90);
+            const lon = position[0];
+            const lat = position[1];
+            if (!Number.isFinite(lon) || !Number.isFinite(lat) ||
+                lon < -180 || lon > 180 || lat < -90 || lat > 90) {
+              throw new Error("Invalid coordinate in " + province.id);
+            }
           }
         }
       }
@@ -71,7 +74,9 @@ describe("Natural Earth province dataset", () => {
 
     expect(polygonCount).toBe(dataset.stats.polygonCount);
     expect(multiCount).toBe(dataset.stats.multiPolygonFeatureCount);
+    expect(multiCount).toBe(100);
     expect(holeCount).toBe(dataset.stats.holeCount);
+    expect(holeCount).toBe(43);
     expect(coordinateCount).toBe(dataset.stats.coordinateCount);
   });
 
@@ -90,10 +95,10 @@ describe("Natural Earth province dataset", () => {
           }
         }
       }
-      expect(west).toBeLessThanOrEqual(limit.east + margin);
-      expect(east).toBeGreaterThanOrEqual(limit.west - margin);
-      expect(south).toBeLessThanOrEqual(limit.north + margin);
-      expect(north).toBeGreaterThanOrEqual(limit.south - margin);
+      if (west > limit.east + margin || east < limit.west - margin ||
+          south > limit.north + margin || north < limit.south - margin) {
+        throw new Error("Province outside selection extent: " + province.id);
+      }
     }
   });
 });

@@ -16,7 +16,7 @@ export function renderMapScreen(): string {
       </nav>
       <footer class="margin-note">
         <div class="scale"><span class="scale-rule"></span><span class="scale-text"></span></div>
-        <p>Natural Earth 1:10m. Modern administrative provinces; not a 1914–1945 political map.</p>
+        <p>Natural Earth 1:10m. Modern administrative provinces; not a 1914–1945 political map. No relief or land cover yet.</p>
       </footer>
     </main>
   `;
