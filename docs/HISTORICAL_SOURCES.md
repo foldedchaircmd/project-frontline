@@ -180,7 +180,7 @@ The initial 2c-maps survey is recorded in section 9. The next research tasks are
 | M3 depicts Army Group operational boundaries and identifies associated Luftwaffe formations | M3 official RAF map entry and extracted map description | Keyed legend and formation labels as transcribed by the publisher | Air-support associations, not a complete ground order of battle |
 | M3 labels principal locations in the Low Countries and northern France, with a separate Norway depiction | M3 extracted map description | Extracted graphic description; fine labels not independently checked at full resolution | Geographic orientation, not political status |
 | M6 depicts international boundaries as of 1 April 1940 | M6; National Geographic publisher entry (S8) | Contemporary map publication metadata and inspected full-map preview | Political/geographic baseline only; not a 10 May snapshot |
-| M6 is a Europe and Near East sheet at 1:6,000,000 | M6; Stanfords catalogue (S8) | Publisher/catalouge metadata | Regional scale; not suitable for local province-edge tracing |
+| M6 is a Europe and Near East sheet at 1:6,000,000 | M6; Stanfords catalogue (S8) | Publisher/catalogue metadata | Regional scale; not suitable for local province-edge tracing |
 | Sovereignty, annexation or occupation status of any area on 10 May | No inspected map establishes this by itself | **Unresolved** | Legal status |
 | Exact frontier course at Eupen-Malmedy or against modern Admin-1 units | M1 low-resolution image; M4 not inspected closely at this location | **Unresolved** | Boundary detail |
 | Province ownership or capital locations | No inspected map | **Unresolved** | No scenario mapping evidence |
