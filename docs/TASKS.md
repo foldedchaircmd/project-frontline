@@ -9,7 +9,7 @@
   - [x] 2c. Load and draw modern Natural Earth Admin-1 province boundaries in the Canvas 2D map at regional zoom. Ownership state logic exists; historical scenario ownership colours remain pending.
   - [x] 2c-scenario. Reusable faction and dated scenario definitions with pure validation; verified with synthetic fixtures only. No historical scenario content is included.
   - [x] 2c-research. First-scenario comparison and source audit. Owner selected the Western Campaign beginning 10 May 1940; this is selection only, not approval of mapping or playable roster.
-  - [ ] 2c-maps. Inspect dated 1940 political and operational maps; record what each establishes. Blocks ownership. In progress: Ellis sketch map and RAF target map (officially confirmed as Map No. 109) recorded; RAF Map 4 graphic, Army University Press Figure 1.1 graphic and a dated political map remain.
+  - [ ] 2c-maps. Inspect dated 1940 political and operational maps; record what each establishes. Blocks ownership. In progress: Ellis sketch map and RAF target map (officially confirmed as Map No. 109) recorded; RAF Map 4 legend and extracted graphic description recorded, but full-resolution visual verification remains; Army University Press Figure 1.1 graphic and a dated political map remain.
   - [ ] 2c-regions. Compare modern Admin-1 units with a consistent gameplay-region scheme. Blocks ownership.
   - [ ] 2c-exceptions. Verify annexed, occupied, disputed and other exceptional territories. Blocks ownership.
   - [x] 2c-licence. Reviewed the official CShapes publisher licence. CShapes geometry and derivatives are excluded from distributed game data for now.
