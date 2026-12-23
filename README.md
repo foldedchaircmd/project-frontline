@@ -8,7 +8,9 @@ The app shows a pan-and-zoom physical map of western and central Europe, built f
 
 The map now displays two synthetic infantry formations as tiny, chunky pixel figures. They can be selected from the map or command strip, ordered to hold, or advanced through adjacent friendly test provinces. Marching positions interpolate between fixed simulation ticks; holding formations show a small sandbag cue. Pause and 1×/2×/4× controls are connected to the simulation clock.
 
-This is the first visible command exercise, not the finished game or its intended map scale. The formations are test fixtures placed with presentation-only coordinates on the existing Europe atlas; those anchors are not historical deployments, actual province centroids or political borders. Enemy attacks, combat, supply, autonomous cities, population, policies, research, production, diplomacy and AI remain unimplemented. No dated historical ownership is assigned.
+The command layer now supports drag-drawn defensive lines and offensive axes. A plan starts at the selected formation, snaps through adjacent province anchors, previews before confirmation and is stored in simulation state. Defensive lines stay in friendly territory; offensive axes stop at the first hostile province. Confirming an axis records intent only—it does not launch an attack or occupy territory.
+
+This is the first map-connected command exercise, not the finished game or its intended map scale. The formations are test fixtures placed with presentation-only coordinates on the existing Europe atlas; those anchors are not historical deployments, actual province centroids or political borders. Multi-formation front assignment, fallback lines, attack execution, combat, supply, autonomous cities, population, policies, research, production, diplomacy and AI remain unimplemented. No dated historical ownership is assigned.
 
 ## Requirements
 
