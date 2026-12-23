@@ -10,7 +10,7 @@ import {
   type SupplyCommodityNodeInput,
   type SupplyQuantities,
 } from "../src/sim/supplyClasses";
-import { setSupplyEdgeCondition, setSupplyEdgeSecurity } from "../src/sim/supply";
+import { setSupplyEdgeCondition, setSupplyEdgeSecurity, stepSupplyNetwork } from "../src/sim/supply";
 
 const z = (): SupplyQuantities => ({ food: 0, ammunition: 0, fuel: 0 });
 const q = (food: number, ammunition: number, fuel: number): SupplyQuantities =>
