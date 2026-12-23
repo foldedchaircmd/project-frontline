@@ -65,7 +65,14 @@
 - `src/ui/map/infantryLayer.ts` draws tiny chunky pixel figures in screen space. A two-frame marching cycle is driven by simulation time; stationary formations show a small sandbag cue. These marks are presentation only and do not implement entrenchment.
 - `src/data/testMapPositions.ts` gives the synthetic test provinces temporary longitude/latitude presentation anchors over the existing physical Europe atlas. Anchors are deliberately fictional: they are not actual province centroids, historical deployments or changes to political/geographic data.
 - Map click selection uses a small hit radius while pointer drags continue to pan. Pixel rendering uses integer-sized rectangles and disables image smoothing.
-- This is a developer command exercise on the existing strategic atlas, not a separate tiny battlefield or the final game map. No enemy attack, occupation, front drawing or combat is implemented yet.
+- This is a developer command exercise on the existing strategic atlas, not a separate tiny battlefield or the final game map.
+
+### Initial operational plans
+- `src/sim/operationPlan.ts` stores validated `defensive-line` and `offensive-axis` plans in simulation state. Each initial plan is assigned to one selected formation and stores an ordered province path plus the tick at which it was created.
+- Defensive lines may traverse only friendly-held, reciprocally adjacent provinces. Offensive axes may traverse friendly provinces and must terminate at the first hostile province; a route cannot continue through hostile territory.
+- `src/ui/map/operationLayer.ts` snaps pointer drags to the nearest legal adjacent synthetic province anchor and renders confirmed plans and a temporary preview. Pan/zoom gestures remain separate from plan drawing.
+- The player chooses a plan type, starts the drag on the selected formation marker, releases to preview, then confirms or cancels. Confirmed plans are persisted in the exercise world state.
+- These are planning records only. A confirmed offensive axis does not move a formation, start combat or transfer ownership. Multiple-formation assignment, front distribution, fallback lines and plan execution remain unimplemented.
 
 ## Design constraints
 
