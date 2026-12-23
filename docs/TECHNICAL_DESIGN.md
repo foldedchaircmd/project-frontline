@@ -41,7 +41,16 @@
 - Elapsed wall time is accumulated. The clock returns the number of complete fixed steps for a future simulation runner to apply to world state; render frames must never directly mutate simulation entities.
 - A frame delta is capped at 250 ms so returning from a suspended/background tab cannot trigger a large catch-up burst.
 - Fractional progress is preserved across frames, pause/resume and speed changes.
-- The initial simulation state contains a fresh clock. No world-step runner, unit movement, in-game calendar mapping, pause/speed UI or visible gameplay has been implemented yet.
+- The initial simulation state contains a fresh clock. No app-level world session, unit movement, in-game calendar mapping, pause/speed UI or visible gameplay has been implemented yet.
+
+### Versioned world and step runner
+
+- `src/sim/runner.ts` defines `WorldState<T>` with a schema version, completed tick and domain data.
+- `createSimulationRuntime` creates an aligned clock/world pair. Both begin at the same tick.
+- `advanceSimulation` advances the clock from elapsed real time, then invokes the supplied world reducer exactly once for each complete fixed step. Partial time produces no world update.
+- `advanceWorld` can apply an explicit number of fixed steps in order. Each reducer call receives the next tick and the state returned by the previous call.
+- Reducers must be deterministic, side-effect-free and return new domain data; the runner does not import or depend on Canvas, DOM or browser timing APIs.
+- Clock/world tick divergence and unsupported world schema versions are rejected rather than silently corrected. This is a versioned in-memory world snapshot foundation, not a complete save/load implementation.
 
 ## Design constraints
 
