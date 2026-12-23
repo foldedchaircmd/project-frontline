@@ -3,11 +3,14 @@
 ## Session snapshot
 
 - Date: 2026-12-23.
-- Repository: \`foldedchaircmd/project-frontline\`.
-- Task 3A feature branch: \`gameplay/faction-scenario-foundation\`.
-- Task 3A head: \`932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134\`.
-- PR #4: open draft against \`main\`; six commits ahead of main; not merged.
-- Task 3B documentation branch: \`historical/first-scenario-source-audit\`, created from the exact Task 3A head above.
+- Repository: `foldedchaircmd/project-frontline`.
+- Task 3A feature branch: `gameplay/faction-scenario-foundation`.
+- Task 3A head: `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`.
+- PR #4: open draft against `main`; six commits ahead of main; not merged.
+- Task 3B documentation branch: `historical/first-scenario-source-audit`, created from the exact Task 3A head above.
+- PR #5: https://github.com/foldedchaircmd/project-frontline/pull/5 — open draft against `gameplay/faction-scenario-foundation`.
+- Current Task 3B head before this formatting correction: `31fe05256c4a0fa2dc65a8146bbaf30e6eb61568` (six documentation commits; five files changed).
+- PR #5 has no CI run yet: `.github/workflows/ci.yml` triggers only for pull requests targeting `main`. After PR #4 is merged, retarget PR #5 to `main` to trigger verification.
 - This branch records historical research and owner decisions only. No application code, historical ownership or playable roster is added.
 - The GitHub-connected session did not inspect or modify the user's local checkout.
 
@@ -20,31 +23,31 @@
 - Modern Natural Earth Admin-1 province boundaries, pinned to v5.1.2 with source SHA-256 verification.
 - 1,357 geographic province features with Polygon and MultiPolygon support and preserved interior holes.
 - Immutable ownership-state helpers.
-- PR #3 merged into \`main\`; the province map visual milestone was approved by the project owner.
+- PR #3 merged into `main`; the province map visual milestone was approved by the project owner.
 
 ### Added in Task 3A — faction and scenario foundation
 
-- \`FactionDefinition\` extends the existing stable-ID/name \`Faction\` with a display colour and optional historical country identifier.
-- \`ScenarioDefinition\` records a stable ID, title, calendar start date, theatre reference, participating faction IDs with capital province IDs, and scenario-specific province ownership.
-- \`ScenarioContext\` provides the faction catalogue, theatre ID and set of valid province IDs.
-- \`validateScenario\` is a pure function returning structured issue codes and subjects.
+- `FactionDefinition` extends the existing stable-ID/name `Faction` with a display colour and optional historical country identifier.
+- `ScenarioDefinition` records a stable ID, title, calendar start date, theatre reference, participating faction IDs with capital province IDs, and scenario-specific province ownership.
+- `ScenarioContext` provides the faction catalogue, theatre ID and set of valid province IDs.
+- `validateScenario` is a pure function returning structured issue codes and subjects.
 - Neutral or unowned provinces are represented by omitting them from the ownership map.
 - Focused tests use synthetic fixtures only. No historical scenario data or political ownership has been added.
 
 ### Files changed in Task 3A
 
-- Added \`src/sim/scenario.ts\`.
-- Added \`tests/scenario.test.ts\`.
-- Updated \`docs/TASKS.md\`.
-- Updated \`docs/TECHNICAL_DESIGN.md\`.
-- Updated \`HANDOFF.md\`.
+- Added `src/sim/scenario.ts`.
+- Added `tests/scenario.test.ts`.
+- Updated `docs/TASKS.md`.
+- Updated `docs/TECHNICAL_DESIGN.md`.
+- Updated `HANDOFF.md`.
 
 ### Validation rules
 
 The scenario validator checks:
 
 - Empty scenario IDs and titles.
-- Strict Gregorian \`YYYY-MM-DD\` dates, including month lengths and leap years.
+- Strict Gregorian `YYYY-MM-DD` dates, including month lengths and leap years.
 - Scenario/theatre mismatch.
 - Empty and duplicate faction catalogue IDs.
 - Empty, duplicate and unknown participants.
@@ -80,35 +83,35 @@ Neutral provinces are permitted by omission. The validator does not impose CSS c
 
 ### Research limitations
 
-- Ellis's official British history and several supporting historical sources were consulted; source scope and perspective are recorded in \`docs/HISTORICAL_SOURCES.md\`.
+- Ellis's official British history and several supporting historical sources were consulted; source scope and perspective are recorded in `docs/HISTORICAL_SOURCES.md`.
 - An RAF Air Historical Branch map titled “The Campaign for Holland, Belgium and France, 10th May, 1940” has been identified. It is an operational map, not a complete political ownership map.
 - A dated political map and a careful visual comparison against the committed modern province features are still required. No province ownership has been assigned.
 - The original Claude patch's proposed country-to-province mapping table is not an approved decision and must not be implemented.
 
 ### CShapes licence note
 
-The official ETH Zurich ICR CShapes page identifies the dataset as Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). The GPL licence reported for the CRAN \`cshapes\` R package is the package's software licence; it does not replace the GIS dataset licence.
+The official ETH Zurich ICR CShapes page identifies the dataset as Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0). The GPL licence reported for the CRAN `cshapes` R package is the package's software licence; it does not replace the GIS dataset licence.
 
 ## Verification
 
 Task 3A's final PR head passed GitHub Actions Project checks:
 
 - Run #42: https://github.com/foldedchaircmd/project-frontline/actions/runs/51336774406
-- \`npm test\`: 8 test files, 56 tests passed.
-- \`npm run build\`: production build passed.
+- `npm test`: 8 test files, 56 tests passed.
+- `npm run build`: production build passed.
 - Province-data regeneration and no-diff check passed.
-- \`npm audit --audit-level=high\`: 0 vulnerabilities.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
 - Runner: Node.js 22.12.0.
 
 These results apply to the Task 3A PR head, not automatically to this new documentation branch. Confirm CI on the Task 3B PR before treating it as verified. No local Node.js commands were run in the GitHub-connected session.
 
 ## Task 3B files
 
-- \`docs/HISTORICAL_SOURCES.md\`: candidate comparison, source register, scope limitations and blocked mapping gates.
-- \`docs/TASKS.md\`: research decision recorded; maps, regions and exceptions are explicit blockers.
-- \`docs/GAME_DESIGN.md\`: scenario selection and pixel-formation visual direction.
-- \`docs/TECHNICAL_DESIGN.md\`: strict separation between simulation and sprite presentation.
-- \`HANDOFF.md\`: this handoff, retaining the Task 3A implementation and verification record.
+- `docs/HISTORICAL_SOURCES.md`: candidate comparison, source register, scope limitations and blocked mapping gates.
+- `docs/TASKS.md`: research decision recorded; maps, regions and exceptions are explicit blockers.
+- `docs/GAME_DESIGN.md`: scenario selection and pixel-formation visual direction.
+- `docs/TECHNICAL_DESIGN.md`: strict separation between simulation and sprite presentation.
+- `HANDOFF.md`: this handoff, retaining the Task 3A implementation and verification record.
 
 ## Next task — 2c-maps
 
