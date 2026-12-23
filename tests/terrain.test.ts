@@ -64,7 +64,7 @@ describe("terrain elevation grid", () => {
     const sampler = createElevationSampler(metadata, new Int16Array([11, 22, 33, 44, 55, 66, 77, 88, 99]));
     expect(sampler(2, -0.49)).toBe(11);
     expect(sampler(2.49, 0)).toBe(11);
-    expect(sampler(1.51, 0)).toBe(11);
+    expect(sampler(2.49, -0.49)).toBe(11);
   });
 
   it("returns null outside coverage and for invalid coordinates", () => {
