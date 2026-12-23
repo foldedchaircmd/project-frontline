@@ -96,3 +96,51 @@ The scenario's title and start date are selected. The faction/scenario model exi
 **Not ready:** historical ownership, reconstructed borders, occupied/annexed territory, capitals, final playable roster, faction colours, equipment, orders of battle or movement routes.
 
 The next approved research task is 2c-maps. It must not add ownership data or alter the map geometry.
+
+## 9. 2c-maps inspection record (incomplete)
+
+**Status, 2026-12-23: in progress.** One map has been visually inspected. No political map has been inspected. S3 and S4 map descriptions in section 4 were recorded by an earlier session and were not re-verified here.
+
+| Map | Review status | Outstanding |
+| --- | --- | --- |
+| M1 — Ellis sketch map | Visually inspected (owner-attached image, 256×336 px) | Check fine frontier detail on the full-size plate |
+| M2 — Army University Press Figure 1.1 | Caption and extracted text only; graphic **not seen** | Visual inspection |
+| M3 — Air Ministry Map 4 (S3) | **Not opened** | Whole map |
+| M4 — RAF AHB Map 109 (S4) | **Not opened** | Whole map |
+
+### M1 — "German Dispositions on 10th May 1940"
+
+- **Publication:** L. F. Ellis, _The War in France and Flanders 1939–1940_, HMSO; sketch map, p. 45. The HyperWar index gives 1954. Embedded in chapter III.
+- **Links:** embedded image https://ibiblio.org/hyperwar/UN/UK/UK-NWE-Flanders/maps/UK-NWE-Flanders-ivm.jpg ; the index links a separate file, `UK-NWE-Flanders-iv.jpg`, in the same folder (not opened).
+- **Date and viewpoint:** dispositions on one day, 10 May 1940; a British official history's later depiction of German forces.
+- **Coverage and scale:** Holland, Belgium, Luxembourg, part of northern and eastern France, and western Germany. Scale bar in miles (marked to 80).
+- **Legend:** letters = Army Groups; figures = Armies; dash-dot lines = Army Group boundaries; divisions are listed in the book's Supplement. **The legend does not define the solid lines.**
+- **Shown:** Army Group B (28 divisions, 3 armoured; Armies 18, 6), A (44, 7 armoured; Armies 4, 2, 12, 16), C (17, none armoured; Armies 1, 7). Labels: the five territory names above; Amsterdam, Antwerp, Brussels, Liège, Namur, Cambrai, Sedan, Reims, Metz, Cologne, Frankfurt; "Maginot Line". The chapter III text gives the same divisional totals (S1).
+- **Not shown:** advance arrows, routes, objectives, a front line, Allied forces, Britain, occupied or annexed status, capital symbols.
+
+### M2 — "Campaign in the West, 10–16 May 1940"
+
+- **Publication:** Army University Press, _Deep Maneuver_ (2018), Figure 1.1, p. 3. PDF: https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/deep-maneuver-lsco-volume-5.pdf . The publisher created the map.
+- **Legend, from extracted text:** international boundary, canal, French cavalry screen, Ardennes Forest, marsh; scale bar to 50 miles.
+- **Labels, from extracted text:** France, Belgium, Netherlands, Germany, Luxembourg; Army Groups A, B, C; German and Allied commanders and armies.
+- **Ambiguity:** the extracted labels include 17, 21 and 26 May and "Dutch surrendered", although the caption ends at 16 May. Without the graphic it is unknown whether these belong to the figure or to nearby text.
+- **Not established:** arrows, positions and boundary courses were not observed.
+
+### Evidence table
+
+| Claim | Source | Evidence class | Concept |
+| --- | --- | --- | --- |
+| German forces were organised in Army Groups B, A and C, north to south, on 10 May | M1; S1 chapter III text | Direct map evidence, matching text | Military position |
+| Divisional totals were 28, 44 and 17 (3, 7 and 0 armoured) | M1; S1 chapter III text | Direct map evidence, matching text (one work, not independent) | Military disposition |
+| Holland, Belgium, Luxembourg, France and Germany are labelled as separate territories | M1 | Direct map evidence of labels | Not proof of legal status |
+| The solid lines represent state frontiers | M1 | Interpretation: unkeyed cartographic convention | International border |
+| Army Group boundaries crossing Belgium, Luxembourg and France are operational sector divisions, not territory held | M1 | Interpretation of a keyed symbol | Operational, not control |
+| M2 distinguishes an international boundary from other features | M2 text | Extracted legend only | International border |
+| Sovereignty, annexation or occupation status of any area on 10 May | None inspected | **Unresolved** | Legal status |
+| Course of the frontier at Eupen-Malmedy or around any modern Admin-1 unit | None (M1 is too small to judge) | **Unresolved** | International border |
+
+### Comparison and open questions
+
+- M1 and M2 cannot yet be compared visually. Both label Army Groups A, B and C; no conflict between them can be confirmed or ruled out.
+- A dated political map is still needed. HyperWar's index lists a sketch map "Europe in 1939 and 1940" (p. 329, `UK-NWE-Flanders-xv.jpg`), a lead that has not been inspected. It also lists "Forward German Divisions disposed for attack on 10th May, 1940" (p. 345, `-xvii.jpg`).
+- Nothing here supports assigning a province, border or capital.

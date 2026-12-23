@@ -113,7 +113,23 @@ These results apply to the Task 3A PR head, not automatically to this new docume
 - `docs/TECHNICAL_DESIGN.md`: strict separation between simulation and sprite presentation.
 - `HANDOFF.md`: this handoff, retaining the Task 3A implementation and verification record.
 
-## Next task — 2c-maps
+## 2c-maps progress — 2026-12-23 (incomplete)
+
+Full record: `docs/HISTORICAL_SOURCES.md` section 9.
+
+- Ellis sketch map "German Dispositions on 10th May 1940": visually inspected from an owner-attached image. Operational evidence only; its legend does not define the solid lines.
+- Army University Press Figure 1.1: caption and extracted text read; graphic not seen.
+- RAF Map 4 and Map 109: not opened. The session's network settings and fetch allowlist did not give access to the map pages.
+- Political status, frontier detail and any province-level claim remain unresolved.
+- Documentation only: no application code, ownership data or geometry changed.
+
+Remaining gates: finish 2c-maps, then 2c-regions, 2c-exceptions, and only then 2c-ownership.
+
+## Next task — finish 2c-maps
+
+Attach images of RAF Map 4, RAF Map 109, Army University Press Figure 1.1 and a dated political map (lead: Ellis "Europe in 1939 and 1940", p. 329).
+
+The original task references follow.
 
 Inspect dated 1940 political and operational maps and record exactly what each establishes. Start with the Ellis map reference below; attach the image to the next Claude session if the browser cannot retrieve or render it:
 
