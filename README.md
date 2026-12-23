@@ -6,9 +6,9 @@ An original, historically grounded strategy game inspired by accessible, browser
 
 The app shows a pan-and-zoom physical map of western and central Europe, built from Natural Earth 1:10m data, with a regional-zoom layer of modern Natural Earth Admin-1 boundaries. A fixed-step simulation clock and deterministic, versioned world-step runner now exist in the domain layer. The clock supports pause and 1×/2×/4× speed states; the runner applies one pure world update for each completed tick.
 
-The simulation layer now includes a versioned fixed-step runner and an initial infantry formation model with hold and adjacent friendly-province advance orders. Two opposing formations exist only as synthetic test fixtures. These systems are not yet connected to the browser map or player input.
+The map now displays two synthetic infantry formations as tiny, chunky pixel figures. They can be selected from the map or command strip, ordered to hold, or advanced through adjacent friendly test provinces. Marching positions interpolate between fixed simulation ticks; holding formations show a small sandbag cue. Pause and 1×/2×/4× controls are connected to the simulation clock.
 
-This is still an engine foundation, not a playable game: the app does not yet display formations, movement orders, combat, supply, city development or AI. No dated historical ownership is assigned. The 12-province test theatre remains invented fixture data, not historical scenario content.
+This is the first visible command exercise, not the finished game or its intended map scale. The formations are test fixtures placed with presentation-only coordinates on the existing Europe atlas; those anchors are not historical deployments, actual province centroids or political borders. Enemy attacks, combat, supply, autonomous cities, population, policies, research, production, diplomacy and AI remain unimplemented. No dated historical ownership is assigned.
 
 ## Requirements
 
