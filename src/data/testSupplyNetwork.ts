@@ -3,7 +3,7 @@ import { testTheatre } from "./testTheatre";
 
 // Synthetic logistics fixture only; these routes are not historical infrastructure.
 const nodes: readonly SupplyNodeInput[] = [
-  { id: "west-city", provinceId: "p01", factionId: "west", kind: "city", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 900, stockCapacity: 1200, dispatchCapacityPerTick: 100 } },
+  { id: "west-city", provinceId: "p01", factionId: "west", kind: "city", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 900, stockCapacity: 1200, dispatchCapacityPerTick: 100, productionPerTick: 6, constructionPointsPerTick: 1 } },
   { id: "west-north", provinceId: "p02", factionId: "west", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-west", provinceId: "p03", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-pass", provinceId: "p04", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
@@ -38,4 +38,7 @@ const edges: readonly SupplyEdge[] = [
   edge("east-road-field-pass", "east-field", "east-pass", "road", 91, 3, 50),
   edge("east-road-pass-west", "east-pass", "east-west", "road", 48, 2, 45),
 ];
-export const testSupplyState = createSupplyState(testTheatre, nodes, edges);
+export const testSupplyState = createSupplyState(testTheatre, nodes, edges, {
+  west: 10,
+  east: 10,
+});

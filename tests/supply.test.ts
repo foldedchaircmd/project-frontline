@@ -3,8 +3,10 @@ import { testFormationState } from "../src/data/testFormations";
 import { testTheatre } from "../src/data/testTheatre";
 import { testSupplyState } from "../src/data/testSupplyNetwork";
 import {
-  createSupplyState, getEffectiveSupplyCapacity, getFormationSupplyPriority,
-  setFormationSupplyPriority, setSupplyEdgeCondition, stepSupplyNetwork,
+  buildForwardDepot, createSupplyState, getAdjacentSupplyNodeIds,
+  getBuildableDepotProvinceIds, getEffectiveSupplyCapacity, getFormationSupplyPriority,
+  relocateForwardDepot, repairSupplyEdge, setFormationSupplyPriority,
+  setSupplyEdgeCondition, stepSupplyNetwork,
   type SupplyEdge, type SupplyNodeInput,
 } from "../src/sim/supply";
 import { issueAdvanceOrder, stepInfantryFormations } from "../src/sim/formation";
@@ -158,5 +160,136 @@ describe("automatic supply distribution", () => {
     }};
     expect(stepInfantryFormations(advancing, testTheatre, exhausted).formations[0])
       .toMatchObject({ provinceId: "p06", movementProgressTicks: 0 });
+  });
+});
+
+
+describe("city production and engineering works", () => {
+  it("replenishes city stock and generates engineering points up to configured limits", () => {
+    const cityOnly = createSupplyState(testTheatre, [
+      {
+        id: "city", provinceId: "p01", factionId: "west", kind: "city",
+        initialStoredSupply: 0, storageCapacity: 100,
+        source: {
+          initialStock: 95, stockCapacity: 100, dispatchCapacityPerTick: 20,
+          productionPerTick: 10, constructionPointsPerTick: 2,
+        },
+      },
+    ], [], { west: 3 });
+    const next = stepSupplyNetwork(cityOnly, [], 1);
+    expect(next.nodes[0]?.source).toMatchObject({ stock: 100 });
+    expect(next.engineeringPointsByFaction.west).toBe(5);
+    const capped = stepSupplyNetwork(next, [], 2);
+    expect(capped.nodes[0]?.source).toMatchObject({ stock: 100 });
+    expect(capped.engineeringPointsByFaction.west).toBe(7);
+  });
+
+  it("lists only empty friendly provinces connected to a friendly supply node", () => {
+    const provinces = getBuildableDepotProvinceIds(testSupplyState, testTheatre, "west");
+    expect(provinces).toEqual(["p10"]);
+    expect(getAdjacentSupplyNodeIds(testSupplyState, testTheatre, "p10", "west"))
+      .toEqual(["west-meadow", "west-south"]);
+    expect(getBuildableDepotProvinceIds(testSupplyState, testTheatre, "east")).toEqual([]);
+  });
+
+  it("builds a forward depot with a new road link and spends industrial works points", () => {
+    const built = buildForwardDepot(testSupplyState, testTheatre, {
+      id: "forward-depot-p10",
+      factionId: "west",
+      provinceId: "p10",
+      connectedNodeId: "west-meadow",
+      initialStock: 30,
+    });
+    expect(built.nodes.find((item) => item.id === "forward-depot-p10"))
+      .toMatchObject({ kind: "depot", provinceId: "p10", source: { stock: 30 } });
+    expect(built.edges.find((item) => item.id === "depot-road-forward-depot-p10"))
+      .toMatchObject({ fromNodeId: "west-meadow", toNodeId: "forward-depot-p10", mode: "road" });
+    expect(built.engineeringPointsByFaction.west).toBe(5);
+    expect(testSupplyState.nodes.some((item) => item.id === "forward-depot-p10")).toBe(false);
+  });
+
+  it("rejects hostile, occupied or unconnected depot sites without changing state", () => {
+    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+      id: "hostile", factionId: "west", provinceId: "p11", connectedNodeId: "west-meadow",
+    })).toThrow("friendly territory");
+    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+      id: "occupied", factionId: "west", provinceId: "p06", connectedNodeId: "west-meadow",
+    })).toThrow("already occupies");
+    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+      id: "isolated", factionId: "west", provinceId: "p10", connectedNodeId: "west-city",
+    })).toThrow("reciprocal friendly province border");
+    expect(testSupplyState.engineeringPointsByFaction.west).toBe(10);
+  });
+
+  it("relocates a depot while preserving the transport links at its former site", () => {
+    const before = createSupplyState(testTheatre, [
+      node("city", "p01", "west"),
+      node("depot", "p05", "west", 0, {
+        initialStock: 80, stockCapacity: 200, dispatchCapacityPerTick: 30,
+      }),
+      node("junction", "p06", "west"),
+      node("south", "p09", "west"),
+    ], [
+      edge("rail", "city", "depot", { mode: "rail" }),
+      edge("road-one", "depot", "junction"),
+      edge("road-two", "depot", "south"),
+    ], { west: 10 });
+    const moved = relocateForwardDepot(before, testTheatre, {
+      depotNodeId: "depot", destinationProvinceId: "p10", connectedNodeId: "junction",
+    });
+    expect(moved.nodes.find((item) => item.id === "depot"))
+      .toMatchObject({ kind: "depot", provinceId: "p10", source: { stock: 80 } });
+    expect(moved.nodes.find((item) => item.id === "junction-p05"))
+      .toMatchObject({ kind: "junction", provinceId: "p05", source: null });
+    expect(moved.edges.find((item) => item.id === "rail"))
+      .toMatchObject({ fromNodeId: "city", toNodeId: "junction-p05", mode: "rail" });
+    expect(moved.edges.find((item) => item.id === "road-one"))
+      .toMatchObject({ fromNodeId: "junction-p05", toNodeId: "junction" });
+    expect(moved.engineeringPointsByFaction.west).toBe(7);
+  });
+
+  it("prevents relocating a depot while a convoy is using it", () => {
+    const withConvoy = {
+      ...testSupplyState,
+      shipments: [{
+        id: "convoy-1", factionId: "west", originNodeId: "west-depot",
+        destinationNodeId: "west-meadow", routeNodeIds: ["west-depot", "west-meadow"],
+        routeEdgeIds: ["west-road-depot-meadow"], amount: 10, distanceKm: 42,
+        totalTravelTicks: 2, remainingTravelTicks: 1, createdAtTick: 1,
+      }],
+    };
+    expect(() => relocateForwardDepot(withConvoy, testTheatre, {
+      depotNodeId: "west-depot", destinationProvinceId: "p10", connectedNodeId: "west-meadow",
+    })).toThrow("while a convoy is using its route");
+  });
+
+  it("repairs structural damage without removing enemy interdiction", () => {
+    const damaged = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      damagePercent: 60, interdictionPercent: 30,
+    });
+    const repaired = repairSupplyEdge(damaged, "west", "west-road-depot-meadow");
+    expect(repaired.edges.find((item) => item.id === "west-road-depot-meadow"))
+      .toMatchObject({ damagePercent: 35, interdictionPercent: 30 });
+    expect(repaired.engineeringPointsByFaction.west).toBe(8);
+    expect(damaged.edges.find((item) => item.id === "west-road-depot-meadow"))
+      .toMatchObject({ damagePercent: 60, interdictionPercent: 30 });
+  });
+
+  it("delivers cargo into a depot source so it can be forwarded later", () => {
+    const network = createSupplyState(testTheatre, [
+      node("city", "p05", "west", 0, {
+        initialStock: 100, stockCapacity: 200, dispatchCapacityPerTick: 60,
+      }),
+      node("depot", "p06", "west", 0, {
+        initialStock: 0, stockCapacity: 200, dispatchCapacityPerTick: 60,
+      }),
+      node("front", "p09", "west"),
+    ], [
+      edge("city-depot", "city", "depot"),
+      edge("depot-front", "depot", "front"),
+    ], { west: 10 });
+    const formation = { id: "test", factionId: "west", provinceId: "p09", personnel: 900 };
+    const first = stepSupplyNetwork(network, [formation], 1);
+    expect(first.shipments.some((shipment) => shipment.destinationNodeId === "depot")).toBe(false);
   });
 });
