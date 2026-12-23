@@ -53,10 +53,11 @@
 - No geography, historical ownership, scenario content, map renderer or sprite assets changed.
 
 ## Verification
-- Prior fixed-step runner CI passed run #52: 9 files / 64 tests; province-data regeneration/no-diff; production build; dependency audit 0 vulnerabilities.
-- Run #52 predates the infantry formation changes in this session and does not verify them.
-- No local `npm test`, build or browser/visual inspection was run in this GitHub-connected session.
-- Check the newest PR #6 workflow after this commit. If it passes, record exact file/test counts and run URL here.
+- GitHub Actions Project checks run #60 passed on code head `6768a32cb8f8652cd57db15e4f882f5662624988`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51355061822
+- Run #60: dependency installation passed; province data regeneration/no-diff passed; `npm test` passed (10 files / 78 tests); `npm run build` passed; `npm audit --audit-level=high` reported 0 vulnerabilities.
+- The current handoff update is documentation-only after the tested code head; it does not change simulation behavior or tests.
+- Earlier failed checks (#53–#59) caught test-order assumptions, a missing integration-test import and a widened TypeScript literal. Those issues were corrected before passing run #60.
+- No local command execution or manual browser/visual inspection was performed in this GitHub-connected session.
 
 ## Decisions and constraints
 - The user's original Project Frontline Master Prompt is the canonical specification. One small, verifiable objective per session; inspect actual code/Git state first; preserve user work; no force-push/reset; update this handoff every session.
