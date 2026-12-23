@@ -93,11 +93,15 @@ export interface SupplyState {
   readonly engineeringPointsByFaction: Readonly<Record<string, number>>;
   readonly nextShipmentSequence: number;
 }
-interface Route {
+export interface Route {
   readonly nodeIds: readonly string[];
   readonly edgeIds: readonly string[];
   readonly travelTicks: number;
   readonly distanceKm: number;
+}
+export interface SupplyRouteLoad {
+  readonly routeEdgeIds: readonly string[];
+  readonly amount: number;
 }
 
 function requireId(value: string, label: string): void {
@@ -268,7 +272,7 @@ export function getEffectiveSupplyCapacity(edge: SupplyEdge): number {
     (100 - edge.interdictionPercent) / 10_000);
 }
 
-function findRoute(
+export function findSupplyRoute(
   fromId: string, toId: string, factionId: string,
   nodes: ReadonlyMap<string, SupplyNode>, edges: readonly SupplyEdge[],
   remainingCapacity: ReadonlyMap<string, number>,
@@ -310,7 +314,10 @@ function findRoute(
 }
 
 export function stepSupplyNetwork(
-  state: SupplyState, formations: readonly SupplyFormationInput[], tick: number,
+  state: SupplyState,
+  formations: readonly SupplyFormationInput[],
+  tick: number,
+  reservedRouteLoads: readonly SupplyRouteLoad[] = [],
 ): SupplyState {
   requireInteger(tick, 1, Number.MAX_SAFE_INTEGER, "Supply simulation tick");
   const stored = new Map(state.nodes.map((node) => [node.id, node.storedSupply]));
@@ -422,6 +429,20 @@ export function stepSupplyNetwork(
   const edgeCapacity = new Map(state.edges.map((edge) =>
     [edge.id, getEffectiveSupplyCapacity(edge)],
   ));
+  // Existing and specialist convoys retain their share of road/rail capacity while in transit.
+  const activeLoads: SupplyRouteLoad[] = [
+    ...pending.map((shipment) => ({
+      routeEdgeIds: shipment.routeEdgeIds,
+      amount: shipment.amount,
+    })),
+    ...reservedRouteLoads,
+  ];
+  for (const load of activeLoads) {
+    for (const edgeId of load.routeEdgeIds) {
+      if (!edgeCapacity.has(edgeId)) continue;
+      edgeCapacity.set(edgeId, Math.max(0, (edgeCapacity.get(edgeId) ?? 0) - load.amount));
+    }
+  }
   const sourceDispatch = new Map(state.nodes.filter((node) => node.source)
     .map((node) => [node.id, node.source!.dispatchCapacityPerTick]));
   const created: SupplyShipment[] = [];
@@ -456,7 +477,7 @@ export function stepSupplyNetwork(
           sourceDispatch.get(sourceNode.id) ?? 0,
         );
         if (stock <= 0) continue;
-        const route = findRoute(sourceNode.id, destinationId, destination.factionId,
+        const route = findSupplyRoute(sourceNode.id, destinationId, destination.factionId,
           nodeById, state.edges, edgeCapacity);
         if (route && route.edgeIds.length > 0) candidates.push({ sourceNode, route, stock });
       }
