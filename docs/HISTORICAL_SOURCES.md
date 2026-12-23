@@ -46,6 +46,8 @@ The scenario selection does not approve any province ownership, border approxima
 
 - **S7 — ETH Zurich, International Conflict Research group, CShapes 2.0 dataset page.** https://icr.ethz.ch/data/cshapes/ . The publisher's page describes borders and capitals of independent states and dependent territories from 1886 to 2019 (CShapes-Europe extends further back) and explicitly states CC BY-NC-SA 4.0. The dataset is a historical state/dependency geography resource, not a complete operational front or troop-control record. Its treatment of specific wartime occupations and the fit of its coding to this scenario have not been audited here.
 
+- **S8 — National Geographic, “Europe and the Near East” (May 1940).** National Geographic's map listing states that the map was published in May 1940 and depicts international boundaries as of **1 April 1940**: https://www.natgeomaps.com/hm-1940-europe-and-the-near-east . Stanfords' catalogue identifies the publisher, title, 1940 publication date, scale 1:6,000,000 and sheet size 38.75 × 34 inches: https://www.stanfords.co.uk/europe-and-the-near-east-published-1940-map-paper . A full-map reproduction preview on the Stanfords listing was visually inspected for this review. It is a contemporaneous political/geographic reference, not a map of military operations or a snapshot of political changes after 1 April 1940. The available preview is not sufficiently detailed for tracing local frontier segments or modern province edges.
+
 ### CShapes licence decision
 
 **Decision: do not include CShapes geometry or derivatives in distributed Project Frontline data for now.**
@@ -72,7 +74,7 @@ The current scenario model stores one starting owner per province and allows uno
 
 ## 6. Research gates before ownership
 
-1. **2c-maps — dated maps.** Inspect dated 1940 political and operational maps. Record what each map shows, its date, viewpoint, scale, legend and limitations. The Ellis map reference is https://ibiblio.org/hyperwar/UN/UK/UK-NWE-Flanders/maps/UK-NWE-Flanders-ivm.jpg . Compare it with the RAF operational maps in S3 and S4. Map inspection remains a separate task; do not turn an operational arrow or front line into a sovereignty claim.
+1. **2c-maps — initial dated-map survey recorded (see section 9).** The evidence set now includes a contemporaneous political map published in May 1940 with boundaries dated 1 April, Ellis's 10 May German-dispositions sketch, and the RAF target map covering 10–14/15 May. The RAF Map 4 legend/description is also recorded from the official source entry. This is sufficient for the initial map survey; the inaccessible M2/M3 full graphics and Ellis p. 329 plate are optional follow-up references, not blockers. Do not turn an operational arrow or front line into a sovereignty claim.
 2. **2c-regions — gameplay regions.** Compare modern Natural Earth Admin-1 divisions with a coherent and reasonably consistent strategic-region scheme. Decide whether to keep Admin-1 as the clickable geography, add a distinct gameplay region layer, or use a hierarchy.
 3. **2c-exceptions — annexed, occupied and disputed areas.** Verify the relevant cases with dated primary or high-quality historical sources. Record de jure status separately from military control where necessary.
 4. **2c-ownership — scenario data.** Only after the previous gates are reviewed should any province-to-faction ownership data be proposed. Keep the mapping auditable and label gameplay abstractions explicitly.
@@ -95,11 +97,11 @@ The scenario's title and start date are selected. The faction/scenario model exi
 
 **Not ready:** historical ownership, reconstructed borders, occupied/annexed territory, capitals, final playable roster, faction colours, equipment, orders of battle or movement routes.
 
-The next approved research task is 2c-maps. It must not add ownership data or alter the map geometry.
+The initial 2c-maps survey is recorded in section 9. The next research tasks are 2c-regions and 2c-exceptions. None of these tasks authorises province ownership data or geometry changes.
 
-## 9. 2c-maps inspection record (incomplete)
+## 9. 2c-maps inspection record
 
-**Status, 2026-12-23: in progress.** The owner reports visual inspection of the RAF target map image described below. Its identity as RAF Map No. 109 is independently confirmed by the official RAF online map entry. The Ellis image was supplied at 256 × 336 px; fine frontier detail is unresolved. The Army University Press Figure 1.1 graphic has not been seen. RAF Map 4 has not been visually inspected. No dated political map has been inspected.
+**Status, 2026-12-23: initial map survey complete.** The reviewed set is sufficient to establish a dated political-map baseline and distinguish it from operational and air-target maps. M1 and M4 were inspected from owner-supplied images; M6 was visually inspected from a full-map reproduction preview and checked against National Geographic/retailer catalogue metadata. M3 is supported by the official RAF entry and its extracted map description, but its full-resolution graphic was not available for direct screenshot inspection. M2's caption and extracted text are recorded, but its graphic was not seen. Those missing full-resolution plates are optional follow-up material, not blockers to the initial map survey. No ownership or geometry decisions are made here.
 
 | Map ID | Map | Review status | Outstanding |
 | --- | --- | --- | --- |
@@ -107,7 +109,8 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 | M2 | Army University Press Figure 1.1, “Campaign in the West, 10–16 May 1940” | Caption and extracted text only; graphic not seen | Visual inspection of the graphic |
 | M3 | Air Ministry / RAF Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940” (S3) | Official RAF entry, map legend and extracted visual description accessed; direct PDF screenshot failed in this review environment | Full-resolution visual verification and detailed tracing of arrows/positions |
 | M4 | RAF AHB Map No. 109, “Targets Attacked by the Royal Air Force, May 10th 1940 to May 14/15th 1940” (S4) | Owner-inspected image description recorded; title, date range, scale and map number matched against the official RAF entry. Number not legible on the image itself. | Inspect full-resolution image if target/boundary detail is needed; trace at Eupen-Malmedy remains unresolved |
-| M5 | Ellis, “Europe in 1939 and 1940”, p. 329 (lead only) | Listed in the HyperWar index; image not opened | Inspect as a candidate dated political map |
+| M5 | Ellis, “Europe in 1939 and 1940”, p. 329 (lead only) | Listed in the HyperWar index; image not opened | Optional cross-check only; no longer blocks the initial survey |
+| M6 | National Geographic, “Europe and the Near East” (May 1940; boundaries as of 1 April 1940) (S8) | Full-map reproduction preview visually inspected; publisher and catalogue metadata checked | Preview is not high-resolution enough for local frontier tracing; snapshot predates 10 May events |
 
 ### M1 — “German Dispositions on 10th May 1940”
 
@@ -150,6 +153,15 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 - **Limits:** a keyed international-boundary line is evidence of the boundary as represented by this mapmaker; it is not, by itself, independent proof of legal sovereignty, annexation, occupation or the status of every district. The map does not show army positions, a ground front line, German advance arrows, ground occupation, annexation or legal status. The boundary course at Eupen-Malmedy has not been examined closely and remains unresolved.
 - **Comparison with M1:** the maps depict different subjects: M1 shows German Army Group dispositions; M4 plots RAF air attacks. No conflict was noticed in the broad geographic depiction. M1 does not key its solid frontier-looking lines; M4 explicitly keys its dash-dot international-boundary lines. This difference in legend treatment is not proof that the linework is identical or that either map settles every legal boundary question.
 
+### M6 — “Europe and the Near East” (National Geographic, May 1940)
+
+- **Publication and date:** National Geographic, _Europe and the Near East_, published May 1940. The publisher states that the international boundaries shown are those **as of 1 April 1940** (S8). Do not call this a map of the political situation on 10 May.
+- **Scale and sheet:** 1:6,000,000; 38.75 × 34 inches, according to Stanfords' catalogue (S8).
+- **Inspection:** a full-map reproduction preview was visually inspected. It shows a continental Europe and Near East reference map with national boundary linework, geographic relief/physical features and place labels. The map provides broad geographic context and a contemporaneous mapmaker's depiction of international boundaries at its stated cutoff date.
+- **Direct evidence:** the publisher's explicit date statement establishes the map's intended political-boundary reference date; the inspected preview confirms that the sheet depicts Europe and the Near East with international boundary linework. This is the best political-map baseline found so far because it is contemporary with the campaign and has a clearly stated territorial data date.
+- **Limits:** the boundary snapshot is 1 April 1940, not 10 May 1940. It cannot record political or military changes after its cutoff. It is a general-scale map, and the available preview is not sufficient for precise local boundary tracing, legal adjudication of disputed districts, or matching a frontier to modern Natural Earth Admin-1 units. It does not show army positions, an operational front, advances, occupation activity or orders of battle.
+- **Interpretive rule:** use M6 as a high-level contemporaneous political/geographic reference only. Where a 10 May status differs from the 1 April map date, later dated evidence is required. It does not approve any province ownership.
+
 ### Evidence table
 
 | Claim | Source | Evidence class | Concept / limit |
@@ -167,6 +179,8 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 | M3 distinguishes initial and subsequent German Army thrust directions | M3 official RAF map entry and extracted map description | Keyed legend transcription; PDF screenshot unavailable for independent visual checking | Operational arrows show general directions, not exact routes or territorial control |
 | M3 depicts Army Group operational boundaries and identifies associated Luftwaffe formations | M3 official RAF map entry and extracted map description | Keyed legend and formation labels as transcribed by the publisher | Air-support associations, not a complete ground order of battle |
 | M3 labels principal locations in the Low Countries and northern France, with a separate Norway depiction | M3 extracted map description | Extracted graphic description; fine labels not independently checked at full resolution | Geographic orientation, not political status |
+| M6 depicts international boundaries as of 1 April 1940 | M6; National Geographic publisher entry (S8) | Contemporary map publication metadata and inspected full-map preview | Political/geographic baseline only; not a 10 May snapshot |
+| M6 is a Europe and Near East sheet at 1:6,000,000 | M6; Stanfords catalogue (S8) | Publisher/catalouge metadata | Regional scale; not suitable for local province-edge tracing |
 | Sovereignty, annexation or occupation status of any area on 10 May | No inspected map establishes this by itself | **Unresolved** | Legal status |
 | Exact frontier course at Eupen-Malmedy or against modern Admin-1 units | M1 low-resolution image; M4 not inspected closely at this location | **Unresolved** | Boundary detail |
 | Province ownership or capital locations | No inspected map | **Unresolved** | No scenario mapping evidence |
@@ -176,6 +190,7 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 - M1 and M4 have different subjects: German ground dispositions versus RAF air targets. No broad conflict was noticed, but they are not interchangeable evidence.
 - M1's solid lines are not keyed in its legend. M4 explicitly keys dash-dot international boundaries. Do not retroactively assume M1's solid lines have the same meaning.
 - M4 is confirmed as RAF Map No. 109 by the official RAF map entry. The number was not visible in the owner-inspected image itself.
-- M2's Army University Press graphic remains unseen. For M3, the official RAF entry and its extracted map description/legend have been recorded, but the PDF screenshot failed; full-resolution visual verification of the plate remains outstanding. A dated political map is still needed. The Ellis index lead “Europe in 1939 and 1940” (p. 329, `UK-NWE-Flanders-xv.jpg`) remains uninspected.
+- M2's Army University Press graphic remains unseen. For M3, the official RAF entry and extracted map description/legend are recorded, but the PDF screenshot failed; full-resolution visual verification remains optional. M5, Ellis's “Europe in 1939 and 1940” (p. 329, `UK-NWE-Flanders-xv.jpg`), is still only an index lead. Neither is needed to close the initial map survey because M6 supplies a contemporary political-map baseline.
 - The frontier at Eupen-Malmedy remains unresolved. A keyed line on M4 is useful cartographic evidence but does not settle legal status or control.
+- M6's 1 April cutoff must not be silently treated as the political/military situation on 10 May. Its scale and preview resolution also prevent local frontier tracing.
 - Nothing here supports assigning a province, changing a border or choosing a capital.
