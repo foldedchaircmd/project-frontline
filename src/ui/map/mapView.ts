@@ -19,6 +19,7 @@ import {
 import {
   createOperationState,
   issueOperationPlan,
+  removeFormationFromOperationPlan,
   type OperationPlanKind,
 } from "../../sim/operationPlan";
 import type { OperationState } from "../../sim/operationPlan";
@@ -60,6 +61,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let commandMessage = "Select a formation, then give it an order.";
   let planToolKind: OperationPlanKind | null = null;
   let draftProvincePath: string[] | null = null;
+  let selectedPlanFormationIds: string[] = [];
   let drawingPlanPointerId: number | null = null;
   let runtime = createSimulationRuntime<ExerciseWorld>({
     formations: testFormationState,
@@ -95,6 +97,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const planInstructionElement = root.querySelector<HTMLElement>("[data-plan-instruction]");
   const confirmPlanButton = root.querySelector<HTMLButtonElement>("[data-confirm-plan]");
   const operationListElement = root.querySelector<HTMLOListElement>("[data-operation-list]");
+  const planAssignmentListElement = root.querySelector<HTMLElement>("[data-plan-assignments]");
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
@@ -163,8 +166,27 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       : undefined;
     const offensiveEndpointReady = planToolKind !== "offensive-axis" ||
       Boolean(formation && draftEndpoint && draftEndpoint.ownerId !== formation.factionId);
+    const anchorStillAtStart = Boolean(formation && draftProvincePath?.[0] === formation.provinceId);
+    const reservedFormationIds = new Set(runtime.world.data.operations.plans.flatMap((plan) =>
+      plan.formationAssignments.map((assignment) => assignment.formationId),
+    ));
+    const assignedUnits = selectedPlanFormationIds.map((id) =>
+      formations().find((unit) => unit.id === id),
+    );
+    const assignedSectors = assignedUnits.map((unit) => unit?.provinceId);
+    const assignmentsValid = Boolean(formation && draftProvincePath &&
+      assignedUnits.length > 0 &&
+      assignedUnits.every((unit) => Boolean(
+        unit && unit.factionId === formation.factionId &&
+        draftProvincePath!.includes(unit.provinceId) &&
+        testTheatre.provinces.some((province) =>
+          province.id === unit.provinceId && province.ownerId === formation.factionId,
+        ) &&
+        !reservedFormationIds.has(unit.id),
+      )) &&
+      new Set(assignedSectors).size === assignedSectors.length);
     const planReady = Boolean(planToolKind && draftProvincePath && draftProvincePath.length >= 2 &&
-      drawingPlanPointerId === null && offensiveEndpointReady);
+      drawingPlanPointerId === null && offensiveEndpointReady && anchorStillAtStart && assignmentsValid);
     if (confirmPlanButton) confirmPlanButton.disabled = !planReady;
     if (planInstructionElement) {
       if (!planToolKind) {
@@ -172,7 +194,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       } else if (drawingPlanPointerId !== null) {
         planInstructionElement.textContent = `Drawing ${planToolKind === "defensive-line" ? "defensive line" : "offensive axis"} · ${draftProvincePath?.length ?? 1} sectors`;
       } else if (planReady) {
-        planInstructionElement.textContent = `Preview ready · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+        planInstructionElement.textContent = `${selectedPlanFormationIds.length} regiment(s) assigned · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
       } else if (planToolKind === "offensive-axis" && draftProvincePath && draftProvincePath.length >= 2) {
         planInstructionElement.textContent = "Continue to the first hostile province; an offensive axis cannot end in friendly territory.";
       } else {
@@ -180,15 +202,106 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       }
     }
 
+    if (planAssignmentListElement) {
+      planAssignmentListElement.replaceChildren();
+      const anchor = selectedFormation();
+      if (planToolKind && draftProvincePath && anchor) {
+        planAssignmentListElement.hidden = false;
+        const heading = document.createElement("p");
+        heading.className = "plan-assignment-heading";
+        heading.textContent = "ASSIGN REGIMENTS TO OCCUPIED SECTORS";
+        planAssignmentListElement.append(heading);
+
+        const routeOrder = new Map(draftProvincePath.map((provinceId, index) => [provinceId, index]));
+        const friendlyRoute = new Set(draftProvincePath.filter((provinceId) =>
+          testTheatre.provinces.some((province) => province.id === provinceId && province.ownerId === anchor.factionId),
+        ));
+        const reserved = new Set(runtime.world.data.operations.plans.flatMap((plan) =>
+          plan.formationAssignments.map((assignment) => assignment.formationId),
+        ));
+        const candidates = formations()
+          .filter((unit) => unit.factionId === anchor.factionId && friendlyRoute.has(unit.provinceId))
+          .sort((left, right) =>
+            (routeOrder.get(left.provinceId) ?? 0) - (routeOrder.get(right.provinceId) ?? 0) ||
+            left.id.localeCompare(right.id),
+          );
+        const roster = [
+          ...candidates.filter((unit) => unit.id === anchor.id),
+          ...candidates.filter((unit) => unit.id !== anchor.id),
+        ];
+        const occupiedSectors = new Set<string>();
+        for (const unit of roster) {
+          const checked = selectedPlanFormationIds.includes(unit.id);
+          const sectorAlreadyUsed = occupiedSectors.has(unit.provinceId);
+          if (checked && !sectorAlreadyUsed) occupiedSectors.add(unit.provinceId);
+
+          const label = document.createElement("label");
+          label.className = "plan-assignment";
+          if (unit.id === anchor.id) {
+            const marker = document.createElement("strong");
+            marker.textContent = "ANCHOR";
+            label.append(marker);
+          } else {
+            const checkbox = document.createElement("input");
+            checkbox.type = "checkbox";
+            checkbox.dataset.planFormationId = unit.id;
+            checkbox.checked = checked;
+            checkbox.disabled = reserved.has(unit.id) || (!checked && sectorAlreadyUsed);
+            label.append(checkbox);
+          }
+          const provinceName = testTheatre.provinces.find((province) => province.id === unit.provinceId)?.name ?? unit.provinceId;
+          const name = document.createElement("span");
+          name.textContent = `${unit.id} · ${provinceName}`;
+          label.append(name);
+          planAssignmentListElement.append(label);
+        }
+        if (roster.length <= 1) {
+          const note = document.createElement("p");
+          note.className = "plan-assignment-note";
+          note.textContent = "No other friendly formation currently occupies a sector on this route.";
+          planAssignmentListElement.append(note);
+        }
+        const unavailable = selectedPlanFormationIds.filter((id) => !roster.some((unit) => unit.id === id));
+        if (unavailable.length > 0) {
+          const note = document.createElement("p");
+          note.className = "plan-assignment-note";
+          note.textContent = `Moved off route: ${unavailable.join(", ")}. Redraw the route before confirming.`;
+          planAssignmentListElement.append(note);
+        }
+      } else {
+        planAssignmentListElement.hidden = true;
+      }
+    }
+
     if (operationListElement) {
       const items = runtime.world.data.operations.plans.map((plan) => {
         const item = document.createElement("li");
-        const formation = runtime.world.data.formations.formations.find((unit) => unit.id === plan.formationId);
         const pathNames = plan.provincePathIds.map((id) =>
           testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
         );
         const prefix = plan.kind === "defensive-line" ? "DEFENCE" : "AXIS";
-        item.textContent = `${prefix} · ${formation?.id ?? plan.formationId} · ${pathNames.join(" → ")}`;
+        const heading = document.createElement("span");
+        heading.className = "operation-list-heading";
+        heading.textContent = `${prefix} · ${pathNames.join(" → ")}`;
+        item.append(heading);
+        const roster = document.createElement("div");
+        roster.className = "plan-roster";
+        for (const assignment of plan.formationAssignments) {
+          const row = document.createElement("div");
+          row.className = "plan-roster-row";
+          const unit = document.createElement("span");
+          const provinceName = testTheatre.provinces.find((province) => province.id === assignment.provinceId)?.name ?? assignment.provinceId;
+          unit.textContent = `${assignment.formationId} · ${provinceName}`;
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.dataset.removeOperationPlan = plan.id;
+          remove.dataset.removePlanFormation = assignment.formationId;
+          remove.setAttribute("aria-label", `Remove ${assignment.formationId} from ${plan.id}`);
+          remove.textContent = "−";
+          row.append(unit, remove);
+          roster.append(row);
+        }
+        item.append(roster);
         return item;
       });
       if (items.length === 0) {
@@ -204,11 +317,50 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     if (commandMessageElement) commandMessageElement.textContent = commandMessage;
   };
 
+  planAssignmentListElement?.addEventListener("change", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLInputElement) || !target.dataset.planFormationId) return;
+    const formationId = target.dataset.planFormationId;
+    if (target.checked) {
+      if (!selectedPlanFormationIds.includes(formationId)) {
+        selectedPlanFormationIds = [...selectedPlanFormationIds, formationId];
+      }
+    } else {
+      selectedPlanFormationIds = selectedPlanFormationIds.filter((id) => id !== formationId);
+    }
+    refreshCommandPanel();
+    dirty = true;
+  });
+
+  operationListElement?.addEventListener("click", (event) => {
+    const target = event.target;
+    if (!(target instanceof HTMLButtonElement) ||
+        !target.dataset.removeOperationPlan || !target.dataset.removePlanFormation) return;
+    try {
+      const operations = removeFormationFromOperationPlan(
+        runtime.world.data.operations,
+        target.dataset.removeOperationPlan,
+        target.dataset.removePlanFormation,
+      );
+      runtime = {
+        ...runtime,
+        world: createWorldState({ ...runtime.world.data, operations }, runtime.world.tick),
+      };
+      commandMessage = `Detached ${target.dataset.removePlanFormation} from ${target.dataset.removeOperationPlan}.`;
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Formation could not be detached.";
+      refreshCommandPanel();
+    }
+  });
+
   const selectFormation = (formationId: string) => {
     if (!formations().some((formation) => formation.id === formationId)) return;
     selectedFormationId = formationId;
     planToolKind = null;
     draftProvincePath = null;
+    selectedPlanFormationIds = [];
     drawingPlanPointerId = null;
     canvas.style.cursor = "grab";
     commandMessage = "Formation selected.";
@@ -219,6 +371,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const cancelPlanDraft = () => {
     planToolKind = null;
     draftProvincePath = null;
+    selectedPlanFormationIds = [];
     drawingPlanPointerId = null;
     canvas.style.cursor = "grab";
     commandMessage = "Plan cancelled.";
@@ -231,6 +384,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const kind = button.dataset.planKind;
       if (kind !== "defensive-line" && kind !== "offensive-axis") return;
       planToolKind = kind;
+      selectedPlanFormationIds = selectedFormationId ? [selectedFormationId] : [];
       canvas.style.cursor = "crosshair";
       draftProvincePath = null;
       drawingPlanPointerId = null;
@@ -256,7 +410,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         runtime.world.data.formations,
         {
           kind: planToolKind,
-          formationId: formation.id,
+          anchorFormationId: formation.id,
+          formationIds: selectedPlanFormationIds,
           provincePathIds: draftProvincePath,
           createdAtTick: runtime.world.tick,
         },
@@ -268,11 +423,13 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           runtime.world.tick,
         ),
       };
+      const assignedCount = selectedPlanFormationIds.length;
       commandMessage = planToolKind === "defensive-line"
-        ? "Defensive line recorded. Formation remains under player command."
-        : "Offensive axis recorded. No attack has been launched.";
+        ? `Defensive line assigned to ${assignedCount} regiment(s). They remain under direct command.`
+        : `Offensive axis assigned to ${assignedCount} regiment(s). No attack has been launched.`;
       planToolKind = null;
       draftProvincePath = null;
+      selectedPlanFormationIds = [];
       drawingPlanPointerId = null;
       canvas.style.cursor = "grab";
       refreshCommandPanel();
@@ -418,6 +575,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       draggedPointers.add(event.pointerId);
       drawingPlanPointerId = event.pointerId;
       draftProvincePath = [formation.provinceId];
+      selectedPlanFormationIds = [formation.id];
       commandMessage = "Trace adjacent province anchors, then release to review.";
       refreshCommandPanel();
       dirty = true;

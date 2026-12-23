@@ -200,3 +200,49 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   .margin-note { display: none; }
   .zoom { right: 14px; bottom: 14px; }
 }
+
+/* Multi-formation operation assignment */
+.formation-pick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.plan-assignments {
+  display: grid;
+  gap: 4px;
+  margin: 7px 0;
+  padding: 7px 8px;
+  border: 1px solid rgba(58,45,30,0.32);
+}
+.plan-assignments[hidden] { display: none; }
+.plan-assignment-heading {
+  margin: 0 0 2px;
+  font-size: 0.62rem;
+  letter-spacing: 0.09em;
+  opacity: 0.72;
+}
+.plan-assignment {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 22px;
+  font-size: 0.69rem;
+}
+.plan-assignment input { margin: 0; accent-color: #536448; }
+.plan-assignment strong {
+  min-width: 48px;
+  font-size: 0.57rem;
+  letter-spacing: 0.07em;
+  color: #425238;
+}
+.plan-assignment-note { margin: 2px 0 0; font-size: 0.65rem; opacity: 0.65; }
+.operation-list-heading { display: block; margin-bottom: 3px; font-weight: 600; }
+.plan-roster { display: grid; gap: 2px; margin: 3px 0 5px; }
+.plan-roster-row { display: flex; align-items: center; justify-content: space-between; gap: 5px; }
+.plan-roster-row span { min-width: 0; overflow-wrap: anywhere; }
+.plan-roster-row button {
+  flex: 0 0 22px;
+  min-height: 20px;
+  border: 1px solid rgba(58,45,30,0.4);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.plan-roster-row button:hover { background: #d3c193; }

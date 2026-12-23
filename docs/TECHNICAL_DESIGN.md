@@ -68,11 +68,11 @@
 - This is a developer command exercise on the existing strategic atlas, not a separate tiny battlefield or the final game map.
 
 ### Initial operational plans
-- `src/sim/operationPlan.ts` stores validated `defensive-line` and `offensive-axis` plans in simulation state. Each initial plan is assigned to one selected formation and stores an ordered province path plus the tick at which it was created.
-- Defensive lines may traverse only friendly-held, reciprocally adjacent provinces. Offensive axes may traverse friendly provinces and must terminate at the first hostile province; a route cannot continue through hostile territory.
-- `src/ui/map/operationLayer.ts` snaps pointer drags to the nearest legal adjacent synthetic province anchor and renders confirmed plans and a temporary preview. Pan/zoom gestures remain separate from plan drawing.
-- The player chooses a plan type, starts the drag on the selected formation marker, releases to preview, then confirms or cancels. Confirmed plans are persisted in the exercise world state.
-- These are planning records only. A confirmed offensive axis does not move a formation, start combat or transfer ownership. Multiple-formation assignment, front distribution, fallback lines and plan execution remain unimplemented.
+- `src/sim/operationPlan.ts` stores validated `defensive-line` and `offensive-axis` plans with explicit formation-to-sector assignments and an ordered province route.
+- All assigned formations must belong to the same faction, currently occupy friendly provinces on the route, and hold distinct sectors. Assignments are sorted by route index for deterministic presentation; a formation cannot belong to two confirmed operations at once.
+- Defensive lines may traverse only friendly-held, reciprocally adjacent provinces. Offensive axes may traverse friendly provinces and must terminate at the first hostile province; supporting formations may be assigned along the friendly approach but not at the hostile endpoint.
+- The player chooses a plan type, starts the drag on the selected formation marker, releases to preview, then assigns eligible regiments already occupying distinct friendly route sectors before confirmation. Individual formations can be detached without deleting the remaining plan.
+- These are planning records only. Confirming an offensive axis does not move a formation, start combat or transfer ownership. Automatic movement/reassignment, fallback lines, withdrawal links and plan execution remain unimplemented.
 
 ## Design constraints
 

@@ -5,12 +5,11 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- Latest tested implementation commit before this handoff-only update: `f0f93322df02f82bdd4f74acfffe1c2bb20175cf`.
-- PR #6: open draft against `main`; this branch contains the map-connected infantry command exercise and first stored defensive-line/offensive-axis plans. Latest implementation head above is CI-verified; the handoff update itself is documentation-only.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, and first operational-plan workflow. This session adds multi-formation assignment; Actions verification is pending.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
-- PR #6 is based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
-- Working tree: GitHub contents API only; user's local checkout was not inspected or changed.
+- PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
+- Working tree: GitHub Git Data API only; the user's local checkout was not inspected or changed.
 
 ## Current project state
 
@@ -22,49 +21,37 @@
 - The 12-province theatre is fixture data, not a playable or historical scenario.
 
 ### Added on PR #6 branch
-- Fixed-step clock and versioned deterministic world-step runner.
-- `src/sim/formation.ts`: first infantry formation data model with stable IDs, faction ownership, current province, personnel/maximum personnel, organisation, order and movement progress.
-- Explicit `hold` and `advance` orders. Hold cancels movement and resets progress.
-- Advance is limited to an adjacent, reciprocal, friendly-held province. Enemy-held provinces are blocked until attack orders/combat are implemented; movement does not silently occupy hostile territory.
-- A one-province advance takes four simulation ticks as a provisional gameplay abstraction, not historical time.
-- Formation updates process in stable ID order and preserve roster/display order.
-- `src/data/testFormations.ts` provides two synthetic opposing infantry formations for the command exercise only.
-- `src/data/testMapPositions.ts` places those synthetic province IDs at clearly labelled, fictional anchors on the existing Europe atlas. These are not real province centroids or historical positions.
-- `src/ui/map/infantryLayer.ts` draws tiny chunky pixel infantry figures with a two-frame march cycle, faction-colour tunics and a small sandbag cue for a holding formation. Rendering is a presentation layer; the sandbag cue is not an entrenchment mechanic.
-- `src/ui/map/mapView.ts` now runs the fixed-step simulation in the browser, supports map-marker/command-strip selection, live tick and pause/1×/2×/4× controls, Hold, and Advance to an adjacent friendly test province.
-- `src/sim/operationPlan.ts` stores validated `defensive-line` and `offensive-axis` plans in simulation state. Each plan is assigned to one formation and records an ordered province path and creation tick.
-- Defensive lines are restricted to adjacent friendly-held provinces. Offensive axes can cross friendly provinces and must end at the first hostile province; the route cannot continue through hostile territory.
-- `src/ui/map/operationLayer.ts` snaps the player's drag to the nearest legal adjacent synthetic province anchor and renders confirmed plans plus a temporary preview. Pan/zoom and plan drawing use separate input modes.
-- The player chooses the plan type, begins dragging on the selected formation marker, releases to review, then confirms or cancels. Escape cancels the draft. Confirmed plans remain in the versioned in-memory exercise world.
-- `src/ui/renderMapScreen.ts` and `src/styles.css` provide the compact field-command strip and plan controls alongside the existing pan/zoom Europe map.
-- Automated tests cover plan validation, territorial limits, cancellation, screen snapping and map controls.
+- Fixed-step clock, pause and 1×/2×/4× controls, versioned world state and deterministic runner.
+- Infantry formation model with stable IDs, faction, position, personnel, organisation, Hold and adjacent friendly-territory Advance orders.
+- Three synthetic demonstration formations: two Western and one Eastern. They are not historical forces.
+- Tiny chunky pixel infantry with a short marching cycle and small holding sandbag cue. The art is presentation only; it does not implement entrenchment.
+- Formation selection from map markers and command strip; live unit readout and clock controls.
+- Drag-drawn defensive lines and offensive axes with legal adjacent-province snapping, preview, confirm and cancel.
+- Multi-formation operation assignments. Each assigned regiment must belong to the same faction, currently occupy a friendly sector on the drawn route, and be the sole assigned regiment in that sector. Assignments sort by route position for deterministic display.
+- A regiment cannot be attached to multiple confirmed plans. Individual detach removes just that regiment; removing the final assignment removes the now-empty plan.
+- Offensive axes end at the first hostile sector. Supporting formations may be assigned to friendly approach sectors, never the hostile endpoint.
+- Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership.
 
 ### Not implemented yet
-- The two synthetic formations are not historical forces and the map anchors are not actual province geometry or ownership.
-- Plans currently accept one formation each. Multiple-formation front assignment, distribution across a front, fallback lines and withdrawal links are not implemented.
-- Confirmed plans are records only: no automatic movement, attack execution, hostile occupation, combat or encirclement resolution yet.
-- Supply, entrenchment state, cities/population, policies, economy, production, equipment research, diplomacy and AI remain unimplemented.
-- The current command exercise is not the final playable game or final map scale.
+- No dated political ownership, historical deployment, or final playable map/scenario.
+- Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
+- Assigned formations must already occupy their route sectors; no automatic concentration, redistribution or reassignment.
+- Fallback lines, withdrawal links, supply, combat, AI, cities/population, policies, economy, production, equipment research, diplomacy and save/load remain unimplemented.
+- The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
-- Objective: add the first map-drawn operation planning layer with explicit formation assignment and confirm/cancel.
-- Files added:
-  - `src/sim/operationPlan.ts` — operation plan state, contiguous route validation and cancellation.
-  - `src/ui/map/operationLayer.ts` — province-anchor snapping, plan rendering, offensive arrowhead and preview.
-  - `tests/operationPlan.test.ts` — operation route, faction, endpoint and cancellation rules.
-  - `tests/operationLayer.test.ts` — legal screen snapping for defensive and offensive routes.
-- Files updated:
-  - `src/ui/map/mapView.ts` — operation drawing mode, drag capture, preview, confirmation into world state, cancel/Escape and plan list.
-  - `src/ui/renderMapScreen.ts` and `src/styles.css` — defensive-line/offensive-axis controls and confirmed plan list.
-  - `tests/renderMapScreen.test.ts`, `README.md`, `docs/TASKS.md`, `docs/TECHNICAL_DESIGN.md`, `HANDOFF.md`.
-- Existing infantry movement and simulation clock remain connected. No geography, historical ownership, deployment or province data changed.
+- Objective: multi-regiment defensive-front/offensive-axis assignment and distribution across occupied route sectors.
+- Updated `src/sim/operationPlan.ts` with explicit formation-to-sector records, deterministic route-order assignment, same-faction validation, unique sector allocation, cross-plan exclusivity, and individual detachment.
+- Added a second Western synthetic regiment to demonstrate assigning two formations to one route; the Eastern synthetic formation remains separate.
+- Updated `src/ui/map/mapView.ts` to display eligible formations along the route, attach checked regiments to the draft, store assignments on confirmation and detach individual regiments from confirmed plans.
+- Updated `src/ui/renderMapScreen.ts` and `src/styles.css` with a three-unit roster, route assignment controls and per-regiment removal controls.
+- Added tests for multi-formation defensive lines and offensive axes, deterministic sector order, mixed-faction rejection, off-route units, duplicate-sector rejection, active-plan exclusivity, individual detachment and removal of empty plans.
+- Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #81 passed on code head `f0f93322df02f82bdd4f74acfffe1c2bb20175cf`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51360994226
-- Run #81: dependency installation passed; province data regeneration/no-diff passed; `npm test` passed (13 test files / 94 tests); `npm run build` passed; `npm audit --audit-level=high` passed with 0 vulnerabilities.
-- Run #79 verified the initial operation-planning implementation. Run #81 additionally verifies the final UI guard that prevents confirming an offensive axis until it reaches hostile territory.
-- No local `npm ci`, `npm test` or build was run: this session used GitHub file operations and did not modify the user's local checkout.
-- No browser screenshot/manual visual inspection was available. The domain rules and map-snapping functions are tested, but the actual drag gesture, sprite/map composition and panel layout still require visual browser review.
+- GitHub Actions verification for this change is pending. Record the resulting run URL, test count, build and audit status here after completion.
+- No browser screenshot/manual visual inspection was available in this GitHub-connected session. Domain validation is covered by tests, but the drag gesture and responsive assignment panel still require a real-browser review.
+- No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
 ## Decisions and constraints
 - The user's original Project Frontline Master Prompt is the canonical specification. One small, verifiable objective per session; inspect actual code/Git state first; preserve user work; no force-push/reset; update this handoff every session.
@@ -74,18 +61,17 @@
 - Population, available manpower and active military are distinct. Policies/doctrine influence mobilisation, production and organisation; mass matters but must be constrained by supply, terrain, readiness and coordination.
 - Towns develop autonomously; player projects/policies influence growth. Cities, civilian morale and industry affect what the country can sustain.
 - Supply heavily influences operations and combat. Explain outcomes through concrete causes.
-- Troop-art direction: tiny, chunky, cute/readable low-resolution pixel figures built from a small number of large pixels, with tiny sandbag clusters. States show advance, hold and defence. Do not use large detailed soldier sprites. Art remains a presentation layer driven by simulation order/status. No sprite sheet has been committed.
+- Troop-art direction: tiny, chunky, cute/readable low-resolution pixel figures built from a small number of large pixels, with tiny sandbag clusters. States show advance, hold and defence. Do not use large detailed soldier sprites. Art remains a presentation layer driven by simulation order/status.
 - Fixed ticks are independent of rendering. Player and AI use the same simulation rules.
 - Historical equipment, deployment and political claims require credible sources. Do not invent historical facts.
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Visually review the live browser at normal desktop and smaller window sizes. Check drag initiation on the selected marker, province snapping order, confirmed-plan visibility and whether normal pan/zoom still works after cancel/confirm.
-2. Then complete Task 4d-b: assign multiple formations to one defensive front/operational axis and distribute them along the planned sectors without forcing every formation to occupy the same province.
-3. Acceptance criteria: a plan can list more than one formation; all assigned formations belong to the same faction; assignments are deterministic and visible; removing a formation updates the plan; no hostile movement or capture is implied.
-4. After front assignment and fallback-line planning are working, follow the master roadmap into supply/logistics before combat resolution. Keep the current theatre and map anchors explicitly synthetic.
-5. Relevant files: `src/sim/operationPlan.ts`, `src/ui/map/operationLayer.ts`, `src/ui/map/mapView.ts`, `src/sim/formation.ts`, `src/data/testMapPositions.ts`, `docs/TASKS.md`, and tests.
-6. Starting commands: `npm ci`, `npm test`, `npm run build`, `npm run dev`.
+1. Visually review the live browser at desktop and smaller window sizes: plan drag initiation, checkbox assignment flow, individual detachment controls, confirmed-plan visibility, and pan/zoom after cancel/confirm.
+2. Complete Task 4d-c: add fallback-line planning and links from a main defensive line to a fallback/withdrawal route, with explicit reassignment rules.
+3. Do not move formations automatically into a planned sector yet. Assigned formations must already occupy their friendly route sectors; order execution needs supply-aware pathing.
+4. Then follow the master roadmap into supply/logistics before combat resolution. Model a real network from depots/cities/ports over roads and rail, with capacity, distance, damage and interdiction effects on readiness and movement.
+5. Keep the current theatre and its map anchors explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Read the user's original Master Prompt and this handoff. Verify the actual branch head, PR base and newest CI. Review the drag-plan interaction in a browser. Then work only on multi-formation assignment to an existing defensive-line/offensive-axis plan. Keep plan rules in `src/sim/operationPlan.ts`, map presentation in `src/ui/map/operationLayer.ts`, add focused tests, run the full checks, and update HANDOFF.md. Do not add combat or supply in this task. Preserve PRs #4 and #5; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head and newest CI, review the multi-regiment assignment flow in a browser, then complete Task 4d-c fallback lines and reassignment/withdrawal links. Keep plan rules in `src/sim/operationPlan.ts`, presentation in `src/ui/map/operationLayer.ts`, add focused tests, run all checks and update HANDOFF.md. After operational lines and fallbacks, move into supply/logistics before combat. Preserve PRs #4 and #5; do not merge or force-push.

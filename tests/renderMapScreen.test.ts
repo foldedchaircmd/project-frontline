@@ -11,6 +11,8 @@ describe("renderMapScreen", () => {
     expect(markup).toContain('data-plan-kind="defensive-line"');
     expect(markup).toContain('data-plan-kind="offensive-axis"');
     expect(markup).toContain('data-confirm-plan');
+    expect(markup).toContain('data-plan-assignments');
+    expect(markup).toContain('data-select-formation="west-infantry-2"');
   });
 
   it("states the data source and what the map lacks", () => {

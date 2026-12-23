@@ -28,8 +28,9 @@ export function renderMapScreen(): string {
 
         <p class="section-kicker">FORMATIONS</p>
         <div class="formation-pick">
-          <button type="button" data-select-formation="west-infantry-1" aria-pressed="true">WEST · INF</button>
-          <button type="button" data-select-formation="east-infantry-1" aria-pressed="false">EAST · INF</button>
+          <button type="button" data-select-formation="west-infantry-1" aria-pressed="true">WEST · INF 01</button>
+          <button type="button" data-select-formation="west-infantry-2" aria-pressed="false">WEST · INF 02</button>
+          <button type="button" data-select-formation="east-infantry-1" aria-pressed="false">EAST · INF 01</button>
         </div>
 
         <div class="unit-readout" aria-live="polite">
@@ -57,6 +58,7 @@ export function renderMapScreen(): string {
           <p class="plan-instruction" data-plan-instruction>
             Choose a plan type. Drag from the selected formation marker to trace adjacent provinces.
           </p>
+          <div class="plan-assignments" data-plan-assignments hidden aria-label="Formation sector assignments"></div>
           <div class="plan-actions">
             <button type="button" data-confirm-plan disabled>Confirm plan</button>
             <button type="button" data-cancel-plan>Cancel</button>
