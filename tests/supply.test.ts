@@ -164,6 +164,27 @@ describe("automatic supply distribution", () => {
 });
 
 
+const constructionNetwork = createSupplyState(testTheatre, [
+  {
+    id: "west-city", provinceId: "p01", factionId: "west", kind: "city",
+    initialStoredSupply: 0, storageCapacity: 240,
+    source: {
+      initialStock: 500, stockCapacity: 800, dispatchCapacityPerTick: 100,
+      productionPerTick: 6, constructionPointsPerTick: 1,
+    },
+  },
+  node("west-north", "p02", "west"),
+  node("west-depot", "p05", "west", 0, {
+    initialStock: 300, stockCapacity: 600, dispatchCapacityPerTick: 80,
+  }),
+  node("west-meadow", "p06", "west"),
+  node("west-south", "p09", "west"),
+], [
+  edge("west-rail", "west-city", "west-depot", { mode: "rail" }),
+  edge("west-road-meadow", "west-depot", "west-meadow"),
+  edge("west-road-south", "west-meadow", "west-south"),
+], { west: 10 });
+
 describe("city production and engineering works", () => {
   it("replenishes city stock and generates engineering points up to configured limits", () => {
     const cityOnly = createSupplyState(testTheatre, [
@@ -185,15 +206,15 @@ describe("city production and engineering works", () => {
   });
 
   it("lists only empty friendly provinces connected to a friendly supply node", () => {
-    const provinces = getBuildableDepotProvinceIds(testSupplyState, testTheatre, "west");
+    const provinces = getBuildableDepotProvinceIds(constructionNetwork, testTheatre, "west");
     expect(provinces).toEqual(["p10"]);
-    expect(getAdjacentSupplyNodeIds(testSupplyState, testTheatre, "p10", "west"))
+    expect(getAdjacentSupplyNodeIds(constructionNetwork, testTheatre, "p10", "west"))
       .toEqual(["west-meadow", "west-south"]);
-    expect(getBuildableDepotProvinceIds(testSupplyState, testTheatre, "east")).toEqual([]);
+    expect(getBuildableDepotProvinceIds(constructionNetwork, testTheatre, "east")).toEqual([]);
   });
 
   it("builds a forward depot with a new road link and spends industrial works points", () => {
-    const built = buildForwardDepot(testSupplyState, testTheatre, {
+    const built = buildForwardDepot(constructionNetwork, testTheatre, {
       id: "forward-depot-p10",
       factionId: "west",
       provinceId: "p10",
@@ -205,20 +226,20 @@ describe("city production and engineering works", () => {
     expect(built.edges.find((item) => item.id === "depot-road-forward-depot-p10"))
       .toMatchObject({ fromNodeId: "west-meadow", toNodeId: "forward-depot-p10", mode: "road" });
     expect(built.engineeringPointsByFaction.west).toBe(5);
-    expect(testSupplyState.nodes.some((item) => item.id === "forward-depot-p10")).toBe(false);
+    expect(constructionNetwork.nodes.some((item) => item.id === "forward-depot-p10")).toBe(false);
   });
 
   it("rejects hostile, occupied or unconnected depot sites without changing state", () => {
-    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+    expect(() => buildForwardDepot(constructionNetwork, testTheatre, {
       id: "hostile", factionId: "west", provinceId: "p11", connectedNodeId: "west-meadow",
     })).toThrow("friendly territory");
-    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+    expect(() => buildForwardDepot(constructionNetwork, testTheatre, {
       id: "occupied", factionId: "west", provinceId: "p06", connectedNodeId: "west-meadow",
     })).toThrow("already occupies");
-    expect(() => buildForwardDepot(testSupplyState, testTheatre, {
+    expect(() => buildForwardDepot(constructionNetwork, testTheatre, {
       id: "isolated", factionId: "west", provinceId: "p10", connectedNodeId: "west-city",
     })).toThrow("reciprocal friendly province border");
-    expect(testSupplyState.engineeringPointsByFaction.west).toBe(10);
+    expect(constructionNetwork.engineeringPointsByFaction.west).toBe(10);
   });
 
   it("relocates a depot while preserving the transport links at its former site", () => {
