@@ -10,7 +10,7 @@ import {
   type SupplyCommodityNodeInput,
   type SupplyQuantities,
 } from "../src/sim/supplyClasses";
-import { stepSupplyNetwork } from "../src/sim/supply";
+import { setSupplyEdgeCondition, setSupplyEdgeSecurity } from "../src/sim/supply";
 
 const z = (): SupplyQuantities => ({ food: 0, ammunition: 0, fuel: 0 });
 const q = (food: number, ammunition: number, fuel: number): SupplyQuantities =>
@@ -165,5 +165,56 @@ describe("unit-specific supply classes", () => {
     const first = stepSupplyCommodities(testSupplyCommodityState, testSupplyState, formations, 1);
     const second = stepSupplyCommodities(testSupplyCommodityState, testSupplyState, formations, 1);
     expect(first).toEqual(second);
+  });
+});
+
+
+describe("commodity convoy security and raids", () => {
+  it("loses only raided food cargo and records the cargo class and route", () => {
+    const state = createSupplyCommodityState(testSupplyState, [{
+      nodeId: "west-depot",
+      initialStock: q(120, 0, 0),
+      stockCapacity: q(160, 100, 100),
+      productionPerTick: z(),
+    }]);
+    const formation = { id: "raided-front", factionId: "west", provinceId: "p06", personnel: 900 };
+    const dispatched = stepSupplyCommodities(state, testSupplyState, [formation], 1);
+    const shipment = dispatched.shipments.find((item) =>
+      item.commodity === "food" && item.destinationNodeId === "west-meadow",
+    );
+    expect(shipment).toBeDefined();
+    if (!shipment) return;
+
+    const unsafe = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      interdictionPercent: 100,
+    });
+    const result = stepSupplyCommodities(dispatched, unsafe, [formation], 2);
+    const lost = Math.ceil(shipment.amount / 4);
+    expect(result.raidEvents).toContainEqual(expect.objectContaining({
+      shipmentId: shipment.id, cargoKind: "food",
+      edgeId: "west-road-depot-meadow", lostUnits: lost,
+      remainingUnits: shipment.amount - lost, raidRiskPercent: 100,
+    }));
+    expect(result.shipments.find((item) => item.id === shipment.id)?.amount)
+      .toBe(shipment.amount - lost);
+  });
+
+  it("escort security prevents cargo losses but does not erase interdiction", () => {
+    const state = createSupplyCommodityState(testSupplyState, [{
+      nodeId: "west-depot",
+      initialStock: q(120, 0, 0),
+      stockCapacity: q(160, 100, 100),
+      productionPerTick: z(),
+    }]);
+    const formation = { id: "escorted-front", factionId: "west", provinceId: "p06", personnel: 900 };
+    const dispatched = stepSupplyCommodities(state, testSupplyState, [formation], 1);
+    const unsafe = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      interdictionPercent: 100,
+    });
+    const secured = setSupplyEdgeSecurity(unsafe, "west-road-depot-meadow", 100);
+    const result = stepSupplyCommodities(dispatched, secured, [formation], 2);
+    expect(result.raidEvents).toHaveLength(0);
+    expect(result.shipments.every((item) => item.amount > 0)).toBe(true);
+    expect(secured.edges.find((item) => item.id === "west-road-depot-meadow")?.interdictionPercent).toBe(100);
   });
 });

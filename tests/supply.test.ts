@@ -4,9 +4,10 @@ import { testTheatre } from "../src/data/testTheatre";
 import { testSupplyState } from "../src/data/testSupplyNetwork";
 import {
   buildForwardDepot, createSupplyState, getAdjacentSupplyNodeIds,
-  getBuildableDepotProvinceIds, getEffectiveSupplyCapacity, getFormationSupplyPriority,
+  getBuildableDepotProvinceIds, getConvoyRaidLoss, getDeterministicRaidRoll,
+  getEffectiveSupplyCapacity, getFormationSupplyPriority, getSupplyEdgeRaidRisk,
   relocateForwardDepot, repairSupplyEdge, setFormationSupplyPriority,
-  setSupplyEdgeCondition, stepSupplyNetwork,
+  setSupplyEdgeCondition, setSupplyEdgeSecurity, stepSupplyNetwork,
   type SupplyEdge, type SupplyNodeInput,
 } from "../src/sim/supply";
 import { issueAdvanceOrder, stepInfantryFormations } from "../src/sim/formation";
@@ -348,5 +349,73 @@ describe("forward depot replenishment chain", () => {
     const second = stepSupplyNetwork(first, [formation], 2);
     expect(second.nodes.find((item) => item.id === "depot")?.source?.stock).toBe(44);
     expect(second.shipments.some((item) => item.originNodeId === "depot")).toBe(true);
+  });
+});
+
+
+describe("convoy security and deterministic raids", () => {
+  it("reduces raid risk with escort security without restoring interdicted throughput", () => {
+    const interdicted = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      interdictionPercent: 40,
+    });
+    const escorted = setSupplyEdgeSecurity(interdicted, "west-road-depot-meadow", 75);
+    const before = interdicted.edges.find((item) => item.id === "west-road-depot-meadow")!;
+    const after = escorted.edges.find((item) => item.id === "west-road-depot-meadow")!;
+    expect(getSupplyEdgeRaidRisk(before)).toBe(40);
+    expect(getSupplyEdgeRaidRisk(after)).toBe(10);
+    expect(getEffectiveSupplyCapacity(after)).toBe(getEffectiveSupplyCapacity(before));
+    expect(before.securityPercent).toBe(0);
+  });
+
+  it("uses stable shipment, route and tick identifiers for raid rolls", () => {
+    expect(getDeterministicRaidRoll("convoy-a", "road-a", 5))
+      .toBe(getDeterministicRaidRoll("convoy-a", "road-a", 5));
+    expect(getDeterministicRaidRoll("convoy-a", "road-a", 5))
+      .not.toBe(getDeterministicRaidRoll("convoy-a", "road-a", 6));
+    expect(getConvoyRaidLoss(40)).toBe(10);
+    expect(getConvoyRaidLoss(1)).toBe(1);
+    expect(getConvoyRaidLoss(0)).toBe(0);
+  });
+
+  it("records general convoy losses before delivery", () => {
+    const unsafe = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      interdictionPercent: 100,
+    });
+    const shipment = {
+      id: "convoy-raided", factionId: "west",
+      originNodeId: "west-depot", destinationNodeId: "west-meadow",
+      routeNodeIds: ["west-depot", "west-meadow"],
+      routeEdgeIds: ["west-road-depot-meadow"],
+      amount: 40, distanceKm: 42, totalTravelTicks: 2,
+      remainingTravelTicks: 2, createdAtTick: 1,
+    };
+    const result = stepSupplyNetwork({ ...unsafe, shipments: [shipment] }, [], 2);
+    expect(result.raidEvents).toContainEqual(expect.objectContaining({
+      shipmentId: "convoy-raided", cargoKind: "general",
+      edgeId: "west-road-depot-meadow", lostUnits: 10,
+      remainingUnits: 30, raidRiskPercent: 100,
+    }));
+    expect(result.shipments[0]).toMatchObject({ amount: 30, remainingTravelTicks: 1 });
+  });
+
+  it("prevents raids on fully escorted roads but still applies interdiction capacity penalties", () => {
+    const unsafe = setSupplyEdgeCondition(testSupplyState, "west-road-depot-meadow", {
+      interdictionPercent: 100,
+    });
+    const secured = setSupplyEdgeSecurity(unsafe, "west-road-depot-meadow", 100);
+    const shipment = {
+      id: "convoy-escorted", factionId: "west",
+      originNodeId: "west-depot", destinationNodeId: "west-meadow",
+      routeNodeIds: ["west-depot", "west-meadow"],
+      routeEdgeIds: ["west-road-depot-meadow"],
+      amount: 40, distanceKm: 42, totalTravelTicks: 2,
+      remainingTravelTicks: 2, createdAtTick: 1,
+    };
+    const result = stepSupplyNetwork({ ...secured, shipments: [shipment] }, [], 2);
+    expect(result.raidEvents).toHaveLength(0);
+    expect(result.shipments[0]?.amount).toBe(40);
+    expect(getEffectiveSupplyCapacity(secured.edges.find((item) =>
+      item.id === "west-road-depot-meadow",
+    )!)).toBe(0);
   });
 });
