@@ -23,6 +23,11 @@
     - [x] 4d-c. Link a fallback line to one defensive front, create deterministic per-regiment friendly withdrawal paths to distinct rear sectors, and preserve main-front assignments until a later retreat command executes.
   - [x] 4e. Add first original tiny chunky pixel infantry figures with two-step marching animation and a small sandbag holding cue, driven by formation orders. Visual review and additional defend/entrench art states remain open.
 - [ ] 5. Supply and logistics
+  - [x] 5a. Add a validated, faction-safe road/rail supply graph with city, depot and port sources, storage, stock and dispatch limits, route distance/travel time, damage and interdiction.
+  - [x] 5b. Automatically calculate formation demand, allocate local stores by player-set priority, dispatch finite convoys over deterministic routes, and deliver into forward reserves.
+  - [x] 5c. Report delivered coverage and supply readiness; critically low coverage/readiness halts an advance. Draw routes and in-transit convoys on the map with a selected-formation logistics readout.
+  - [ ] 5d. Connect source replenishment to autonomous city/industry production; add player construction, expansion, repair and protection of depots and transport infrastructure.
+  - [ ] 5e. Add unit-specific fuel/ammunition/food classes, route security and supply-aware execution of fallback/retreat orders.
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

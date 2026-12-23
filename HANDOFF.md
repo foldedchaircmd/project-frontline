@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans and linked fallback/withdrawal planning. Code head `1e7fdb385144734160e370e6d7384fe1ccf84d31` passed Actions run #86; this handoff-only update follows it.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the first automatic road/rail supply loop. Latest implementation head before this handoff update: `63640001cfc23366cff633157db2c7f4599ba98a`; Task 5 verification is in progress.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -34,17 +34,27 @@
 - Each fallback regiment receives a distinct reachable rear sector and a shortest reciprocal friendly-territory withdrawal path. Equal-length path choices use lexical neighbour order; deterministic matching prevents two regiments sharing a fallback sector.
 - A fallback is a contingency plan, not a second main-front assignment. Removing a regiment from the main line also removes its linked withdrawal path; cancelling the main line removes its fallback plan. Removing a fallback link alone leaves the main-line assignment intact.
 - Fallback plan and per-regiment paths render as a dotted line layer. Confirming a fallback does not move or retreat a formation.
+- Automatic supply model on PR #6: stable friendly supply nodes (junction/depot/city/port), road/rail edges, finite stock, storage and dispatch limits, distance, travel ticks, capacity, damage and interdiction.
+- Formations automatically generate personnel-scaled demand. Convoys are dispatched by deterministic route selection and move over fixed ticks; arriving cargo increases local reserves. Local allocation and restocking use player-set Low/Normal/High formation priority.
+- Formation reports expose requested/delivered supply, coverage, reserve and persistent readiness. Critical shortage pauses Advance. The map draws the synthetic network and moving convoy markers; selected-unit readout shows coverage/readiness/reserve and priority.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership.
 
 ### Not implemented yet
 - No dated political ownership, historical deployment, or final playable map/scenario.
 - Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
-- Fallback creation does not execute a retreat, change ownership or account for supply. Automatic movement and reassignment remain out of scope until command execution and logistics are implemented.
-- Supply, combat, AI, cities/population, policies, economy, production, equipment research, diplomacy and save/load remain unimplemented.
+- Fallback creation does not execute a retreat or change ownership. Supply-aware retreat/route execution remains future work.
+- The current logistics fixture has no source stock replenishment from production, depot construction/relocation, route repair, escort/raiding or separate fuel/ammunition classes. It is not yet connected to historical roads/rails or real map geometry.
+- Combat, AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
-- Objective: Task 4d-c — fallback-line planning linked to an existing defensive front, with explicit per-regiment withdrawal paths and consistent reassignment/removal rules.
+- Objective: Task 5a–5c — establish automatic supply demand, deterministic road/rail convoy dispatch and delivery, readiness/movement effects, and map-level logistics presentation. Keep the wider source-production, depot construction/repair and combat interaction tasks open.
+- Added `src/sim/supply.ts` with validated faction-safe nodes/edges, finite source stock, local storage, deterministic shortest-time/shortest-distance path selection, shared edge/source dispatch capacities, travel-time shipments, damage/interdiction and per-formation delivery/readiness reports.
+- Added `src/data/testSupplyNetwork.ts` as a wholly synthetic 12-province road/rail fixture with city/depot/port sources. Added tests for validation, hostile-node isolation, priorities, route choice, capacity damage, convoy travel/delivery, deterministic simulation and critical-shortage movement blocking.
+- Connected supply to the fixed-step map runtime. Formations request supply automatically; the UI displays route lines, moving convoy markers, supply coverage, readiness, local reserves and per-formation priority.
+- Updated `src/sim/formation.ts` so a critical supply/readiness shortage pauses an Advance order. This does not yet apply penalties to Hold formations or implement combat.
+- Updated the task tracker, technical design, README and handoff. No historical data, physical geography or map ownership changed.
+- Earlier Task 4d-c details remain below for continuity:
 - Updated `src/sim/operationPlan.ts`:
   - Adds `fallback-line` plans linked to one existing defensive front.
   - Requires selected regiments to remain stationary on their assigned source sectors.
@@ -60,7 +70,7 @@
 ## Verification
 - GitHub Actions Project checks run #86 passed on code head `1e7fdb385144734160e370e6d7384fe1ccf84d31`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51367688340
 - Run #86 verified dependency installation, province-data regeneration/no-diff (1,357 features), `npm test` (13 test files / 109 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
-- No browser screenshot/manual visual inspection was available in this GitHub-connected session. The drawing, parent selector, responsive assignment panel and line visibility still require a real-browser review.
+- No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
 ## Decisions and constraints
@@ -77,10 +87,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Visually review the live browser at desktop and smaller window sizes: defensive-line and axis drawing, fallback parent selection, withdrawal-link allocation, dotted path rendering, per-link removal and pan/zoom.
-2. Move to Task 5 — supply and logistics. Design a deterministic supply network from depots, cities and ports over roads and rail; model source stock, throughput/capacity, travel distance, damage and interdiction, and expose actual delivered supply to formations.
-3. Connect supply to readiness and movement before implementing combat resolution. Do not make fallback confirmation itself execute retreat; a later command-execution task should consider supply, organisation and route legality.
-4. Keep the current theatre and its map anchors explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
+1. Review the live browser at desktop and smaller window sizes: convoy marker interpolation, route-line legibility, selected-unit supply readouts and priority selector, alongside the existing operation controls.
+2. Continue Task 5: connect city/industry output to stock replenishment; add player-directed depot construction/relocation and route repair/upgrade; make vulnerable supply routes interact with enemy interdiction and security.
+3. Extend the supply model to fuel/ammunition and additional unit types, then make fallback execution and retreats use real route availability, reserve and readiness.
+4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
 Continue Project Frontline from live PR #6. Verify branch head, PR state and newest CI. Review the new linked fallback-line and withdrawal-path implementation, then move into Task 5: a deterministic supply network over roads/rail from depots, cities and ports, with capacity, distance, damage and interdiction. Connect delivered supply to formation readiness and movement before combat. Keep PRs #4 and #5 untouched; do not merge or force-push.

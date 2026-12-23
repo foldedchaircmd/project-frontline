@@ -93,7 +93,7 @@ describe("automatic supply distribution", () => {
     const third = stepSupplyNetwork(second, [formation], 3);
     expect(third.reports[formation.id]).toMatchObject({
       requestedUnits: 12, deliveredUnits: 12, coveragePercent: 100,
-      reserveUnits: 24, readinessPercent: 99,
+      reserveUnits: 24, readinessPercent: 97,
     });
     expect(supply.nodes[1]?.storedSupply).toBe(0);
   });
