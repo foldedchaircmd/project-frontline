@@ -208,38 +208,44 @@ export function issueAdvanceOrder(
   });
 }
 
-/** Advances each formation by one fixed simulation tick, in stable ID order. */
+/** Advances each formation by one fixed simulation tick in stable ID order. */
 export function stepInfantryFormations(
   state: FormationState,
   theatre: Theatre,
 ): FormationState {
-  const formations = [...state.formations]
-    .sort((a, b) => a.id.localeCompare(b.id))
-    .map((formation) => {
-      if (formation.order.type === "hold") return formation;
+  const updates = new Map<string, InfantryFormation>();
 
-      const origin = findProvince(theatre, formation.provinceId);
-      const destination = findProvince(theatre, formation.order.destinationProvinceId);
-      if (!origin.neighbourIds.includes(destination.id) ||
-          !destination.neighbourIds.includes(origin.id)) {
-        throw new Error(`Formation ${formation.id} has an invalid advance route.`);
-      }
-      if (destination.ownerId !== formation.factionId) {
-        throw new Error("Hostile provinces require combat before occupation.");
-      }
+  for (const formation of [...state.formations].sort((a, b) => a.id.localeCompare(b.id))) {
+    if (formation.order.type === "hold") {
+      updates.set(formation.id, formation);
+      continue;
+    }
 
-      const nextProgress = formation.movementProgressTicks + 1;
-      if (nextProgress < TICKS_PER_PROVINCE_ADVANCE) {
-        return { ...formation, movementProgressTicks: nextProgress };
-      }
+    const origin = findProvince(theatre, formation.provinceId);
+    const destination = findProvince(theatre, formation.order.destinationProvinceId);
+    if (!origin.neighbourIds.includes(destination.id) ||
+        !destination.neighbourIds.includes(origin.id)) {
+      throw new Error(`Formation ${formation.id} has an invalid advance route.`);
+    }
+    if (destination.ownerId !== formation.factionId) {
+      throw new Error("Hostile provinces require combat before occupation.");
+    }
 
-      return {
+    const nextProgress = formation.movementProgressTicks + 1;
+    if (nextProgress < TICKS_PER_PROVINCE_ADVANCE) {
+      updates.set(formation.id, { ...formation, movementProgressTicks: nextProgress });
+    } else {
+      updates.set(formation.id, {
         ...formation,
         provinceId: destination.id,
-        order: { type: "hold" } as const,
+        order: { type: "hold" },
         movementProgressTicks: 0,
-      };
-    });
+      });
+    }
+  }
 
-  return { formations };
+  // Preserve the roster's display order; simulation processing itself is ID-sorted.
+  return {
+    formations: state.formations.map((formation) => updates.get(formation.id) ?? formation),
+  };
 }
