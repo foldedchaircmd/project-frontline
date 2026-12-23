@@ -6,6 +6,7 @@ import {
   type SimulationSpeed,
 } from "../../sim/clock";
 import {
+  createFormationState,
   issueAdvanceOrder,
   issueAttackOrder,
   issueHoldOrder,
@@ -34,7 +35,7 @@ import {
   stepOccupation,
   type ProvinceControlState,
 } from "../../sim/occupation";
-import { testFormationState } from "../../data/testFormations";
+import { testArtilleryFormation, testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
 import { testSupplyState } from "../../data/testSupplyNetwork";
@@ -103,8 +104,12 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let selectedPlanFormationIds: string[] = [];
   let fallbackParentPlanId: string | null = null;
   let drawingPlanPointerId: number | null = null;
+  const exerciseFormationState = createFormationState(testTheatre, [
+    ...testFormationState.formations,
+    testArtilleryFormation,
+  ]);
   let runtime = createSimulationRuntime<ExerciseWorld>({
-    formations: testFormationState,
+    formations: exerciseFormationState,
     operations: createOperationState(),
     supply: testSupplyState,
     supplyClasses: testSupplyCommodityState,
@@ -124,7 +129,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       factionId: formation.factionId,
       provinceId: formation.provinceId,
       personnel: formation.personnel,
-      unitType: "infantry" as const,
+      unitType: formation.unitType,
     }));
     const supply = stepSupplyNetwork(
       world.supply,
@@ -239,7 +244,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const occupationOrder = runtime.world.data.occupation.orders.find((order) =>
         order.formationId === formation.id,
       );
-      if (selectedName) selectedName.textContent = `${faction?.name ?? formation.factionId} · Infantry`;
+      if (selectedName) selectedName.textContent = `${faction?.name ?? formation.factionId} · ${formation.unitType === "artillery" ? "Field artillery" : "Infantry"}`;
       if (personnel) personnel.textContent = `${formation.personnel.toLocaleString("en-US")} / ${formation.maximumPersonnel.toLocaleString("en-US")}`;
       if (organisation) organisation.textContent = `${formation.organisation}%`;
       if (entrenchment) entrenchment.textContent = `${formation.entrenchmentPercent ?? 0}%`;
@@ -308,7 +313,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         } else if (currentOrder.type === "attack" && adjacentHostile.includes(currentOrder.targetProvinceId)) {
           attackTargetSelect.value = currentOrder.targetProvinceId;
         }
-        attackTargetSelect.disabled = adjacentHostile.length === 0 ||
+        attackTargetSelect.disabled = formation.unitType !== "infantry" || adjacentHostile.length === 0 ||
           formation.order.type !== "hold" || formation.movementProgressTicks !== 0 || Boolean(occupationOrder);
       }
       if (attackButton) attackButton.disabled = !attackTargetSelect || attackTargetSelect.disabled ||
@@ -359,7 +364,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       if (combatReportElement) {
         const latest = [...runtime.world.data.combat.reports].reverse().find((report) =>
           report.attackerFormationIds.includes(formation.id) ||
-          report.defenderFormationIds.includes(formation.id),
+          report.defenderFormationIds.includes(formation.id) ||
+          report.attackerArtilleryFormationIds.includes(formation.id) ||
+          report.defenderArtilleryFormationIds.includes(formation.id),
         );
         if (latest) {
           const target = theatre.provinces.find((item) => item.id === latest.targetProvinceId);

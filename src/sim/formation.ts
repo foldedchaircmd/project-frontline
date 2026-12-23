@@ -2,6 +2,8 @@ import type { Province, Theatre } from "./province";
 import type { SupplyDeliveryReport } from "./supply";
 
 export const INFANTRY_UNIT_TYPE = "infantry" as const;
+export const ARTILLERY_UNIT_TYPE = "artillery" as const;
+export type FormationUnitType = typeof INFANTRY_UNIT_TYPE | typeof ARTILLERY_UNIT_TYPE;
 export const TICKS_PER_PROVINCE_ADVANCE = 4;
 export const ENTRENCHMENT_GAIN_PER_TICK = 2;
 export const ENTRENCHMENT_MINIMUM_SUPPLY_PERCENT = 50;
@@ -31,7 +33,7 @@ export type FormationOrder =
 export interface InfantryFormation {
   readonly id: string;
   readonly factionId: string;
-  readonly unitType: typeof INFANTRY_UNIT_TYPE;
+  readonly unitType: FormationUnitType;
   readonly provinceId: string;
   readonly personnel: number;
   readonly maximumPersonnel: number;
@@ -57,6 +59,8 @@ export interface NewInfantryFormation {
   readonly organisation: number;
   readonly entrenchmentPercent?: number;
 }
+
+export type NewArtilleryFormation = NewInfantryFormation;
 
 function requireNonEmpty(value: string, label: string): void {
   if (value.trim().length === 0) {
@@ -98,9 +102,10 @@ function replaceFormation(
   };
 }
 
-export function createInfantryFormation(
+function createFormationWithType(
   theatre: Theatre,
   input: NewInfantryFormation,
+  unitType: FormationUnitType,
 ): InfantryFormation {
   requireNonEmpty(input.id, "Formation ID");
   requireNonEmpty(input.factionId, "Faction ID");
@@ -120,11 +125,26 @@ export function createInfantryFormation(
 
   return {
     ...input,
-    unitType: INFANTRY_UNIT_TYPE,
+    unitType,
     entrenchmentPercent,
     order: { type: "hold" },
     movementProgressTicks: 0,
   };
+}
+
+export function createInfantryFormation(
+  theatre: Theatre,
+  input: NewInfantryFormation,
+): InfantryFormation {
+  return createFormationWithType(theatre, input, INFANTRY_UNIT_TYPE);
+}
+
+/** Artillery can move and hold, but supports attacks through fire rather than direct assaults. */
+export function createArtilleryFormation(
+  theatre: Theatre,
+  input: NewArtilleryFormation,
+): InfantryFormation {
+  return createFormationWithType(theatre, input, ARTILLERY_UNIT_TYPE);
 }
 
 export function createFormationState(
@@ -137,7 +157,7 @@ export function createFormationState(
     ids.add(formation.id);
 
     // Revalidate imported/loaded data rather than assuming it came from our factory.
-    const base = createInfantryFormation(theatre, {
+    const baseInput = {
       id: formation.id,
       factionId: formation.factionId,
       provinceId: formation.provinceId,
@@ -145,10 +165,17 @@ export function createFormationState(
       maximumPersonnel: formation.maximumPersonnel,
       organisation: formation.organisation,
       entrenchmentPercent: formation.entrenchmentPercent ?? 0,
-    });
+    };
+    const base = formation.unitType === INFANTRY_UNIT_TYPE
+      ? createInfantryFormation(theatre, baseInput)
+      : formation.unitType === ARTILLERY_UNIT_TYPE
+        ? createArtilleryFormation(theatre, baseInput)
+        : null;
+    if (!base) throw new Error(`Unsupported unit type: ${String(formation.unitType)}`);
 
     requireIntegerRange(formation.entrenchmentPercent ?? 0, 0, 100, "Entrenchment");
-    if (formation.unitType !== INFANTRY_UNIT_TYPE) {
+    if (formation.unitType !== INFANTRY_UNIT_TYPE &&
+        formation.unitType !== ARTILLERY_UNIT_TYPE) {
       throw new Error(`Unsupported unit type: ${String(formation.unitType)}`);
     }
     if (
@@ -184,6 +211,9 @@ export function createFormationState(
     }
 
     if (formation.order.type === "attack") {
+      if (formation.unitType !== INFANTRY_UNIT_TYPE) {
+        throw new Error("Artillery formations provide supporting fire and cannot launch direct assaults.");
+      }
       const target = findProvince(theatre, formation.order.targetProvinceId);
       const origin = findProvince(theatre, formation.provinceId);
       if (target.ownerId === formation.factionId) {
@@ -347,6 +377,9 @@ export function issueAttackOrder(
   targetProvinceId: string,
 ): FormationState {
   const formation = findFormation(state, formationId);
+  if (formation.unitType !== INFANTRY_UNIT_TYPE) {
+    throw new Error("Artillery formations provide supporting fire and cannot launch direct assaults.");
+  }
   if (formation.order.type !== "hold" || formation.movementProgressTicks !== 0) {
     throw new Error("A formation must be stationary and holding before it can attack.");
   }

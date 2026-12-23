@@ -11,6 +11,7 @@ import {
   type CombatParticipantInput,
 } from "../src/sim/combat";
 import {
+  createArtilleryFormation,
   issueAttackOrder,
   stepInfantryFormations,
 } from "../src/sim/formation";
@@ -19,6 +20,14 @@ import type { SupplyCommodityState } from "../src/sim/supplyClasses";
 
 const attacker = testFormationState.formations.find((unit) => unit.id === "west-infantry-1")!;
 const defender = testFormationState.formations.find((unit) => unit.id === "east-infantry-1")!;
+const artillery = createArtilleryFormation(testTheatre, {
+  id: "west-artillery-test",
+  factionId: "west",
+  provinceId: "p06",
+  personnel: 240,
+  maximumPersonnel: 240,
+  organisation: 70,
+});
 
 function participant(
   formation: typeof attacker,
@@ -48,6 +57,11 @@ function readyGeneralSupply(): SupplyState {
         requestedUnits: 12, deliveredUnits: 12, coveragePercent: 100,
         reserveUnits: 36, readinessPercent: 100,
       },
+      [artillery.id]: {
+        formationId: artillery.id, provinceId: artillery.provinceId,
+        requestedUnits: 12, deliveredUnits: 12, coveragePercent: 100,
+        reserveUnits: 36, readinessPercent: 100,
+      },
     },
   };
 }
@@ -67,6 +81,7 @@ function readyClassSupply(): SupplyCommodityState {
     reports: {
       [attacker.id]: report(attacker.id, attacker.provinceId),
       [defender.id]: report(defender.id, defender.provinceId),
+      [artillery.id]: report(artillery.id, artillery.provinceId),
     },
   };
 }
@@ -200,6 +215,40 @@ describe("deterministic battle calculation", () => {
     expect(ammunitionShortage.causes.some((cause) => cause.includes("ammunition coverage"))).toBe(true);
   });
 
+  it("adds supply-gated artillery support without consuming infantry frontage", () => {
+    const base = {
+      id: "artillery-support", tick: 14, targetProvinceId: "p07",
+      terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker, 100, 100, 100, 40, 4)],
+      defenders: [participant(defender)],
+    };
+    const unsupported = resolveBattle(base);
+    const supported = resolveBattle({
+      ...base,
+      attackerArtillery: [participant(artillery, 100, 100, 100, 20)],
+    });
+    const outOfSupply = resolveBattle({
+      ...base,
+      attackerArtillery: [participant(artillery, 20, 100, 100, 20)],
+    });
+    const outOfAmmo = resolveBattle({
+      ...base,
+      attackerArtillery: [participant(artillery, 100, 100, 100, 0)],
+    });
+
+    expect(supported.attackerPower).toBeGreaterThan(unsupported.attackerPower);
+    expect(supported.attackerArtilleryFormationIds).toEqual([artillery.id]);
+    expect(supported.attackerArtilleryPower).toBeGreaterThan(0);
+    expect(supported.attackerArtilleryAmmunitionExpended).toBe(6);
+    expect(supported.participants.find((item) => item.formationId === artillery.id))
+      ?.toMatchObject({ personnelEngaged: 0, personnelLosses: 0, ammunitionExpended: 6 });
+    expect(supported.causes.some((cause) => cause.includes("Attacking artillery contributed"))).toBe(true);
+    expect(outOfSupply.attackerPower).toBe(unsupported.attackerPower);
+    expect(outOfSupply.attackerArtilleryFormationIds).toEqual([]);
+    expect(outOfAmmo.attackerPower).toBe(unsupported.attackerPower);
+    expect(outOfAmmo.attackerArtilleryAmmunitionExpended).toBe(0);
+  });
+
   it("returns identical reports for identical battle inputs", () => {
     const input = {
       id: "battle-deterministic", tick: 12, targetProvinceId: "p07",
@@ -225,9 +274,15 @@ describe("deterministic battle calculation", () => {
 });
 
 describe("attack preparation and battle application", () => {
-  it("rejects friendly or non-adjacent attack targets", () => {
+  it("rejects friendly or non-adjacent attack targets and prevents artillery direct assaults", () => {
     expect(() => issueAttackOrder(testFormationState, testTheatre, attacker.id, "p05"))
       .toThrow("hostile-held");
+    expect(() => issueAttackOrder(
+      { formations: [...testFormationState.formations, artillery] },
+      testTheatre,
+      artillery.id,
+      "p07",
+    )).toThrow("supporting fire");
     expect(() => issueAttackOrder(testFormationState, testTheatre, attacker.id, "p12"))
       .toThrow("adjacent province");
   });
@@ -252,8 +307,11 @@ describe("attack preparation and battle application", () => {
           : node,
       ),
     };
+    const preparedWithArtillery = {
+      formations: [...prepared.formations, artillery],
+    };
     const result = stepCombat(
-      prepared,
+      preparedWithArtillery,
       testTheatre,
       general,
       classesWithReserve,
@@ -265,11 +323,14 @@ describe("attack preparation and battle application", () => {
       targetProvinceId: "p07",
       attackerFormationIds: [attacker.id],
       defenderFormationIds: [defender.id],
+      attackerArtilleryFormationIds: [artillery.id],
       outcome: "defender-holds",
     });
     expect(battle?.attackerLosses).toBeGreaterThan(0);
     expect(battle?.defenderLosses).toBeGreaterThan(0);
     expect(battle?.attackerAmmunitionExpended).toBeGreaterThan(0);
+    expect(battle?.attackerArtilleryAmmunitionExpended).toBe(6);
+    expect(battle?.attackerArtilleryPower).toBeGreaterThan(0);
     expect(battle?.defenderAmmunitionExpended).toBeGreaterThan(0);
     expect(result.supplyClasses.nodes.find((node) => node.nodeId === "west-meadow")?.stock.ammunition)
       .toBeLessThan(80);
@@ -281,6 +342,8 @@ describe("attack preparation and battle application", () => {
       .toBeLessThan(defender.personnel);
     expect(result.formations.formations.find((unit) => unit.id === defender.id)?.organisation)
       .toBeLessThan(defender.organisation);
+    expect(result.formations.formations.find((unit) => unit.id === artillery.id))
+      ?.toMatchObject({ personnel: artillery.personnel, order: { type: "hold" } });
     expect(testFormationState.formations.find((unit) => unit.id === attacker.id)?.personnel)
       .toBe(attacker.personnel);
   });

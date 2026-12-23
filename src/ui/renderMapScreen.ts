@@ -30,6 +30,7 @@ export function renderMapScreen(): string {
         <div class="formation-pick">
           <button type="button" data-select-formation="west-infantry-1" aria-pressed="true">WEST · INF 01</button>
           <button type="button" data-select-formation="west-infantry-2" aria-pressed="false">WEST · INF 02</button>
+          <button type="button" data-select-formation="west-artillery-1" aria-pressed="false">WEST · ART 01</button>
           <button type="button" data-select-formation="east-infantry-1" aria-pressed="false">EAST · INF 01</button>
         </div>
 

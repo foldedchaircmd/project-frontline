@@ -206,3 +206,12 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Advance, attack and retreat orders clear entrenchment. A formation must be holding to build it. The selected-unit panel displays current entrenchment.
 - Entrenchment applies only to defenders. It adds up to 30% defensive combat power at 100% entrenchment; the after-action report identifies the defender's dig-in percentage and resulting cause. An attacker cannot carry a defensive entrenchment bonus into an assault.
 - This remains a first operational abstraction: no separate trench construction levels, engineer units, fortifications, wire, bunkers, artillery preparation, frontage assignment UI or regiment rotation through reserves are implemented yet.
+
+### Field-artillery support formations (Task 6c-b-a)
+
+- The formation contract recognises infantry and field artillery. Both occupy a province, move through friendly adjacency and use fixed-tick orders; artillery cannot issue direct assault orders.
+- A holding artillery formation in a friendly province adjacent to an attack target may support an attack. Defensive artillery may support from the defended province or an adjacent friendly province. Moving, retreating or attacking batteries cannot provide support.
+- Support requires at least 50% overall supply readiness, at least 50% ammunition coverage and a non-empty local ammunition reserve. Each battery expends two ammunition units per 100 personnel (rounded up to the next 100) when it fires.
+- Support power is deterministic, derived from battery personnel, readiness, ammunition coverage and available rounds, and capped at 25% of the supported side's direct-line power. It does not consume infantry frontage or take direct infantry casualties in this first pass.
+- Fired battery IDs, support power and ammunition expenditure are recorded separately in the after-action report. Shells are deducted from the battery's local commodity node. Each battery can support at most one battle per simulation tick; deterministic target and formation ordering decides which eligible engagement receives it.
+- Values and thresholds are first-pass gameplay abstractions, not historical firing rates, ammunition tables or empirically calibrated combat equations. The demo battery and map anchors are synthetic.

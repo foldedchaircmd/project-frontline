@@ -37,6 +37,9 @@
   - [ ] 6c. Deepen combat with frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement and supply-aware rearguard actions.
     - [x] 6c-a. Add terrain-dependent frontage capacity with deterministic proportional allocation; calculate casualties and ammunition only for personnel able to engage. Add supply-supported entrenchment that builds while holding and improves defender power; clear it on movement/attack/retreat.
     - [ ] 6c-b. Add artillery support, reserves and combined-arms effects.
+      - [x] 6c-b-a. Add selectable field-artillery formations with range-limited, supply-gated support fire and local ammunition expenditure in prepared battles.
+      - [ ] 6c-b-b. Add reserve assignments, rotation into frontage and committed-reserve handling.
+      - [ ] 6c-b-c. Add broader combined-arms coordination across infantry, artillery and future armoured formations.
     - [ ] 6c-c. Add flanking, encirclement, rearguard and operational consequences.
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

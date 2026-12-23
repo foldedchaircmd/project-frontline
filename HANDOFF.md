@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest frontage/entrenchment implementation head `1515a324a1fd1bcb9acda5b8364ee3f9639c5583` passed Actions run #51397158246.
+- PR #6: open draft against `main`; current head and verification are recorded in the latest session addendum below. The branch contains the simulation clock, operations, logistics, combat, occupation, frontage and entrenchment foundations.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -58,7 +58,7 @@
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
 - First deterministic combat, frontage and entrenchment, and after-action feedback are implemented. Province control is a mutable simulation overlay separate from immutable geography; only a completed explicit occupation order transfers control.
-- The first combat calculation is still an abstract infantry model; frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
+- Combat remains an abstract first-pass model. Terrain frontage, entrenchment and supply-gated field-artillery support are implemented. Reserve assignments/rotation, broader combined-arms coordination, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
 - AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
@@ -161,3 +161,14 @@
 
 ## Suggested prompt for the next session
 Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles; Task 6b has explicit supply-gated occupation separate from immutable geography; Task 6c-a now has terrain-dependent frontage and supplied entrenchment. Continue with artillery, reserves and combined arms, then flanking/encirclement and supply-aware rearguard. Keep PRs #4 and #5 untouched; do not merge or force-push.
+
+## Latest session addendum — Task 6c-b-a
+
+- Date: 2026-12-24
+- Objective: add a real field-artillery support formation and connect it to prepared combat without expanding this session into reserves or the complete combined-arms model.
+- Added a distinct `artillery` formation type that uses fixed-tick province movement and existing supply systems. Artillery can hold and reposition through friendly territory but cannot issue a direct assault order.
+- Added a synthetic Western field-artillery battery to the map exercise. It has a compact native-pixel gun silhouette and an ART strength marker; infantry sprites remain small chunky soldiers.
+- Holding artillery in a friendly province adjacent to an attack target can support the attack. Defensive artillery can support from the defended province or an adjacent friendly province. Moving, retreating or attacking batteries cannot support, and a battery can fire in at most one battle per simulation tick.
+- Support requires 50% overall supply readiness, 50% ammunition coverage and a local ammunition reserve. Each battery expends two ammunition units per 100 personnel (rounded up). Support power is deterministic and capped at 25% of its side's direct-line power. Artillery does not consume infantry frontage or take direct infantry casualties in this first pass.
+- The after-action report records battery IDs, support power and artillery ammunition expenditure; shells are deducted from the battery's local commodity stock.
+- All balance values are synthetic. No historical ownership or geography was changed. The final commit and CI result must be recorded after verification.

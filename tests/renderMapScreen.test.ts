@@ -15,6 +15,7 @@ describe("renderMapScreen", () => {
     expect(markup).toContain('data-confirm-plan');
     expect(markup).toContain('data-plan-assignments');
     expect(markup).toContain('data-select-formation="west-infantry-2"');
+    expect(markup).toContain('data-select-formation="west-artillery-1"');
   });
 
   it("exposes adjacent assault orders and after-action feedback", () => {

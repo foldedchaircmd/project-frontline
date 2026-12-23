@@ -109,6 +109,25 @@ function drawSoldier(
   });
 }
 
+function drawArtilleryGun(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  factionColour: string,
+): void {
+  // Compact native-pixel field gun silhouette, designed at the infantry marker's scale.
+  ctx.fillStyle = "#30352d";
+  ctx.fillRect(x - 9, y + 2, 14, 3);
+  ctx.fillRect(x - 6, y - 1, 7, 4);
+  ctx.fillRect(x - 1, y - 4, 12, 2);
+  ctx.fillRect(x + 8, y - 5, 4, 2);
+  ctx.fillStyle = factionColour;
+  ctx.fillRect(x - 4, y - 2, 4, 3);
+  ctx.fillStyle = "#30352d";
+  ctx.fillRect(x - 7, y + 5, 3, 3);
+  ctx.fillRect(x + 3, y + 5, 3, 3);
+}
+
 function drawSandbags(ctx: CanvasRenderingContext2D, x: number, y: number): void {
   // Three small, chunky bags: a readable defensive cue, not an entrenchment stat.
   ctx.fillStyle = "#bca77b";
@@ -138,14 +157,17 @@ function drawFormation(
     ctx.strokeRect(x - 18, y - 13, 36, 27);
   }
 
-  if (formation.order.type === "hold") drawSandbags(ctx, x, y + 5);
+  if (formation.unitType === "artillery") {
+    drawArtilleryGun(ctx, x, y, factionColour);
+  } else {
+    if (formation.order.type === "hold") drawSandbags(ctx, x, y + 5);
+    const frame = formation.order.type === "hold" ? 0 : animationFrame;
+    drawSoldier(ctx, x - 10, y - 7, factionColour, frame);
+    drawSoldier(ctx, x - 2, y - 8, factionColour, frame);
+    drawSoldier(ctx, x + 6, y - 7, factionColour, frame);
+  }
 
-  const frame = formation.order.type === "hold" ? 0 : animationFrame;
-  drawSoldier(ctx, x - 10, y - 7, factionColour, frame);
-  drawSoldier(ctx, x - 2, y - 8, factionColour, frame);
-  drawSoldier(ctx, x + 6, y - 7, factionColour, frame);
-
-  const label = `INF ${formation.personnel.toLocaleString("en-US")}`;
+  const label = `${formation.unitType === "artillery" ? "ART" : "INF"} ${formation.personnel.toLocaleString("en-US")}`;
   ctx.font = '10px "Old Standard TT", Georgia, serif';
   ctx.textAlign = "center";
   ctx.textBaseline = "top";

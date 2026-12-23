@@ -1,4 +1,9 @@
-import type { FormationState, InfantryFormation } from "./formation";
+import {
+  ARTILLERY_UNIT_TYPE,
+  INFANTRY_UNIT_TYPE,
+  type FormationState,
+  type InfantryFormation,
+} from "./formation";
 import type { Theatre, Terrain } from "./province";
 import type { SupplyState } from "./supply";
 import type { SupplyCommodityReport, SupplyCommodityState } from "./supplyClasses";
@@ -8,6 +13,11 @@ export const ATTACK_PREPARATION_BONUS_PER_TICK = 0.025;
 export const DEFENDER_HOLDING_BONUS = 1.1;
 export const DEFENDER_ENTRENCHMENT_BONUS_MAX = 0.3;
 export const INFANTRY_AMMUNITION_PER_BATTLE_DIVISOR = 150;
+export const ARTILLERY_AMMUNITION_PER_100_PERSONNEL = 2;
+export const ARTILLERY_SUPPORT_POWER_PER_PERSONNEL = 0.4;
+export const ARTILLERY_SUPPORT_MAX_SHARE = 0.25;
+export const ARTILLERY_MINIMUM_READINESS_PERCENT = 50;
+export const ARTILLERY_MINIMUM_AMMUNITION_COVERAGE_PERCENT = 50;
 export const MAX_COMBAT_HISTORY = 50;
 
 export type BattleOutcome = "attacker-advantage" | "defender-holds" | "unopposed";
@@ -39,6 +49,12 @@ export interface BattleReport {
   readonly defenderFactionId: string;
   readonly attackerFormationIds: readonly string[];
   readonly defenderFormationIds: readonly string[];
+  readonly attackerArtilleryFormationIds: readonly string[];
+  readonly defenderArtilleryFormationIds: readonly string[];
+  readonly attackerArtilleryPower: number;
+  readonly defenderArtilleryPower: number;
+  readonly attackerArtilleryAmmunitionExpended: number;
+  readonly defenderArtilleryAmmunitionExpended: number;
   readonly attackerPower: number;
   readonly defenderPower: number;
   readonly powerRatio: number;
@@ -93,6 +109,8 @@ export interface ResolveBattleInput {
   readonly defenderFactionId: string;
   readonly attackers: readonly CombatParticipantInput[];
   readonly defenders: readonly CombatParticipantInput[];
+  readonly attackerArtillery?: readonly CombatParticipantInput[];
+  readonly defenderArtillery?: readonly CombatParticipantInput[];
 }
 
 const TERRAIN_DEFENCE: Readonly<Record<Terrain, number>> = {
@@ -207,6 +225,68 @@ function ammunitionForBattle(input: CombatParticipantInput, engagedPersonnel: nu
   );
 }
 
+interface ArtillerySupportResolution {
+  readonly power: number;
+  readonly ammunitionExpended: number;
+  readonly participants: readonly CombatParticipantResult[];
+  readonly formationIds: readonly string[];
+}
+
+function resolveArtillerySupport(
+  inputs: readonly CombatParticipantInput[],
+  basePower: number,
+): ArtillerySupportResolution {
+  const eligible = inputs.map((input) => {
+    const requiredAmmunition = Math.max(
+      1,
+      Math.ceil(input.formation.personnel / 100) * ARTILLERY_AMMUNITION_PER_100_PERSONNEL,
+    );
+    const ammunitionExpended = Math.min(input.ammunitionReserveUnits, requiredAmmunition);
+    if (
+      input.formation.personnel <= 0 ||
+      input.readinessPercent < ARTILLERY_MINIMUM_READINESS_PERCENT ||
+      input.ammunitionCoveragePercent < ARTILLERY_MINIMUM_AMMUNITION_COVERAGE_PERCENT ||
+      ammunitionExpended <= 0
+    ) return null;
+    const supplyFactor = Math.min(
+      input.readinessPercent / 100,
+      input.ammunitionCoveragePercent / 100,
+      ammunitionExpended / requiredAmmunition,
+    );
+    const power = Math.round(
+      input.formation.personnel * ARTILLERY_SUPPORT_POWER_PER_PERSONNEL * supplyFactor,
+    );
+    return power > 0 ? { input, power, ammunitionExpended } : null;
+  }).filter((item): item is {
+    input: CombatParticipantInput;
+    power: number;
+    ammunitionExpended: number;
+  } => item !== null);
+  const rawPower = eligible.reduce((sum, item) => sum + item.power, 0);
+  const maximumPower = Math.round(basePower * ARTILLERY_SUPPORT_MAX_SHARE);
+  if (rawPower <= 0 || maximumPower <= 0) {
+    return { power: 0, ammunitionExpended: 0, participants: [], formationIds: [] };
+  }
+  const participants = eligible.map(({ input, ammunitionExpended }) => ({
+    formationId: input.formation.id,
+    factionId: input.formation.factionId,
+    provinceId: input.formation.provinceId,
+    personnelBefore: input.formation.personnel,
+    personnelEngaged: 0,
+    personnelLosses: 0,
+    personnelAfter: input.formation.personnel,
+    organisationBefore: input.formation.organisation,
+    organisationAfter: input.formation.organisation,
+    ammunitionExpended,
+  }));
+  return {
+    power: Math.min(rawPower, maximumPower),
+    ammunitionExpended: participants.reduce((sum, item) => sum + item.ammunitionExpended, 0),
+    participants,
+    formationIds: eligible.map((item) => item.input.formation.id),
+  };
+}
+
 function casualtiesForGroup(
   inputs: readonly CombatParticipantInput[],
   frontage: ReadonlyMap<string, number>,
@@ -246,9 +326,23 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   }
   const attackers = [...input.attackers].sort(compareFormationIds);
   const defenders = [...input.defenders].sort(compareFormationIds);
+  const attackerArtillery = [...(input.attackerArtillery ?? [])].sort(compareFormationIds);
+  const defenderArtillery = [...(input.defenderArtillery ?? [])].sort(compareFormationIds);
   if (attackers.length === 0) throw new Error("A battle requires at least one attacker.");
+  if (attackers.some((item) => item.formation.unitType !== INFANTRY_UNIT_TYPE) ||
+      defenders.some((item) => item.formation.unitType !== INFANTRY_UNIT_TYPE)) {
+    throw new Error("Only infantry formations can occupy the direct combat line.");
+  }
+  if (attackerArtillery.some((item) => item.formation.unitType !== ARTILLERY_UNIT_TYPE) ||
+      defenderArtillery.some((item) => item.formation.unitType !== ARTILLERY_UNIT_TYPE)) {
+    throw new Error("Artillery support must use artillery formations.");
+  }
+  const allParticipants = [...attackers, ...defenders, ...attackerArtillery, ...defenderArtillery];
+  if (new Set(allParticipants.map((item) => item.formation.id)).size !== allParticipants.length) {
+    throw new Error("A formation cannot participate more than once in the same battle.");
+  }
 
-  for (const participant of [...attackers, ...defenders]) {
+  for (const participant of allParticipants) {
     requireWhole(participant.formation.personnel, "Participant personnel");
     requirePercent(participant.formation.organisation, "Participant organisation");
     requirePercent(participant.readinessPercent, "Participant readiness");
@@ -262,7 +356,9 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     }
   }
   if (attackers.some((item) => item.formation.factionId !== input.attackerFactionId) ||
-      defenders.some((item) => item.formation.factionId !== input.defenderFactionId)) {
+      attackerArtillery.some((item) => item.formation.factionId !== input.attackerFactionId) ||
+      defenders.some((item) => item.formation.factionId !== input.defenderFactionId) ||
+      defenderArtillery.some((item) => item.formation.factionId !== input.defenderFactionId)) {
     throw new Error("Battle participants do not match the declared factions.");
   }
 
@@ -283,10 +379,18 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     : 1;
   const attackerPreparationTicks = groupPreparationTicks(attackers);
   const attackerPreparationMultiplier = preparationMultiplier(attackerPreparationTicks);
-  const attackerPower = groupPower(attackers, attackerFrontage, 1);
-  const defenderPower = groupPower(
+  const attackerBasePower = groupPower(attackers, attackerFrontage, 1);
+  const defenderBasePower = groupPower(
     defenders, defenderFrontage, terrainDefenceMultiplier, defenderHoldingMultiplier, true,
   );
+  const attackerArtillerySupport = defenders.length === 0
+    ? { power: 0, ammunitionExpended: 0, participants: [], formationIds: [] }
+    : resolveArtillerySupport(attackerArtillery, attackerBasePower);
+  const defenderArtillerySupport = defenders.length === 0
+    ? { power: 0, ammunitionExpended: 0, participants: [], formationIds: [] }
+    : resolveArtillerySupport(defenderArtillery, defenderBasePower);
+  const attackerPower = attackerBasePower + attackerArtillerySupport.power;
+  const defenderPower = defenderBasePower + defenderArtillerySupport.power;
   const powerRatio = defenderPower <= 0
     ? Number.MAX_SAFE_INTEGER
     : attackerPower / defenderPower;
@@ -313,11 +417,22 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   const defenderResults = casualtiesForGroup(
     defenders, defenderFrontage, defenderLossPercent, outcome !== "unopposed",
   );
-  const participants = [...attackerResults, ...defenderResults];
+  const participants = [
+    ...attackerResults,
+    ...defenderResults,
+    ...attackerArtillerySupport.participants,
+    ...defenderArtillerySupport.participants,
+  ];
   const attackerLosses = attackerResults.reduce((sum, result) => sum + result.personnelLosses, 0);
   const defenderLosses = defenderResults.reduce((sum, result) => sum + result.personnelLosses, 0);
-  const attackerAmmunitionExpended = attackerResults.reduce((sum, result) => sum + result.ammunitionExpended, 0);
-  const defenderAmmunitionExpended = defenderResults.reduce((sum, result) => sum + result.ammunitionExpended, 0);
+  const attackerArtilleryAmmunitionExpended = attackerArtillerySupport.ammunitionExpended;
+  const defenderArtilleryAmmunitionExpended = defenderArtillerySupport.ammunitionExpended;
+  const attackerAmmunitionExpended =
+    attackerResults.reduce((sum, result) => sum + result.ammunitionExpended, 0) +
+    attackerArtilleryAmmunitionExpended;
+  const defenderAmmunitionExpended =
+    defenderResults.reduce((sum, result) => sum + result.ammunitionExpended, 0) +
+    defenderArtilleryAmmunitionExpended;
 
   const attackerFoodCoveragePercent = groupAverage(attackers, (item) => item.foodCoveragePercent);
   const defenderFoodCoveragePercent = groupAverage(defenders, (item) => item.foodCoveragePercent);
@@ -365,6 +480,16 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   } else if (defenderAmmunitionCoveragePercent + 5 < attackerAmmunitionCoveragePercent) {
     causes.push("Attackers had better ammunition coverage.");
   }
+  if (attackerArtillerySupport.power > 0) {
+    causes.push("Attacking artillery contributed " + attackerArtillerySupport.power +
+      " support power from " + attackerArtillerySupport.formationIds.length +
+      " battery/batteries, spending " + attackerArtilleryAmmunitionExpended + " ammunition.");
+  }
+  if (defenderArtillerySupport.power > 0) {
+    causes.push("Defending artillery contributed " + defenderArtillerySupport.power +
+      " support power from " + defenderArtillerySupport.formationIds.length +
+      " battery/batteries, spending " + defenderArtilleryAmmunitionExpended + " ammunition.");
+  }
   if (groupOrganisation(attackers) + 5 < groupOrganisation(defenders)) {
     causes.push("Attacking formations entered with lower organisation.");
   } else if (groupOrganisation(defenders) + 5 < groupOrganisation(attackers)) {
@@ -385,6 +510,12 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     defenderFactionId: input.defenderFactionId,
     attackerFormationIds: attackers.map((item) => item.formation.id),
     defenderFormationIds: defenders.map((item) => item.formation.id),
+    attackerArtilleryFormationIds: [...attackerArtillerySupport.formationIds],
+    defenderArtilleryFormationIds: [...defenderArtillerySupport.formationIds],
+    attackerArtilleryPower: attackerArtillerySupport.power,
+    defenderArtilleryPower: defenderArtillerySupport.power,
+    attackerArtilleryAmmunitionExpended,
+    defenderArtilleryAmmunitionExpended,
     attackerPower,
     defenderPower,
     powerRatio: Number.isFinite(powerRatio) ? Number(powerRatio.toFixed(3)) : Number.MAX_SAFE_INTEGER,
@@ -411,7 +542,7 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     attackerAmmunitionExpended,
     defenderAmmunitionExpended,
     causes,
-    note: "This resolves casualties, organisation and ammunition expenditure only. Province control and occupation are deliberately separate.",
+    note: "This resolves infantry losses, artillery support fire and ammunition expenditure only. Province control and occupation are deliberately separate.",
     participants,
   };
 }
@@ -492,6 +623,7 @@ export function stepCombat(
     throw new RangeError("Combat tick must be a positive safe integer.");
   }
   const prepared = formations.formations.filter((formation) =>
+    formation.unitType === INFANTRY_UNIT_TYPE &&
     formation.order.type === "attack" &&
     formation.order.preparationTicks >= ATTACK_PREPARATION_TICKS,
   ).sort((a, b) => a.id.localeCompare(b.id));
@@ -501,6 +633,7 @@ export function stepCombat(
   let nextSupplyClasses = supplyClasses;
   let nextSequence = previous.nextBattleSequence;
   const reports: BattleReport[] = [];
+  const artilleryUsedThisTick = new Set<string>();
 
   const targetGroups = new Map<string, {
     readonly targetProvinceId: string;
@@ -545,8 +678,25 @@ export function stepCombat(
       .sort((a, b) => a.id.localeCompare(b.id));
     if (currentAttackers.length === 0) continue;
     const defenders = nextFormations.filter((formation) =>
+      formation.unitType === INFANTRY_UNIT_TYPE &&
       formation.provinceId === targetProvinceId && formation.factionId === target.ownerId,
     ).sort((a, b) => a.id.localeCompare(b.id));
+
+    const findSupportingArtillery = (factionId: string, defending: boolean) =>
+      nextFormations.filter((formation) => {
+        if (
+          formation.unitType !== ARTILLERY_UNIT_TYPE ||
+          formation.factionId !== factionId ||
+          formation.personnel <= 0 ||
+          formation.order.type !== "hold" ||
+          artilleryUsedThisTick.has(formation.id)
+        ) return false;
+        const location = theatre.provinces.find((province) => province.id === formation.provinceId);
+        const inRange = defending
+          ? formation.provinceId === targetProvinceId || target.neighbourIds.includes(formation.provinceId)
+          : target.neighbourIds.includes(formation.provinceId);
+        return inRange && location?.ownerId === factionId;
+      }).sort((a, b) => a.id.localeCompare(b.id));
 
     const asInputs = (participants: readonly InfantryFormation[]): CombatParticipantInput[] =>
       participants.map((formation) => {
@@ -578,7 +728,13 @@ export function stepCombat(
       defenderFactionId: target.ownerId,
       attackers: asInputs(currentAttackers),
       defenders: asInputs(defenders),
+      attackerArtillery: asInputs(findSupportingArtillery(attackerFactionId, false)),
+      defenderArtillery: asInputs(findSupportingArtillery(target.ownerId, true)),
     });
+    for (const formationId of [
+      ...report.attackerArtilleryFormationIds,
+      ...report.defenderArtilleryFormationIds,
+    ]) artilleryUsedThisTick.add(formationId);
     reports.push(report);
     nextSequence += 1;
     nextSupplyClasses = applyAmmunitionExpenditure(supply, nextSupplyClasses, report.participants);

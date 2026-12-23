@@ -1,5 +1,6 @@
 import { testTheatre } from "./testTheatre";
 import {
+  createArtilleryFormation,
   createFormationState,
   createInfantryFormation,
 } from "../sim/formation";
@@ -31,3 +32,13 @@ export const testFormationState = createFormationState(testTheatre, [
     organisation: 80,
   }),
 ]);
+
+/** Synthetic field-artillery battery used to exercise support fire; not a historical deployment. */
+export const testArtilleryFormation = createArtilleryFormation(testTheatre, {
+  id: "west-artillery-1",
+  factionId: "west",
+  provinceId: "p06",
+  personnel: 240,
+  maximumPersonnel: 240,
+  organisation: 70,
+});
