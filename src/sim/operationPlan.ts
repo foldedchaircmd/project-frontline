@@ -62,7 +62,7 @@ export function canAppendOperationProvince(
   // first hostile province. It cannot continue through hostile territory.
   if (last.ownerId !== factionId) return false;
   return next.ownerId === factionId ||
-    (next.ownerId !== factionId && next.id === nextProvinceId);
+    theatre.factions.some((faction) => faction.id === next.ownerId);
 }
 
 export function issueOperationPlan(
