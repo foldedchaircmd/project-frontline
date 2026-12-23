@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the first automatic road/rail supply loop. Latest implementation head before this handoff update: `63640001cfc23366cff633157db2c7f4599ba98a`; Task 5 verification is in progress.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the first automatic road/rail supply loop. Supply implementation head `145918e924603ff54391723bf35ebabbbd477bb4` passed Actions run #51374947467; this handoff-only commit follows it.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -68,8 +68,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #86 passed on code head `1e7fdb385144734160e370e6d7384fe1ccf84d31`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51367688340
-- Run #86 verified dependency installation, province-data regeneration/no-diff (1,357 features), `npm test` (13 test files / 109 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
+- GitHub Actions Project checks run #51374947467 passed on supply implementation head `145918e924603ff54391723bf35ebabbbd477bb4`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51374947467
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (15 test files / 122 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
+- The preceding two Task 5 runs exposed one readiness assertion expectation mismatch; the test was corrected to reflect the implemented rule (readiness falls for two undelivered ticks, then recovers one point on the first fully supplied tick). The final run above passed.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
