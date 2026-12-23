@@ -33,7 +33,7 @@
     - [x] 5e-c. Execute linked fallback paths as real fixed-tick retreat orders; validate all linked regiments, friendly reciprocal routes, local food/fuel reserves and readiness atomically; release withdrawn regiments from the defensive front.
 - [ ] 6. Combat and feedback
   - [x] 6a. Add deterministic adjacent attack preparation and first-pass battle resolution using personnel, organisation, readiness, separate food/ammunition coverage, preparation, holding posture and target terrain; apply casualties, organisation losses and local ammunition expenditure; show an after-action report with concrete causes.
-  - [ ] 6b. Add mutable province control and occupation rules; a successful attack may only capture a sector after defenders are defeated and an explicit occupation step completes.
+  - [x] 6b. Add mutable province control as an overlay separate from immutable geographic data; require a cleared/unopposed battle report, no living defenders, a stationary surviving formation, adequate supply/readiness and an explicit four-tick occupation order before transferring control.
   - [ ] 6c. Deepen combat with frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement and supply-aware rearguard actions.
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

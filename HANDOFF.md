@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest combat/logistics implementation head `a8240afdf72a094067dce235c86e4e696b12c7d5` passed Actions run #51391641499.
+- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest occupation implementation/test head `e88cffa970814700971d1781cd22aee0e4e588b0` passed Actions run #51394292716.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -57,12 +57,22 @@
 - Fallback execution now issues retreat orders and releases assignments from the defensive front. It does not resolve rearguard combat, hostile crossings or ownership changes; retreats pause at intermediate sectors that lack supply access.
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
-- First deterministic combat and battle feedback are implemented, but province control/occupation does not change after an attack. The attacker does not enter a defeated province.
+- First deterministic combat and after-action feedback are implemented. Province control is now a mutable simulation overlay separate from immutable geography; only a completed explicit occupation order transfers control.
 - The first combat calculation is still an abstract infantry model; frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
 - AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
+- Objective: Task 6b — introduce an explicit supply-gated occupation phase and mutable province controller overlay without mutating geographic data.
+- Added `src/sim/occupation.ts` with a separate controller map, current-controller Theatre view, explicit occupation orders, progress records and bounded completion/cancellation events.
+- Occupation can only begin after a matching unopposed battle report with no living defenders. The occupying formation must still be alive, stationary and holding adjacent to the cleared sector, with adequate general/class supply coverage, readiness and local food/fuel reserve.
+- Occupation takes four fixed ticks. It pauses during supply/readiness shortfalls or while a convoy is routed through the target node, and cancels if the formation leaves, receives another order, dies, the target becomes invalid or defenders return.
+- Control transfers only after the fourth tick. The occupier then enters the province and holds. Captured general/commodity supply stocks and nodes transfer to the new faction; captured city production and engineering output stop until a later recovery system.
+- Integrated controller state into the fixed-tick world reducer and map controls. The player can explicitly begin occupation and see progress/result. Current ownership view is used for movement/attack legality, operational planning, fallback execution and depot-site eligibility; the original geographic Theatre remains immutable.
+- Updated combat attrition to guarantee at least one casualty for positive loss percentages while a formation has personnel, avoiding a permanent one-person defender remnant.
+- Added tests for immutable geography, eligibility after an unopposed report, living-defender rejection, supply/readiness requirements, four-tick transfer, paused/resumed orders, captured supply/commodity stock and city-output shutdown, plus last-defender attrition.
+- GitHub Actions passed 19 test files / 175 tests, province-data regeneration (no diff), production build and dependency audit (0 vulnerabilities). No historical ownership or geography data was modified.
+- Earlier Task 6a combat implementation remains below for continuity.
 - Objective: Task 6a — add deterministic first-pass combat, casualties and after-action feedback without silently changing province control.
 - Added `src/sim/combat.ts`: deterministic engagement calculation using personnel, organisation, supply readiness, separate food and ammunition coverage, preparation, defender holding posture and target terrain. It records participant casualties/organisation loss, ammunition expenditure, effective powers, outcome and explanatory causes.
 - Power uses synthetic balancing coefficients; preparation adds 2.5% per fixed tick up to 10%, and a fully holding defending group receives a 10% posture bonus. Terrain defence factors remain explicit balance values.
@@ -112,9 +122,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51391641499 passed on combat/logistics implementation head `a8240afdf72a094067dce235c86e4e696b12c7d5`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51391641499
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (18 test files / 166 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
-- An earlier combat-core test run exposed stale combined-coverage test inputs; the next commit updated those fixtures for separate food/ammunition inputs, added preparation/holding tests and verified ammunition stock deduction. The final run above passed.
+- GitHub Actions Project checks run #51394292716 passed on occupation implementation/test head `e88cffa970814700971d1781cd22aee0e4e588b0`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51394292716
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (19 test files / 175 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- Earlier occupation CI runs exposed a target-city test fixture that did not actually contain a source and inferred narrow TypeScript object types in transition loops; the final fixture/state annotations were corrected before the successful run above.
 - Task 5e-c implementation verification remains recorded below.
 - Documentation/handoff commit `0277c834a5241c4cb4e70de1bb10e7abcf417168` also passed run #51388232308: 17 test files / 158 tests, production build, province-data regeneration check and dependency audit (0 vulnerabilities): https://github.com/foldedchaircmd/project-frontline/actions/runs/51388232308
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
@@ -136,10 +146,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: assault target selector, four-tick preparation, attack line, after-action readout, retreat execution, escort/security controls and logistics panel.
-2. Continue Task 6b: introduce a versioned mutable province-control state separate from immutable geographic/theatre data. A combat advantage must not capture a province automatically; add explicit occupation orders and define defeated defenders' retreat/surrender rules.
-3. Before deepening combined-arms combat, extend supply access across empty intermediate retreat sectors. Then add frontage, entrenchment, artillery, reserves, flanking and encirclement.
+1. Review the live browser at desktop and smaller window sizes: battle/occupation controls, four-tick preparation and occupation, controller transfer after completion, retreat execution, escort/security controls and logistics panel.
+2. Continue Task 6c: deepen combat with frontage, entrenchment, artillery, reserves and combined arms; keep occupation as a separate phase and do not equate a battle result with control transfer.
+3. Extend supply access through empty intermediate retreat sectors and define surrender/prisoner, garrison and occupation recovery rules before larger historical scenarios.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a now uses distinct food/ammunition coverage, preparation and holding modifiers, applies casualties/organisation losses and deducts ammunition from local stock. Next build mutable province control and an explicit occupation order with defeated-defender retreat rules; preserve geographic data as immutable. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles and ammunition expenditure; Task 6b now separates mutable province control from immutable geography and requires an explicit four-tick, supply-gated occupation after a cleared sector. Continue with Task 6c frontage, entrenchment, artillery, reserves and combined arms, then supply-aware rearguard and occupation recovery. Keep PRs #4 and #5 untouched; do not merge or force-push.
