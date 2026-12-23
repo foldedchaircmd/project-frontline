@@ -30,7 +30,7 @@
   - [ ] 5e. Extend logistics into distinct supply classes and protected operational movement.
     - [x] 5e-a. Track food, ammunition and fuel independently; give infantry, motorized, armour and artillery distinct demand profiles; make food and required fuel affect movement while ammunition coverage is exposed for combat.
     - [x] 5e-b. Add route escort/security that reduces deterministic convoy raid risk; log and remove raided cargo from general and food/ammunition/fuel shipments, with visible map and incident feedback.
-    - [ ] 5e-c. Execute fallback and retreat orders against legal routes, available reserves and unit readiness.
+    - [x] 5e-c. Execute linked fallback paths as real fixed-tick retreat orders; validate all linked regiments, friendly reciprocal routes, local food/fuel reserves and readiness atomically; release withdrawn regiments from the defensive front.
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

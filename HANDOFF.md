@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest implementation head `2ebac1deec023713440c593d0e9bb547b1523ad6` passed Actions run #51385399943.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, executable supply-aware fallback withdrawals, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest code head `e568f97a337884881dc10b0ab56db648066402e5` passed Actions run #51387687106.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -33,7 +33,7 @@
 - Fallback lines linked to one confirmed defensive front. Each selected regiment must still be stationary (Hold, no movement progress) in its recorded main-front sector.
 - Each fallback regiment receives a distinct reachable rear sector and a shortest reciprocal friendly-territory withdrawal path. Equal-length path choices use lexical neighbour order; deterministic matching prevents two regiments sharing a fallback sector.
 - A fallback is a contingency plan, not a second main-front assignment. Removing a regiment from the main line also removes its linked withdrawal path; cancelling the main line removes its fallback plan. Removing a fallback link alone leaves the main-line assignment intact.
-- Fallback plan and per-regiment paths render as a dotted line layer. Confirming a fallback does not move or retreat a formation.
+- Fallback plan and per-regiment paths render as a dotted line layer. Executing a fallback validates all linked regiments atomically, releases them from the defensive front and issues fixed-tick retreat orders along their precomputed routes.
 - Automatic supply model on PR #6: stable friendly supply nodes (junction/depot/city/port), road/rail edges, finite stock, storage and dispatch limits, distance, travel ticks, capacity, damage and interdiction.
 - Formations automatically generate personnel-scaled demand. Convoys are dispatched by deterministic route selection and move over fixed ticks; arriving cargo increases local reserves. Local allocation and restocking use player-set Low/Normal/High formation priority.
 - Formation reports expose requested/delivered supply, coverage, reserve and persistent readiness. Critical shortage pauses Advance. The map draws the synthetic network and moving convoy markers; selected-unit readout shows coverage/readiness/reserve and priority.
@@ -43,6 +43,7 @@
 - Infantry, motorized, armour and artillery demand profiles are explicit. The current playable test formations remain infantry. Food and required fuel govern movement coverage; food affects readiness; ammunition coverage is captured for later combat effects.
 - General-store and commodity convoys share route capacity. Commodity shipments receive distinct map marker colours and selected-formation food/ammunition/fuel readouts.
 - Route escort/security is set independently on each friendly road/rail link (0–100%). It reduces deterministic raid risk but never restores route throughput lost to interdiction.
+- Retreat orders store their linked fallback ID, complete province path and current path index; each adjacent province transfer takes four fixed ticks. They pause when normal supply/readiness gates fail or the next province is no longer friendly/adjacent. Arrival at the assigned rear sector returns the regiment to Hold.
 - Convoy raids use a stable shipment/edge/tick hash. A successful raid removes 25% of remaining cargo (rounded up); surviving cargo continues to destination. General and food/ammunition/fuel incidents are logged with tick, route, cargo and units lost.
 - Logistics UI exposes route security selection, security strength, displayed raid risk and latest cargo-loss incident; the map marks secured routes distinctly.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership. The supply fixture has 11 infrastructure nodes; one rear province (`p10`) is intentionally left unoccupied and can be used to build a forward depot.
@@ -50,13 +51,21 @@
 ### Not implemented yet
 - No dated political ownership, historical deployment, or final playable map/scenario.
 - Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
-- Fallback creation does not execute a retreat or change ownership. Supply-aware retreat/route execution remains future work.
+- Fallback execution now issues retreat orders and releases assignments from the defensive front. It does not resolve rearguard combat, hostile crossings or ownership changes; retreats pause at intermediate sectors that lack supply access.
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
-- Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Supply-aware fallback execution remains future work. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
+- Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
 - Combat, AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
+- Objective: Task 5e-c — execute preplanned fallback withdrawals against current route legality, supply reserves and readiness.
+- Added a validated `retreat` formation order that stores the fallback ID, ordered route and current route index; each sector takes four fixed ticks and the final arrival returns to Hold.
+- Added `src/sim/retreat.ts` with all-or-nothing fallback execution. It validates every linked regiment, original front sector, friendly reciprocal route, local food/fuel stock and supply coverage/readiness before issuing any retreat.
+- Successful execution releases each regiment from its main defensive-front assignment and removes the linked contingency when its last assignments have been released.
+- Connected the operation list's `Execute withdrawal` control; formation readouts and pixel markers show the withdrawal leg and moving state.
+- Added tests for atomic order issuance, main-front release, fixed-tick route travel, rear-sector arrival, supply/readiness pauses, insufficient food, low readiness, invalidated routes and moved regiments.
+- GitHub Actions passed 17 test files / 158 tests, production build, province-data regeneration and dependency audit (0 vulnerabilities). No geography or historical scenario data changed.
+- Earlier Task 5e-a and 5e-b work remains below for continuity:
 - Objective: Task 5e-b — add route escort/security and deterministic convoy raiding for general and class-specific cargo.
 - Updated `src/sim/supply.ts` with per-edge security, raid-risk calculation, deterministic shipment/edge/tick rolls, active-leg lookup and bounded cargo loss. General convoys record raid events and deliver only surviving cargo.
 - Updated `src/sim/supplyClasses.ts` so food, ammunition and fuel shipments use the same raid calculation and event format; cargo losses are applied before delivery.
@@ -88,9 +97,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51385399943 passed on Task 5e-b implementation head `2ebac1deec023713440c593d0e9bb547b1523ad6`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51385399943
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (16 test files / 150 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
-- An earlier Task 5e-b run caught a missing test import after the escort test additions; the import was restored on the verified implementation head above.
+- GitHub Actions Project checks run #51387687106 passed on Task 5e-c implementation head `e568f97a337884881dc10b0ab56db648066402e5`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51387687106
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- The first retreat CI run caught a missing renderer-test import; it was corrected before the successful run above.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
@@ -108,10 +117,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: route escort selector and risk labels, secured route rendering, latest raid feedback, class convoy markers and depot works controls.
-2. Continue Task 5e-c: execute linked fallback paths as supply-aware retreat orders that validate route legality, local stock, food and required fuel, and formation readiness.
-3. After retreat orders work, begin Task 6 combat feedback: make ammunition coverage affect combat effectiveness and explain battle results through supply, terrain and unit readiness.
+1. Review the live browser at desktop and smaller window sizes: "Execute withdrawal" control, retreat movement markers, route status and pauses, plus escort, raid feedback and logistics controls.
+2. Begin Task 6 combat feedback: ammunition coverage must affect combat effectiveness; battle outcomes should explain supply, terrain, readiness and other concrete causes.
+3. Before larger combat systems, extend supply access across empty intermediate retreat sectors and add route-level rearguard/security decisions.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 5e-b now provides per-route escort/security, deterministic convoy raids, surviving-cargo delivery and incident feedback. Next implement supply-aware fallback retreat execution using legal paths, local food/fuel reserves and formation readiness. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 5e-c now executes linked fallback withdrawals with atomic legality/supply/readiness checks, fixed-tick route movement and main-front release. Next begin Task 6 combat feedback, while noting that empty intermediate retreat sectors need a supply-access solution. Keep PRs #4 and #5 untouched; do not merge or force-push.
