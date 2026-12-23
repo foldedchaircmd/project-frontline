@@ -23,6 +23,9 @@ describe("renderMapScreen", () => {
     expect(markup).toContain("data-attack");
     expect(markup).toContain("data-combat-report");
     expect(markup).toContain("Prepare assault");
+    expect(markup).toContain("data-occupy-sector");
+    expect(markup).toContain("Begin occupation");
+    expect(markup).toContain("data-occupation-status");
   });
 
   it("exposes city-funded depot works and route repair controls", () => {

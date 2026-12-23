@@ -371,3 +371,25 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   font-variant-numeric: tabular-nums;
   opacity: 0.86;
 }
+
+
+.combat-readout [data-occupy-sector] {
+  width: 100%;
+  min-height: 30px;
+  margin-top: 5px;
+  padding: 4px 7px;
+  border: 1px solid rgba(58,45,30,0.65);
+  background: rgba(197,180,135,0.45);
+  color: inherit;
+  font: inherit;
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+.combat-readout [data-occupy-sector]:disabled { opacity: 0.4; cursor: default; }
+.combat-readout [data-occupation-status] {
+  min-height: 1.3em;
+  margin: 5px 0 0;
+  font-size: 0.65rem;
+  line-height: 1.35;
+  opacity: 0.75;
+}

@@ -26,6 +26,14 @@ import {
 import type { OperationState } from "../../sim/operationPlan";
 import { issueFallbackRetreats } from "../../sim/retreat";
 import { createCombatState, stepCombat, type CombatState } from "../../sim/combat";
+import {
+  createProvinceControlState,
+  getAvailableOccupationTarget,
+  getControlledTheatre,
+  issueOccupationOrder,
+  stepOccupation,
+  type ProvinceControlState,
+} from "../../sim/occupation";
 import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
@@ -70,6 +78,7 @@ interface ExerciseWorld {
   readonly supply: SupplyState;
   readonly supplyClasses: SupplyCommodityState;
   readonly combat: CombatState;
+  readonly occupation: ProvinceControlState;
 }
 
 export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
@@ -100,11 +109,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     supply: testSupplyState,
     supplyClasses: testSupplyCommodityState,
     combat: createCombatState(),
+    occupation: createProvinceControlState(testTheatre),
   });
 
   const formations = () => runtime.world.data.formations.formations;
   const selectedFormation = () =>
     formations().find((formation) => formation.id === selectedFormationId);
+  const currentTheatre = () =>
+    getControlledTheatre(testTheatre, runtime.world.data.occupation);
 
   const stepWorld = (world: ExerciseWorld, nextTick: number): ExerciseWorld => {
     const classFormationInputs = world.formations.formations.map((formation) => ({
@@ -130,24 +142,34 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       supply.reports,
       supplyClasses.reports,
     );
+    const theatre = getControlledTheatre(testTheatre, world.occupation);
     const movedFormations = stepInfantryFormations(
       world.formations,
-      testTheatre,
+      theatre,
       movementReports,
     );
     const combatStep = stepCombat(
       movedFormations,
-      testTheatre,
+      theatre,
       supply,
       supplyClasses,
       world.combat,
       nextTick,
     );
+    const occupationStep = stepOccupation(
+      world.occupation,
+      testTheatre,
+      combatStep.formations,
+      supply,
+      combatStep.supplyClasses,
+      nextTick,
+    );
     return {
       ...world,
-      supply,
-      supplyClasses: combatStep.supplyClasses,
-      formations: combatStep.formations,
+      occupation: occupationStep.control,
+      supply: occupationStep.supply,
+      supplyClasses: occupationStep.supplyClasses,
+      formations: occupationStep.formations,
       combat: combatStep.combat,
     };
   };
@@ -169,6 +191,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const attackTargetSelect = root.querySelector<HTMLSelectElement>("[data-attack-target]");
   const attackButton = root.querySelector<HTMLButtonElement>("[data-attack]");
   const combatReportElement = root.querySelector<HTMLElement>("[data-combat-report]");
+  const occupationButton = root.querySelector<HTMLButtonElement>("[data-occupy-sector]");
+  const occupationStatusElement = root.querySelector<HTMLElement>("[data-occupation-status]");
   const holdButton = root.querySelector<HTMLButtonElement>("[data-hold]");
   const commandMessageElement = root.querySelector<HTMLElement>("[data-command-message]");
   const simTickElement = root.querySelector<HTMLElement>("[data-sim-tick]");
@@ -201,6 +225,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
+    const theatre = currentTheatre();
     const selectedName = root.querySelector<HTMLElement>("[data-selected-name]");
     const orderState = root.querySelector<HTMLElement>("[data-order-state]");
     const personnel = root.querySelector<HTMLElement>("[data-personnel]");
@@ -208,18 +233,24 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
     if (formation) {
       const faction = testTheatre.factions.find((item) => item.id === formation.factionId);
-      const province = testTheatre.provinces.find((item) => item.id === formation.provinceId);
+      const province = theatre.provinces.find((item) => item.id === formation.provinceId);
       const currentOrder = formation.order;
+      const occupationOrder = runtime.world.data.occupation.orders.find((order) =>
+        order.formationId === formation.id,
+      );
       if (selectedName) selectedName.textContent = `${faction?.name ?? formation.factionId} · Infantry`;
       if (personnel) personnel.textContent = `${formation.personnel.toLocaleString("en-US")} / ${formation.maximumPersonnel.toLocaleString("en-US")}`;
       if (organisation) organisation.textContent = `${formation.organisation}%`;
       if (orderState) {
-        orderState.textContent = currentOrder.type === "advance"
-          ? `ADVANCING · ${testTheatre.provinces.find((item) => item.id === currentOrder.destinationProvinceId)?.name ?? "unknown sector"}`
+        orderState.textContent = occupationOrder
+          ? "OCCUPYING · " + (theatre.provinces.find((item) => item.id === occupationOrder.targetProvinceId)?.name ?? occupationOrder.targetProvinceId) +
+            " · " + occupationOrder.progressTicks + "/" + 4
+          : currentOrder.type === "advance"
+          ? `ADVANCING · ${theatre.provinces.find((item) => item.id === currentOrder.destinationProvinceId)?.name ?? "unknown sector"}`
           : currentOrder.type === "retreat"
-            ? `WITHDRAWING · ${testTheatre.provinces.find((item) => item.id === currentOrder.provincePathIds[currentOrder.currentPathIndex + 1])?.name ?? "rear sector"}`
+            ? `WITHDRAWING · ${theatre.provinces.find((item) => item.id === currentOrder.provincePathIds[currentOrder.currentPathIndex + 1])?.name ?? "rear sector"}`
             : currentOrder.type === "attack"
-              ? `PREPARING ASSAULT · ${testTheatre.provinces.find((item) => item.id === currentOrder.targetProvinceId)?.name ?? "enemy sector"} · ${currentOrder.preparationTicks}/4`
+              ? `PREPARING ASSAULT · ${theatre.provinces.find((item) => item.id === currentOrder.targetProvinceId)?.name ?? "enemy sector"} · ${currentOrder.preparationTicks}/4`
               : `HOLDING · ${province?.name ?? "unknown sector"}`;
       }
 
@@ -227,14 +258,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         const previousTarget = targetSelect.value;
         const adjacentFriendly = province
           ? province.neighbourIds.filter((id) =>
-              testTheatre.provinces.some((item) =>
+              theatre.provinces.some((item) =>
                 item.id === id && item.ownerId === formation.factionId,
               ),
             )
           : [];
         targetSelect.replaceChildren();
         for (const provinceId of adjacentFriendly) {
-          const item = testTheatre.provinces.find((candidate) => candidate.id === provinceId);
+          const item = theatre.provinces.find((candidate) => candidate.id === provinceId);
           if (!item) continue;
           const option = document.createElement("option");
           option.value = item.id;
@@ -250,20 +281,20 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         targetSelect.disabled = adjacentFriendly.length === 0;
       }
       if (advanceButton) advanceButton.disabled = !targetSelect || targetSelect.disabled ||
-        formation.order.type !== "hold" || formation.movementProgressTicks !== 0;
+        formation.order.type !== "hold" || formation.movementProgressTicks !== 0 || Boolean(occupationOrder);
 
       if (attackTargetSelect) {
         const previousAttackTarget = attackTargetSelect.value;
         const adjacentHostile = province
           ? province.neighbourIds.filter((id) =>
-              testTheatre.provinces.some((item) =>
+              theatre.provinces.some((item) =>
                 item.id === id && item.ownerId !== formation.factionId,
               ),
             )
           : [];
         attackTargetSelect.replaceChildren();
         for (const provinceId of adjacentHostile) {
-          const target = testTheatre.provinces.find((item) => item.id === provinceId);
+          const target = theatre.provinces.find((item) => item.id === provinceId);
           if (!target) continue;
           const option = document.createElement("option");
           option.value = target.id;
@@ -276,12 +307,12 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           attackTargetSelect.value = currentOrder.targetProvinceId;
         }
         attackTargetSelect.disabled = adjacentHostile.length === 0 ||
-          formation.order.type !== "hold" || formation.movementProgressTicks !== 0;
+          formation.order.type !== "hold" || formation.movementProgressTicks !== 0 || Boolean(occupationOrder);
       }
       if (attackButton) attackButton.disabled = !attackTargetSelect || attackTargetSelect.disabled ||
         !attackTargetSelect.value;
-      if (holdButton) holdButton.disabled = formation.order.type === "hold" &&
-        formation.movementProgressTicks === 0;
+      if (holdButton) holdButton.disabled = (formation.order.type === "hold" &&
+        formation.movementProgressTicks === 0) || Boolean(occupationOrder);
 
       const supplyReport = runtime.world.data.supply.reports[formation.id];
       if (supplyCoverageElement) {
@@ -329,7 +360,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           report.defenderFormationIds.includes(formation.id),
         );
         if (latest) {
-          const target = testTheatre.provinces.find((item) => item.id === latest.targetProvinceId);
+          const target = theatre.provinces.find((item) => item.id === latest.targetProvinceId);
           const outcome = latest.outcome === "attacker-advantage" ? "ATTACKERS GAINED THE ADVANTAGE"
             : latest.outcome === "defender-holds" ? "DEFENDERS HELD THE SECTOR"
             : "NO ORGANIZED DEFENCE";
@@ -339,6 +370,40 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
             latest.defenderAmmunitionExpended + " · " + latest.causes.join(" ");
         } else {
           combatReportElement.textContent = "NO ENGAGEMENT REPORTED";
+        }
+      }
+
+      const availableOccupationTarget = getAvailableOccupationTarget(
+        runtime.world.data.occupation,
+        currentTheatre(),
+        runtime.world.data.formations,
+        runtime.world.data.combat,
+        runtime.world.data.supply,
+        runtime.world.data.supplyClasses,
+        formation.id,
+      );
+      if (occupationButton) {
+        occupationButton.disabled = Boolean(occupationOrder) || !availableOccupationTarget;
+        occupationButton.textContent = occupationOrder
+          ? "Occupation underway"
+          : "Begin occupation";
+      }
+      if (occupationStatusElement) {
+        if (occupationOrder) {
+          occupationStatusElement.textContent =
+            (theatre.provinces.find((item) => item.id === occupationOrder.targetProvinceId)?.name ?? occupationOrder.targetProvinceId) +
+            " · " + occupationOrder.progressTicks + "/4 fixed ticks";
+        } else {
+          const latestEvent = [...runtime.world.data.occupation.events].reverse().find((event) =>
+            event.formationId === formation.id,
+          );
+          occupationStatusElement.textContent = latestEvent
+            ? latestEvent.status.toUpperCase() + " · " +
+              (theatre.provinces.find((item) => item.id === latestEvent.targetProvinceId)?.name ?? latestEvent.targetProvinceId) +
+              " · " + latestEvent.reason
+            : availableOccupationTarget
+              ? "SECTOR CLEARED · occupation may begin"
+              : "No cleared adjacent sector available";
         }
       }
     }
@@ -369,7 +434,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         const option = document.createElement("option");
         option.value = plan.id;
         const names = plan.provincePathIds.map((id) =>
-          testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
+          theatre.provinces.find((province) => province.id === id)?.name ?? id,
         );
         option.textContent = `${plan.id} · ${names.join(" → ")}`;
         fallbackParentSelect.append(option);
@@ -403,7 +468,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       placeholder.textContent = "Choose forward sector";
       depotBuildTargetSelect.append(placeholder);
       for (const provinceId of buildableProvinces) {
-        const provinceName = testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
+        const provinceName = theatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
         const option = document.createElement("option");
         option.value = provinceId;
         option.textContent = provinceName;
@@ -428,7 +493,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         const option = document.createElement("option");
         option.value = depot.id;
         option.textContent = depot.id + " · " +
-          (testTheatre.provinces.find((item) => item.id === depot.provinceId)?.name ?? depot.provinceId);
+          (theatre.provinces.find((item) => item.id === depot.provinceId)?.name ?? depot.provinceId);
         depotSourceSelect.append(option);
       }
       depotSourceSelect.value = factionDepots.some((depot) => depot.id === previousDepot)
@@ -450,7 +515,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       placeholder.textContent = "Choose new depot site";
       depotRelocateTargetSelect.append(placeholder);
       for (const provinceId of relocationProvinces) {
-        const provinceName = testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
+        const provinceName = theatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
         const option = document.createElement("option");
         option.value = provinceId;
         option.textContent = provinceName;
@@ -477,8 +542,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       for (const edge of repairableEdges) {
         const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
         const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
-        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
-        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
+        const fromName = theatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
+        const toName = theatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
         const option = document.createElement("option");
         option.value = edge.id;
         option.textContent = edge.mode.toUpperCase() + " · " + fromName + "–" + toName +
@@ -507,8 +572,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       for (const edge of escortableEdges) {
         const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
         const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
-        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
-        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
+        const fromName = theatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
+        const toName = theatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
         const option = document.createElement("option");
         option.value = edge.id;
         option.textContent = edge.mode.toUpperCase() + " · " + fromName + "–" + toName +
@@ -538,8 +603,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         const edge = supplyState.edges.find((item) => item.id === latest.edgeId);
         const from = supplyState.nodes.find((node) => node.id === edge?.fromNodeId);
         const to = supplyState.nodes.find((node) => node.id === edge?.toNodeId);
-        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? latest.edgeId;
-        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? "";
+        const fromName = theatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? latest.edgeId;
+        const toName = theatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? "";
         convoyRaidReportElement.textContent = latest.cargoKind.toUpperCase() +
           " CONVOY HIT · " + latest.lostUnits + " units lost · " +
           fromName + "–" + toName + " · TICK " + latest.tick;
@@ -564,7 +629,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
     const draftEndpointId = draftProvincePath?.[draftProvincePath.length - 1];
     const draftEndpoint = draftEndpointId
-      ? testTheatre.provinces.find((province) => province.id === draftEndpointId)
+      ? theatre.provinces.find((province) => province.id === draftEndpointId)
       : undefined;
     const offensiveEndpointReady = planToolKind !== "offensive-axis" ||
       Boolean(formation && draftEndpoint && draftEndpoint.ownerId !== formation.factionId);
@@ -609,7 +674,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         assignedUnits.every((unit) => Boolean(
           unit && unit.factionId === formation.factionId &&
           draftProvincePath!.includes(unit.provinceId) &&
-          testTheatre.provinces.some((province) =>
+          theatre.provinces.some((province) =>
             province.id === unit.provinceId && province.ownerId === formation.factionId,
           ) &&
           !reservedFormationIds.has(unit.id),
@@ -629,7 +694,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         planInstructionElement.textContent = `Drawing ${label} · ${draftProvincePath?.length ?? 1} sectors`;
       } else if (planReady) {
         const label = planToolKind === "fallback-line" ? "withdrawal link(s)" : "regiment(s) assigned";
-        planInstructionElement.textContent = `${selectedPlanFormationIds.length} ${label} · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+        planInstructionElement.textContent = `${selectedPlanFormationIds.length} ${label} · ${draftProvincePath?.map((id) => theatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
       } else if (planToolKind === "fallback-line") {
         planInstructionElement.textContent = "Trace a friendly fallback line behind the selected front. Each regiment will receive a distinct reachable rear sector.";
       } else if (planToolKind === "offensive-axis" && draftProvincePath && draftProvincePath.length >= 2) {
@@ -664,7 +729,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
             .filter((unit): unit is NonNullable<typeof unit> => unit !== undefined);
         } else {
           const friendlyRoute = new Set(draftProvincePath.filter((provinceId) =>
-            testTheatre.provinces.some((province) => province.id === provinceId && province.ownerId === anchor.factionId),
+            theatre.provinces.some((province) => province.id === provinceId && province.ownerId === anchor.factionId),
           ));
           roster = formations()
             .filter((unit) => unit.factionId === anchor.factionId && friendlyRoute.has(unit.provinceId))
@@ -710,7 +775,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
               : reserved.has(unit.id) || (!checked && sectorAlreadyUsed);
             label.append(checkbox);
           }
-          const provinceName = testTheatre.provinces.find((province) => province.id === sourceProvinceId)?.name ?? sourceProvinceId;
+          const provinceName = theatre.provinces.find((province) => province.id === sourceProvinceId)?.name ?? sourceProvinceId;
           const name = document.createElement("span");
           name.textContent = planToolKind === "fallback-line"
             ? `${unit.id} · FROM ${provinceName}`
@@ -749,7 +814,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const items = runtime.world.data.operations.plans.map((plan) => {
         const item = document.createElement("li");
         const pathNames = plan.provincePathIds.map((id) =>
-          testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
+          theatre.provinces.find((province) => province.id === id)?.name ?? id,
         );
         const prefix = plan.kind === "defensive-line" ? "DEFENCE"
           : plan.kind === "offensive-axis" ? "AXIS" : `FALLBACK · FOR ${plan.fallbackForPlanId ?? "FRONT"}`;
@@ -776,8 +841,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           const row = document.createElement("div");
           row.className = "plan-roster-row";
           const unit = document.createElement("span");
-          const fromName = testTheatre.provinces.find((province) => province.id === assignment.fromProvinceId)?.name ?? assignment.fromProvinceId;
-          const toName = testTheatre.provinces.find((province) => province.id === assignment.toProvinceId)?.name ?? assignment.toProvinceId;
+          const fromName = theatre.provinces.find((province) => province.id === assignment.fromProvinceId)?.name ?? assignment.fromProvinceId;
+          const toName = theatre.provinces.find((province) => province.id === assignment.toProvinceId)?.name ?? assignment.toProvinceId;
           unit.textContent = plan.kind === "fallback-line"
             ? `${assignment.formationId} · ${fromName} → ${toName}`
             : `${assignment.formationId} · ${fromName}`;
@@ -1001,7 +1066,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     try {
       const operations = issueOperationPlan(
         runtime.world.data.operations,
-        testTheatre,
+        currentTheatre(),
         runtime.world.data.formations,
         {
           kind: planToolKind,
@@ -1065,7 +1130,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     if (!formation || !provinceId) return;
     try {
       const connectedNodeId = getAdjacentSupplyNodeIds(
-        runtime.world.data.supply, testTheatre, provinceId, formation.factionId,
+        runtime.world.data.supply, currentTheatre(), provinceId, formation.factionId,
       )[0];
       if (!connectedNodeId) throw new Error("No friendly supply node borders that sector.");
       let sequence = 1;
@@ -1074,7 +1139,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         sequence += 1;
         depotId = "forward-depot-" + provinceId + "-" + sequence;
       }
-      const supply = buildForwardDepot(runtime.world.data.supply, testTheatre, {
+      const supply = buildForwardDepot(runtime.world.data.supply, currentTheatre(), {
         id: depotId,
         factionId: formation.factionId,
         provinceId,
@@ -1102,10 +1167,10 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     if (!formation || !depotNodeId || !destinationProvinceId) return;
     try {
       const connectedNodeId = getAdjacentSupplyNodeIds(
-        runtime.world.data.supply, testTheatre, destinationProvinceId, formation.factionId,
+        runtime.world.data.supply, currentTheatre(), destinationProvinceId, formation.factionId,
       ).find((nodeId) => nodeId !== depotNodeId);
       if (!connectedNodeId) throw new Error("No other friendly supply node borders the new site.");
-      const supply = relocateForwardDepot(runtime.world.data.supply, testTheatre, {
+      const supply = relocateForwardDepot(runtime.world.data.supply, currentTheatre(), {
         depotNodeId,
         destinationProvinceId,
         connectedNodeId,
@@ -1200,6 +1265,41 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     refreshCommandPanel();
   });
 
+  occupationButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    if (!formation) return;
+    try {
+      const occupation = issueOccupationOrder(
+        runtime.world.data.occupation,
+        currentTheatre(),
+        runtime.world.data.formations,
+        runtime.world.data.combat,
+        runtime.world.data.supply,
+        runtime.world.data.supplyClasses,
+        formation.id,
+        runtime.world.tick,
+      );
+      runtime = {
+        ...runtime,
+        world: createWorldState(
+          { ...runtime.world.data, occupation },
+          runtime.world.tick,
+        ),
+      };
+      const order = occupation.orders.find((item) => item.formationId === formation.id);
+      commandMessage = order
+        ? "Occupation ordered for " +
+          (currentTheatre().provinces.find((item) => item.id === order.targetProvinceId)?.name ?? order.targetProvinceId) +
+          ". Secure the sector for four fixed ticks; control will transfer only when the action completes."
+        : "Occupation order could not be started.";
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Occupation could not be started.";
+      refreshCommandPanel();
+    }
+  });
+
   attackButton?.addEventListener("click", () => {
     const formation = selectedFormation();
     const targetProvinceId = attackTargetSelect?.value;
@@ -1207,7 +1307,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     try {
       updateFormationState(issueAttackOrder(
         runtime.world.data.formations,
-        testTheatre,
+        currentTheatre(),
         formation.id,
         targetProvinceId,
       ));
@@ -1228,7 +1328,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     try {
       updateFormationState(issueAdvanceOrder(
         runtime.world.data.formations,
-        testTheatre,
+        currentTheatre(),
         formation.id,
         destinationId,
       ));
@@ -1358,7 +1458,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const nextProvinceId = findNearestAppendableProvince(
         event.offsetX,
         event.offsetY,
-        testTheatre,
+        currentTheatre(),
         testMapPositions,
         camera!,
         size,

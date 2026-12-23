@@ -60,6 +60,8 @@ export function renderMapScreen(): string {
         <section class="combat-readout" aria-label="Latest engagement">
           <p class="section-kicker">AFTER-ACTION REPORT</p>
           <p data-combat-report>NO ENGAGEMENT REPORTED</p>
+          <button type="button" data-occupy-sector disabled>Begin occupation</button>
+          <p data-occupation-status>NO CLEARED SECTOR AVAILABLE</p>
         </section>
 
         <section class="supply-command" aria-label="Supply priority">

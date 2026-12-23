@@ -207,9 +207,10 @@ describe("province control and explicit occupation", () => {
     const targetSupply = {
       ...baseSupply,
       nodes: baseSupply.nodes.map((node) => node.id === "east-field"
-        ? { ...node, kind: "city" as const, source: node.source
-            ? { ...node.source, productionPerTick: 5, constructionPointsPerTick: 2 }
-            : null }
+        ? { ...node, kind: "city" as const, source: {
+              stock: 20, stockCapacity: 100, dispatchCapacityPerTick: 30,
+              restockTarget: 40, productionPerTick: 5, constructionPointsPerTick: 2,
+            } }
         : node),
     };
     const targetClasses = {
