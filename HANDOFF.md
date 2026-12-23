@@ -5,8 +5,8 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- Latest tested implementation commit before this handoff-only update: `3b29c965590fbe707af2cffde14a53524de2922b`.
-- PR #6: open draft against `main`; this branch contains the first map-connected infantry command exercise. Verify the live head and CI before continuing.
+- Latest tested implementation commit before this handoff-only update: `f0f93322df02f82bdd4f74acfffe1c2bb20175cf`.
+- PR #6: open draft against `main`; this branch contains the map-connected infantry command exercise and first stored defensive-line/offensive-axis plans. Latest implementation head above is CI-verified; the handoff update itself is documentation-only.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 is based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -60,11 +60,11 @@
 - Existing infantry movement and simulation clock remain connected. No geography, historical ownership, deployment or province data changed.
 
 ## Verification
-- GitHub Actions Project checks run #79 passed on code head `3b29c965590fbe707af2cffde14a53524de2922b`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51360491934
-- Run #79: dependency installation passed; province data regeneration/no-diff passed; `npm test` passed (13 test files / 94 tests); `npm run build` passed; `npm audit --audit-level=high` passed with 0 vulnerabilities.
-- Earlier work had two test/build failures during development; the interpolation test and the order-union narrowing were corrected before the passing run. Run #79 verifies the operation-plan model, map snapping tests, map controls and production build.
+- GitHub Actions Project checks run #81 passed on code head `f0f93322df02f82bdd4f74acfffe1c2bb20175cf`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51360994226
+- Run #81: dependency installation passed; province data regeneration/no-diff passed; `npm test` passed (13 test files / 94 tests); `npm run build` passed; `npm audit --audit-level=high` passed with 0 vulnerabilities.
+- Run #79 verified the initial operation-planning implementation. Run #81 additionally verifies the final UI guard that prevents confirming an offensive axis until it reaches hostile territory.
 - No local `npm ci`, `npm test` or build was run: this session used GitHub file operations and did not modify the user's local checkout.
-- No browser screenshot/manual visual inspection was available. The interaction is implemented and tested at the domain/screen-snapping level, but the actual drag gesture, map composition and panel layout still require visual browser review.
+- No browser screenshot/manual visual inspection was available. The domain rules and map-snapping functions are tested, but the actual drag gesture, sprite/map composition and panel layout still require visual browser review.
 
 ## Decisions and constraints
 - The user's original Project Frontline Master Prompt is the canonical specification. One small, verifiable objective per session; inspect actual code/Git state first; preserve user work; no force-push/reset; update this handoff every session.
