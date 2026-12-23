@@ -41,7 +41,7 @@
 - Elapsed wall time is accumulated. The clock returns the number of complete fixed steps for a future simulation runner to apply to world state; render frames must never directly mutate simulation entities.
 - A frame delta is capped at 250 ms so returning from a suspended/background tab cannot trigger a large catch-up burst.
 - Fractional progress is preserved across frames, pause/resume and speed changes.
-- The initial simulation state contains a fresh clock. No app-level world session, unit movement, in-game calendar mapping, pause/speed UI or visible gameplay has been implemented yet.
+- The browser map view now owns a live simulation runtime for the synthetic command exercise. Pause and 1×/2×/4× controls update the clock; the displayed tick comes from world state. The scenario calendar/date mapping is not implemented.
 
 ### Versioned world and step runner
 
@@ -61,7 +61,11 @@
 - One province-to-province move takes four fixed simulation ticks as an initial gameplay abstraction. This duration is not a historical time claim and should be balanced with the future game calendar.
 - Formations are processed in stable ID order while their roster/display order is preserved.
 - `src/data/testFormations.ts` contains two explicitly synthetic opposing test formations. It is fixture data and is not loaded into the app or a historical scenario.
-- The map renderer, player input and troop sprites are not yet connected to these formations.
+- `src/ui/map/mapView.ts` connects the synthetic test formations to the browser map, live clock and world-step runner. Players can select either test formation and issue Hold or adjacent friendly Advance orders.
+- `src/ui/map/infantryLayer.ts` draws tiny chunky pixel figures in screen space. A two-frame marching cycle is driven by simulation time; stationary formations show a small sandbag cue. These marks are presentation only and do not implement entrenchment.
+- `src/data/testMapPositions.ts` gives the synthetic test provinces temporary longitude/latitude presentation anchors over the existing physical Europe atlas. Anchors are deliberately fictional: they are not actual province centroids, historical deployments or changes to political/geographic data.
+- Map click selection uses a small hit radius while pointer drags continue to pan. Pixel rendering uses integer-sized rectangles and disables image smoothing.
+- This is a developer command exercise on the existing strategic atlas, not a separate tiny battlefield or the final game map. No enemy attack, occupation, front drawing or combat is implemented yet.
 
 ## Design constraints
 
