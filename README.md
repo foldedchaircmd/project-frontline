@@ -4,9 +4,9 @@ An original, historically grounded strategy game inspired by accessible, browser
 
 ## Current state
 
-The app shows a pan-and-zoom physical map of western and central Europe, built from Natural Earth 1:10m data: coastlines, islands, rivers, lakes, mountain range names and surveyed peaks. A regional-zoom province boundary layer uses modern Natural Earth Admin-1 geography. Province ownership helpers exist, but no dated historical ownership is assigned yet.
+The app shows a pan-and-zoom physical map of western and central Europe, built from Natural Earth 1:10m data, with a regional-zoom layer of modern Natural Earth Admin-1 boundaries. A fixed-step simulation clock now exists in the domain layer, with pause and 1×/2×/4× speed states. The initial simulation state owns this clock.
 
-Relief, land cover, province selection, playable units, combat and AI are not implemented. The 12-province test theatre remains invented fixture data, not historical scenario content.
+This is still a foundation, not a playable game: the app does not yet run a world simulation or display formations, movement orders, combat, supply, city development or AI. No dated historical ownership is assigned. The 12-province test theatre remains invented fixture data, not historical scenario content.
 
 ## Requirements
 
