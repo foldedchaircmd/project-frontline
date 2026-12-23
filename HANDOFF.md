@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the automatic road/rail supply and depot-works foundation. Task 5d implementation head `568caf4df17f0843a674de99480d55d8f931d685` passed Actions run #51377202051.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the automatic road/rail supply and depot-works foundation. Latest branch head `07c51c11439c85b9c1d2782ecf83efdd314ddbe1` passed Actions run #51378000458.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -39,7 +39,7 @@
 - Formation reports expose requested/delivered supply, coverage, reserve and persistent readiness. Critical shortage pauses Advance. The map draws the synthetic network and moving convoy markers; selected-unit readout shows coverage/readiness/reserve and priority.
 - City supply sources replenish stock each tick up to capacity; city industry also accumulates faction engineering points. Forward depots can be restocked by convoys, and forward cargo can be dispatched onward.
 - Player logistics actions: build a forward depot (five points), relocate one (three points; leaves a junction at the old site and preserves connected routes), or repair up to 25 percentage points of structural route damage (two points). Relocation is blocked while a convoy uses that depot. Interdiction is not repaired.
-- Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership.
+- Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership. The supply fixture has 11 infrastructure nodes; one rear province (`p10`) is intentionally left unoccupied and can be used to build a forward depot.
 
 ### Not implemented yet
 - No dated political ownership, historical deployment, or final playable map/scenario.
@@ -76,9 +76,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51377202051 passed on Task 5d implementation head `568caf4df17f0843a674de99480d55d8f931d685`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51377202051
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test`, `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
-- Earlier Task 5d runs caught and corrected test-fixture and expectation issues: the sparse depot fixture was adjusted to leave a genuinely buildable sector, and the forward-depot test now accounts for a depot dispatching cargo onward after receiving it.
+- GitHub Actions Project checks run #51378000458 passed on latest branch head `07c51c11439c85b9c1d2782ecf83efdd314ddbe1`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51378000458
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (15 test files / 132 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- Earlier Task 5d runs caught and corrected test-fixture and expectation issues. The final synthetic map fixture now leaves a real friendly rear sector available for depot construction, and the multi-stage depot test accounts for onward dispatch after replenishment.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
