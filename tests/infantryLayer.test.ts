@@ -39,7 +39,7 @@ describe("test formation map positions", () => {
     });
   });
 
-  it("returns to province position at the end of the movement segment", () => {
+  it("approaches the destination just before the final movement tick", () => {
     const formation = testFormationState.formations[0];
     expect(formation).toBeDefined();
     if (!formation) return;
@@ -49,9 +49,14 @@ describe("test formation map positions", () => {
       order: { type: "advance" as const, destinationProvinceId: "p10" },
       movementProgressTicks: 3,
     };
+    const origin = testMapPositions.p06;
+    const destination = testMapPositions.p10;
+    const progress = (3 + 0.99) / 4;
 
-    expect(getFormationMapPosition(moving, testMapPositions, 0.5))
-      .toEqual(testMapPositions.p10);
+    expect(getFormationMapPosition(moving, testMapPositions, 0.99)).toEqual({
+      longitude: origin.longitude + (destination.longitude - origin.longitude) * progress,
+      latitude: origin.latitude + (destination.latitude - origin.latitude) * progress,
+    });
   });
 
   it("rejects invalid fractional simulation time", () => {
