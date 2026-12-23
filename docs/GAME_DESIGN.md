@@ -1,0 +1,28 @@
+# Game design
+
+The player commands a country and its war effort.
+
+## Pillars
+1. Strategy beats raw quantity: supply, terrain, flanks and preparation matter.
+2. The front is the main instrument: draw lines and arrows; formations carry out the orders.
+3. The AI plans and follows the player's rules, with no extra knowledge or resources.
+4. Cities, population, morale and legitimacy limit what a country can sustain.
+5. Combined arms and logistics matter.
+6. The UI explains why an attack succeeds or fails.
+7. Single-player first.
+
+## Presentation standard
+The game must feel deliberately designed and authored, not like a generic AI-generated dashboard or rushed prototype. Use a coherent visual language, purposeful iconography, disciplined typography and compact, task-specific interfaces. Avoid gratuitous gradients, glass effects, oversized rounded cards, decorative badges, emoji iconography, generic marketing copy and robotic explanations. Combat feedback must identify concrete causes in the simulation. Historical flavour must never reduce map or information readability.
+
+## First playable scope
+- One regional theatre, a few terrain types, two factions, one historical scenario.
+- A few cities per faction (population, production, morale).
+- Infantry, artillery and one period armoured unit.
+- Pause and speed controls, road/rail supply, defensive line, offensive arrow.
+- Combat from terrain, supply, entrenchment, readiness, morale and support.
+- One AI that defends, reinforces, attacks weak points and withdraws.
+
+Out of scope until this works: diplomacy, many factions, world map, large equipment rosters, multiplayer.
+
+## Open decisions
+- First scenario: war, year, theatre and factions.
