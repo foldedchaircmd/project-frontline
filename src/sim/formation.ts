@@ -158,7 +158,7 @@ export function createFormationState(
 
     return {
       ...base,
-      order: { type: "advance", destinationProvinceId: destination.id },
+      order: { type: "advance" as const, destinationProvinceId: destination.id },
       movementProgressTicks: formation.movementProgressTicks,
     };
   });
