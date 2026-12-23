@@ -59,10 +59,7 @@ function normalizeRing(ring, provinceId) {
       throw new Error("Out-of-range coordinate in " + provinceId);
     }
 
-    const round = (value) => {
-      const result = Number(value.toFixed(3));
-      return Object.is(result, -0) ? 0 : result;
-    };
+    const round = (value) => Math.round(value * 1000) / 1000;
     const point = [round(lon), round(lat)];
     const last = normalized[normalized.length - 1];
     if (!last || last[0] !== point[0] || last[1] !== point[1]) normalized.push(point);
