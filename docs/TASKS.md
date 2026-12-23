@@ -32,7 +32,7 @@
     - [x] 5e-b. Add route escort/security that reduces deterministic convoy raid risk; log and remove raided cargo from general and food/ammunition/fuel shipments, with visible map and incident feedback.
     - [x] 5e-c. Execute linked fallback paths as real fixed-tick retreat orders; validate all linked regiments, friendly reciprocal routes, local food/fuel reserves and readiness atomically; release withdrawn regiments from the defensive front.
 - [ ] 6. Combat and feedback
-  - [x] 6a. Add deterministic adjacent attack preparation and first-pass battle resolution using personnel, organisation, readiness, food/ammunition coverage and target terrain; apply casualties and organisation losses; show an after-action report with concrete causes.
+  - [x] 6a. Add deterministic adjacent attack preparation and first-pass battle resolution using personnel, organisation, readiness, separate food/ammunition coverage, preparation, holding posture and target terrain; apply casualties, organisation losses and local ammunition expenditure; show an after-action report with concrete causes.
   - [ ] 6b. Add mutable province control and occupation rules; a successful attack may only capture a sector after defenders are defeated and an explicit occupation step completes.
   - [ ] 6c. Deepen combat with frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement and supply-aware rearguard actions.
 - [ ] 7. Enemy operational AI

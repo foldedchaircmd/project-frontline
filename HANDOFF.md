@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest combat/UI code head `06d422f484127673320a81d3e9035c3f5eb68f84` passed Actions run #51390458358.
+- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest combat/logistics implementation head `a8240afdf72a094067dce235c86e4e696b12c7d5` passed Actions run #51391641499.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -58,18 +58,20 @@
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
 - First deterministic combat and battle feedback are implemented, but province control/occupation does not change after an attack. The attacker does not enter a defeated province.
-- Frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards, ammunition consumption/loss and enemy operational decisions remain unimplemented.
+- The first combat calculation is still an abstract infantry model; frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
 - AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
 - Objective: Task 6a — add deterministic first-pass combat, casualties and after-action feedback without silently changing province control.
-- Added `src/sim/combat.ts`: deterministic engagement calculation using personnel, organisation, supply readiness, food/ammunition coverage, target terrain and a holding posture bonus. It records participant casualties/organisation loss, effective powers, outcome and explanatory causes.
+- Added `src/sim/combat.ts`: deterministic engagement calculation using personnel, organisation, supply readiness, separate food and ammunition coverage, preparation, defender holding posture and target terrain. It records participant casualties/organisation loss, ammunition expenditure, effective powers, outcome and explanatory causes.
+- Power uses synthetic balancing coefficients; preparation adds 2.5% per fixed tick up to 10%, and a fully holding defending group receives a 10% posture bonus. Terrain defence factors remain explicit balance values.
+- Each participant expends up to `ceil(personnel / 150)` ammunition units per battle, limited by local ammunition stock. The commodity stock and report reserve are updated; unopposed engagements expend none.
 - Added attack preparation as a formation order. The player can target an adjacent hostile-held sector; attackers remain in place and prepare for four fixed ticks before `stepCombat` resolves the engagement.
-- Connected combat to the fixed-tick world reducer. Results apply personnel and organisation losses to the involved formations; attackers return to Hold. Recent after-action reports are retained in bounded history.
-- Added attack target selection, preparation status, assault-line rendering and a selected-participant after-action report to the map UI.
-- Added tests for terrain/coverage effects, deterministic results, unopposed engagements, attack legality, preparation timing, casualty/org application and UI rendering.
-- GitHub Actions passed 18 test files / 165 tests, production build, province-data regeneration and dependency audit (0 vulnerabilities). No province ownership or historical data changed.
+- Connected the combat reducer to the fixed-tick world state; results apply personnel and organisation losses and return attackers to Hold. Recent after-action reports are retained in bounded history. Province ownership is still unchanged after an engagement.
+- Updated the map after-action readout to include ammunition expenditure alongside losses and causes. The assault selector, preparation status and after-action panel are in place.
+- Tests cover separate food/ammunition effects, terrain and posture modifiers, preparation, deterministic outcomes, unopposed actions, local ammunition expenditure, attack legality, casualty/org application and UI rendering.
+- GitHub Actions passed 18 test files / 166 tests, production build, province-data regeneration and dependency audit (0 vulnerabilities). No province ownership or historical data changed.
 - Earlier Task 5e-c work remains below for continuity:
 - Objective: Task 5e-c — execute preplanned fallback withdrawals against current route legality, supply reserves and readiness.
 - Added a validated `retreat` formation order that stores the fallback ID, ordered route and current route index; each sector takes four fixed ticks and the final arrival returns to Hold.
@@ -110,8 +112,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51390458358 passed on combat/UI code head `06d422f484127673320a81d3e9035c3f5eb68f84`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51390458358
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (18 test files / 165 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- GitHub Actions Project checks run #51391641499 passed on combat/logistics implementation head `a8240afdf72a094067dce235c86e4e696b12c7d5`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51391641499
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (18 test files / 166 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- An earlier combat-core test run exposed stale combined-coverage test inputs; the next commit updated those fixtures for separate food/ammunition inputs, added preparation/holding tests and verified ammunition stock deduction. The final run above passed.
 - Task 5e-c implementation verification remains recorded below.
 - Documentation/handoff commit `0277c834a5241c4cb4e70de1bb10e7abcf417168` also passed run #51388232308: 17 test files / 158 tests, production build, province-data regeneration check and dependency audit (0 vulnerabilities): https://github.com/foldedchaircmd/project-frontline/actions/runs/51388232308
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
@@ -134,9 +137,9 @@
 
 ## Next session — do this first
 1. Review the live browser at desktop and smaller window sizes: assault target selector, four-tick preparation, attack line, after-action readout, retreat execution, escort/security controls and logistics panel.
-2. Continue Task 6: introduce a mutable province-control/occupation step after successful engagements, then define what happens to defeated defenders and how fallback/rearguard orders are used.
-3. Extend supply access across empty intermediate retreat sectors before deeper operational combat; then add frontage, entrenchment, artillery, reserves and combined arms.
+2. Continue Task 6b: introduce a versioned mutable province-control state separate from immutable geographic/theatre data. A combat advantage must not capture a province automatically; add explicit occupation orders and define defeated defenders' retreat/surrender rules.
+3. Before deepening combined-arms combat, extend supply access across empty intermediate retreat sectors. Then add frontage, entrenchment, artillery, reserves, flanking and encirclement.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a now has adjacent attack preparation, deterministic terrain/supply/organisation-based battle resolution, casualties and after-action reports. Province ownership remains static: next build an explicit control/occupation step and defeated-defender retreat rules. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a now uses distinct food/ammunition coverage, preparation and holding modifiers, applies casualties/organisation losses and deducts ammunition from local stock. Next build mutable province control and an explicit occupation order with defeated-defender retreat rules; preserve geographic data as immutable. Keep PRs #4 and #5 untouched; do not merge or force-push.
