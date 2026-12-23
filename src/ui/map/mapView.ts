@@ -87,17 +87,17 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     if (formation) {
       const faction = testTheatre.factions.find((item) => item.id === formation.factionId);
       const province = testTheatre.provinces.find((item) => item.id === formation.provinceId);
+      const currentOrder = formation.order;
       if (selectedName) selectedName.textContent = `${faction?.name ?? formation.factionId} · Infantry`;
       if (personnel) personnel.textContent = `${formation.personnel.toLocaleString("en-US")} / ${formation.maximumPersonnel.toLocaleString("en-US")}`;
       if (organisation) organisation.textContent = `${formation.organisation}%`;
       if (orderState) {
-        orderState.textContent = formation.order.type === "advance"
-          ? `ADVANCING · ${testTheatre.provinces.find((item) => item.id === formation.order.destinationProvinceId)?.name ?? "unknown sector"}`
+        orderState.textContent = currentOrder.type === "advance"
+          ? `ADVANCING · ${testTheatre.provinces.find((item) => item.id === currentOrder.destinationProvinceId)?.name ?? "unknown sector"}`
           : `HOLDING · ${province?.name ?? "unknown sector"}`;
       }
 
       if (targetSelect) {
-        const currentOrder = formation.order;
         const previousTarget = targetSelect.value;
         const adjacentFriendly = province
           ? province.neighbourIds.filter((id) =>
