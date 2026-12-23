@@ -1,11 +1,11 @@
 # HANDOFF — Project Frontline
 
 ## Session snapshot
-- Date: 2026-12-23
+- Date: 2026-12-24
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; current head and verification are recorded in the latest session addendum below. The branch contains the simulation clock, operations, logistics, combat, occupation, frontage and entrenchment foundations.
+- PR #6: open draft against `main`; artillery-support implementation commit `6a911f7e2d089a655dff0624674158b2821a55c6` passed Actions run #51401259132 (19 test files / 182 tests, province-data check, production build, dependency audit with 0 vulnerabilities). A later handoff-only commit updates this file.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -23,7 +23,7 @@
 ### Added on PR #6 branch
 - Fixed-step clock, pause and 1×/2×/4× controls, versioned world state and deterministic runner.
 - Infantry formation model with stable IDs, faction, position, personnel, organisation, Hold and adjacent friendly-territory Advance orders.
-- Three synthetic demonstration formations: two Western and one Eastern. They are not historical forces.
+- Four synthetic demonstration formations: two Western infantry, one Western field-artillery battery and one Eastern infantry. They are not historical forces.
 - Tiny chunky pixel infantry with a short marching cycle and small holding sandbag cue. The art is presentation only; it does not implement entrenchment.
 - Formation selection from map markers and command strip; live unit readout and clock controls.
 - Drag-drawn defensive lines and offensive axes with legal adjacent-province snapping, preview, confirm and cancel.
@@ -171,4 +171,8 @@ Continue Project Frontline from live PR #6. Verify the branch head, PR state and
 - Holding artillery in a friendly province adjacent to an attack target can support the attack. Defensive artillery can support from the defended province or an adjacent friendly province. Moving, retreating or attacking batteries cannot support, and a battery can fire in at most one battle per simulation tick.
 - Support requires 50% overall supply readiness, 50% ammunition coverage and a local ammunition reserve. Each battery expends two ammunition units per 100 personnel (rounded up). Support power is deterministic and capped at 25% of its side's direct-line power. Artillery does not consume infantry frontage or take direct infantry casualties in this first pass.
 - The after-action report records battery IDs, support power and artillery ammunition expenditure; shells are deducted from the battery's local commodity stock.
-- All balance values are synthetic. No historical ownership or geography was changed. The final commit and CI result must be recorded after verification.
+- All balance values are synthetic. No historical ownership or geography was changed.
+- Verification: Actions run #51401259132 passed on implementation head `6a911f7e2d089a655dff0624674158b2821a55c6`: 19 test files / 182 tests passed; province-data regeneration produced no diff; `npm run build` passed (TypeScript and Vite); dependency audit found 0 vulnerabilities.
+- The first CI run identified an outdated expected battle result after artillery support shifted the outcome; that assertion was corrected. The next build identified a hand-authored occupation report fixture missing the new optional artillery fields; the fixture was updated. The final full workflow passed.
+- Not performed: browser-based manual/visual review. The map marker and panel changes are covered by tests, but visual readability at normal window sizes remains to be checked in a browser.
+- Latest code task completed: 6c-b-a. Next: continue 6c-b-b reserve assignments/rotation, then 6c-b-c broader combined-arms coordination.
