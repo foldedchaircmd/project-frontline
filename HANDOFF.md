@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, and first operational-plan workflow. This session adds multi-formation assignment; Actions verification is pending.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands and multi-formation operational plans. Code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18` passed Actions run #84; this handoff-only update follows it.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -49,8 +49,10 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions verification for this change is pending. Record the resulting run URL, test count, build and audit status here after completion.
-- No browser screenshot/manual visual inspection was available in this GitHub-connected session. Domain validation is covered by tests, but the drag gesture and responsive assignment panel still require a real-browser review.
+- GitHub Actions Project checks run #84 passed on code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51364044452
+- Run #84 verified dependency installation, province-data regeneration/no-diff (1,357 features), `npm test` (13 test files / 98 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
+- The preceding run #83 exposed one outdated fixed-roster movement assertion after the third synthetic fixture was added. The assertion was updated to include the second Western formation; run #84 then passed.
+- No browser screenshot/manual visual inspection was available in this GitHub-connected session. Domain validation is covered by tests, but drag interaction and responsive assignment panel still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
 ## Decisions and constraints
