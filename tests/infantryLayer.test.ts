@@ -28,12 +28,12 @@ describe("test formation map positions", () => {
     const moving = {
       ...formation,
       order: { type: "advance" as const, destinationProvinceId: "p10" },
-      movementProgressTicks: 1,
+      movementProgressTicks: 2,
     };
     const origin = testMapPositions.p06;
     const destination = testMapPositions.p10;
 
-    expect(getFormationMapPosition(moving, testMapPositions, 1)).toEqual({
+    expect(getFormationMapPosition(moving, testMapPositions, 0)).toEqual({
       longitude: (origin.longitude + destination.longitude) / 2,
       latitude: (origin.latitude + destination.latitude) / 2,
     });
