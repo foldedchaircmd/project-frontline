@@ -52,6 +52,17 @@
 - Reducers must be deterministic, side-effect-free and return new domain data; the runner does not import or depend on Canvas, DOM or browser timing APIs.
 - Clock/world tick divergence and unsupported world schema versions are rejected rather than silently corrected. This is a versioned in-memory world snapshot foundation, not a complete save/load implementation.
 
+### Initial infantry formation model
+
+- `src/sim/formation.ts` defines the first concrete military entity: an infantry formation with stable ID, faction ID, current province, personnel/maximum personnel, organisation, order and movement progress.
+- Formation state is immutable at the API boundary. Factory/order/step functions return new state rather than changing existing formation records.
+- Initial orders are `hold` and `advance`. Hold cancels movement and clears progress.
+- Advance currently means movement to one adjacent, reciprocally connected **friendly-held** province. Hostile territory is rejected until attack orders and combat resolution exist; an advance order must not silently occupy an enemy province.
+- One province-to-province move takes four fixed simulation ticks as an initial gameplay abstraction. This duration is not a historical time claim and should be balanced with the future game calendar.
+- Formations are processed in stable ID order while their roster/display order is preserved.
+- `src/data/testFormations.ts` contains two explicitly synthetic opposing test formations. It is fixture data and is not loaded into the app or a historical scenario.
+- The map renderer, player input and troop sprites are not yet connected to these formations.
+
 ## Design constraints
 
 - Prefer a compact, legible strategic map and purpose-built interfaces.
