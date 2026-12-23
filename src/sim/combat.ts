@@ -148,8 +148,14 @@ function allocateFrontage(inputs: readonly CombatParticipantInput[], capacity: n
   }
   return new Map(allocations.map((entry) => [entry.id, entry.amount]));
 }
-function participantPower(input: CombatParticipantInput, engagedPersonnel: number): number {
-  const entrenchmentMultiplier = 1 + participantEntrenchment(input) / 100 * DEFENDER_ENTRENCHMENT_BONUS_MAX;
+function participantPower(
+  input: CombatParticipantInput,
+  engagedPersonnel: number,
+  useEntrenchment: boolean,
+): number {
+  const entrenchmentMultiplier = useEntrenchment
+    ? 1 + participantEntrenchment(input) / 100 * DEFENDER_ENTRENCHMENT_BONUS_MAX
+    : 1;
   return engagedPersonnel *
     (0.45 + input.formation.organisation * 0.0055) *
     (0.5 + input.readinessPercent * 0.005) *
@@ -163,9 +169,10 @@ function groupPower(
   frontage: ReadonlyMap<string, number>,
   terrainMultiplier: number,
   holdingMultiplier = 1,
+  useEntrenchment = false,
 ): number {
   const base = inputs.reduce((sum, input) =>
-    sum + participantPower(input, frontage.get(input.formation.id) ?? 0), 0);
+    sum + participantPower(input, frontage.get(input.formation.id) ?? 0, useEntrenchment), 0);
   return Math.round(base * terrainMultiplier * holdingMultiplier);
 }
 function groupAverage(
@@ -278,7 +285,7 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   const attackerPreparationMultiplier = preparationMultiplier(attackerPreparationTicks);
   const attackerPower = groupPower(attackers, attackerFrontage, 1);
   const defenderPower = groupPower(
-    defenders, defenderFrontage, terrainDefenceMultiplier, defenderHoldingMultiplier,
+    defenders, defenderFrontage, terrainDefenceMultiplier, defenderHoldingMultiplier, true,
   );
   const powerRatio = defenderPower <= 0
     ? Number.MAX_SAFE_INTEGER

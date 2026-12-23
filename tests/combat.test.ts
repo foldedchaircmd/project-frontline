@@ -138,6 +138,21 @@ describe("deterministic battle calculation", () => {
     expect(entrenched.causes.some((cause) => cause.includes("entrenchment"))).toBe(true);
   });
 
+  it("does not carry defensive entrenchment into an assault", () => {
+    const fortifiedAttacker = { ...attacker, entrenchmentPercent: 100 };
+    const base = {
+      id: "attacker-dig-in", tick: 8, targetProvinceId: "p07",
+      terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
+      defenders: [participant(defender)],
+    };
+    const ordinary = resolveBattle({ ...base, attackers: [participant(attacker)] });
+    const entrenchedAttacker = resolveBattle({
+      ...base,
+      attackers: [participant(fortifiedAttacker)],
+    });
+    expect(entrenchedAttacker.attackerPower).toBe(ordinary.attackerPower);
+  });
+
   it("expends ammunition only for troops that can reach the frontage", () => {
     const report = resolveBattle({
       id: "frontage-ammo", tick: 8, targetProvinceId: "p07",
