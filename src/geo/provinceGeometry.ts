@@ -15,8 +15,8 @@ export interface GeographicProvince {
   readonly name: string;
   readonly country: string;
   readonly countryCode: string;
-  readonly isoCode?: string;
-  readonly type?: string;
+  readonly isoCode?: string | null;
+  readonly type?: string | null;
   readonly geometry: {
     readonly type: "Polygon" | "MultiPolygon";
     readonly coordinates: Polygon | MultiPolygon;

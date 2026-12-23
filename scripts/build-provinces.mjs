@@ -123,8 +123,8 @@ for (const feature of source.features) {
     name,
     country,
     countryCode,
-    ...(properties.iso_3166_2 ? { isoCode: properties.iso_3166_2 } : {}),
-    ...((properties.type_en || properties.type) ? { type: properties.type_en || properties.type } : {}),
+    isoCode: properties.iso_3166_2,
+    type: properties.type_en || properties.type,
     geometry: {
       type: geometry.type,
       // GeoJSON Polygon is [rings]; MultiPolygon is [polygons].
