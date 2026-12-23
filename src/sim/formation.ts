@@ -1,4 +1,5 @@
 import type { Province, Theatre } from "./province";
+import type { SupplyDeliveryReport } from "./supply";
 
 export const INFANTRY_UNIT_TYPE = "infantry" as const;
 export const TICKS_PER_PROVINCE_ADVANCE = 4;
@@ -212,11 +213,18 @@ export function issueAdvanceOrder(
 export function stepInfantryFormations(
   state: FormationState,
   theatre: Theatre,
+  supplyReports: Readonly<Record<string, SupplyDeliveryReport>> = {},
 ): FormationState {
   const updates = new Map<string, InfantryFormation>();
 
   for (const formation of [...state.formations].sort((a, b) => a.id.localeCompare(b.id))) {
     if (formation.order.type === "hold") {
+      updates.set(formation.id, formation);
+      continue;
+    }
+
+    const supply = supplyReports[formation.id];
+    if (supply && (supply.coveragePercent < 50 || supply.readinessPercent < 25)) {
       updates.set(formation.id, formation);
       continue;
     }
