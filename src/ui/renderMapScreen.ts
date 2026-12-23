@@ -61,6 +61,28 @@ export function renderMapScreen(): string {
             <option value="3">High</option>
           </select>
           <p data-supply-traffic>0 convoys in transit</p>
+          <div class="engineering-works">
+            <p data-engineering-points>ENGINEERING · 0 pts</p>
+            <label for="depot-build-target">BUILD FORWARD DEPOT</label>
+            <select id="depot-build-target" data-depot-build-target>
+              <option value="">Choose forward sector</option>
+            </select>
+            <button type="button" data-build-depot>Build depot · 5 pts</button>
+            <label for="depot-source">RELOCATE EXISTING DEPOT</label>
+            <select id="depot-source" data-depot-source>
+              <option value="">Choose forward depot</option>
+            </select>
+            <select id="depot-relocate-target" data-depot-relocate-target aria-label="New depot site">
+              <option value="">Choose new depot site</option>
+            </select>
+            <button type="button" data-relocate-depot>Relocate depot · 3 pts</button>
+            <label for="repair-route">REPAIR DAMAGED ROUTE</label>
+            <select id="repair-route" data-repair-route>
+              <option value="">Choose damaged route</option>
+            </select>
+            <button type="button" data-repair-route-button>Repair route · 2 pts</button>
+            <p class="works-note">Each repair restores up to 25% structural condition. Enemy interdiction remains.</p>
+          </div>
         </section>
 
         <section class="operation-planning" aria-label="Operation planning">

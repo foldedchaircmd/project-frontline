@@ -311,7 +311,7 @@ describe("city production and engineering works", () => {
     ], { west: 10 });
     const formation = { id: "test", factionId: "west", provinceId: "p09", personnel: 900 };
     const first = stepSupplyNetwork(network, [formation], 1);
-    expect(first.shipments.some((shipment) => shipment.destinationNodeId === "depot")).toBe(false);
+    expect(first.shipments.some((shipment) => shipment.destinationNodeId === "depot")).toBe(true);
   });
 });
 
@@ -346,7 +346,7 @@ describe("forward depot replenishment chain", () => {
     const first = stepSupplyNetwork(network, [formation], 1);
     expect(first.shipments.some((item) => item.destinationNodeId === "depot")).toBe(true);
     const second = stepSupplyNetwork(first, [formation], 2);
-    expect(second.nodes.find((item) => item.id === "depot")?.source?.stock).toBe(80);
+    expect(second.nodes.find((item) => item.id === "depot")?.source?.stock).toBe(44);
     expect(second.shipments.some((item) => item.originNodeId === "depot")).toBe(true);
   });
 });

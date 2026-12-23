@@ -28,9 +28,17 @@ import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
 import { testSupplyState } from "../../data/testSupplyNetwork";
 import {
+  buildForwardDepot,
+  FORWARD_DEPOT_BUILD_COST,
+  FORWARD_DEPOT_RELOCATION_COST,
+  getAdjacentSupplyNodeIds,
+  getBuildableDepotProvinceIds,
   getFormationSupplyPriority,
+  relocateForwardDepot,
+  repairSupplyEdge,
   setFormationSupplyPriority,
   stepSupplyNetwork,
+  SUPPLY_EDGE_REPAIR_COST,
   type SupplyState,
 } from "../../sim/supply";
 import { drawSupplyNetwork } from "./supplyLayer";
@@ -120,6 +128,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const supplyReadinessElement = root.querySelector<HTMLElement>("[data-supply-readiness]");
   const supplyReserveElement = root.querySelector<HTMLElement>("[data-supply-reserve]");
   const supplyTrafficElement = root.querySelector<HTMLElement>("[data-supply-traffic]");
+  const engineeringPointsElement = root.querySelector<HTMLElement>("[data-engineering-points]");
+  const depotBuildTargetSelect = root.querySelector<HTMLSelectElement>("[data-depot-build-target]");
+  const depotRelocateTargetSelect = root.querySelector<HTMLSelectElement>("[data-depot-relocate-target]");
+  const depotSourceSelect = root.querySelector<HTMLSelectElement>("[data-depot-source]");
+  const repairRouteSelect = root.querySelector<HTMLSelectElement>("[data-repair-route]");
+  const buildDepotButton = root.querySelector<HTMLButtonElement>("[data-build-depot]");
+  const relocateDepotButton = root.querySelector<HTMLButtonElement>("[data-relocate-depot]");
+  const repairRouteButton = root.querySelector<HTMLButtonElement>("[data-repair-route-button]");
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
@@ -238,6 +254,125 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       }
     }
     if (fallbackParentWrap) fallbackParentWrap.hidden = planToolKind !== "fallback-line";
+
+    const supplyState = runtime.world.data.supply;
+    const factionId = formation?.factionId ?? "";
+    const engineeringPoints = supplyState.engineeringPointsByFaction[factionId] ?? 0;
+    if (engineeringPointsElement) {
+      engineeringPointsElement.textContent = factionId
+        ? "ENGINEERING · " + engineeringPoints + " pts"
+        : "ENGINEERING · —";
+    }
+    const buildableProvinces = factionId
+      ? getBuildableDepotProvinceIds(supplyState, testTheatre, factionId)
+      : [];
+    const previousBuildTarget = depotBuildTargetSelect?.value ?? "";
+    if (depotBuildTargetSelect) {
+      depotBuildTargetSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose forward sector";
+      depotBuildTargetSelect.append(placeholder);
+      for (const provinceId of buildableProvinces) {
+        const provinceName = testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
+        const option = document.createElement("option");
+        option.value = provinceId;
+        option.textContent = provinceName;
+        depotBuildTargetSelect.append(option);
+      }
+      depotBuildTargetSelect.value = buildableProvinces.includes(previousBuildTarget)
+        ? previousBuildTarget
+        : "";
+    }
+
+    const factionDepots = supplyState.nodes
+      .filter((node) => node.factionId === factionId && node.kind === "depot")
+      .sort((left, right) => left.id.localeCompare(right.id));
+    const previousDepot = depotSourceSelect?.value ?? "";
+    if (depotSourceSelect) {
+      depotSourceSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose forward depot";
+      depotSourceSelect.append(placeholder);
+      for (const depot of factionDepots) {
+        const option = document.createElement("option");
+        option.value = depot.id;
+        option.textContent = depot.id + " · " +
+          (testTheatre.provinces.find((item) => item.id === depot.provinceId)?.name ?? depot.provinceId);
+        depotSourceSelect.append(option);
+      }
+      depotSourceSelect.value = factionDepots.some((depot) => depot.id === previousDepot)
+        ? previousDepot
+        : "";
+    }
+    const selectedDepotId = depotSourceSelect?.value ?? "";
+    const relocationProvinces = selectedDepotId
+      ? buildableProvinces.filter((provinceId) =>
+          getAdjacentSupplyNodeIds(supplyState, testTheatre, provinceId, factionId)
+            .some((nodeId) => nodeId !== selectedDepotId),
+        )
+      : [];
+    const previousRelocationTarget = depotRelocateTargetSelect?.value ?? "";
+    if (depotRelocateTargetSelect) {
+      depotRelocateTargetSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose new depot site";
+      depotRelocateTargetSelect.append(placeholder);
+      for (const provinceId of relocationProvinces) {
+        const provinceName = testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId;
+        const option = document.createElement("option");
+        option.value = provinceId;
+        option.textContent = provinceName;
+        depotRelocateTargetSelect.append(option);
+      }
+      depotRelocateTargetSelect.value = relocationProvinces.includes(previousRelocationTarget)
+        ? previousRelocationTarget
+        : "";
+    }
+
+    const repairableEdges = supplyState.edges.filter((edge) => {
+      if (edge.damagePercent <= 0) return false;
+      const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
+      const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
+      return Boolean(from && to && from.factionId === factionId && to.factionId === factionId);
+    }).sort((left, right) => left.id.localeCompare(right.id));
+    const previousRepair = repairRouteSelect?.value ?? "";
+    if (repairRouteSelect) {
+      repairRouteSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose damaged route";
+      repairRouteSelect.append(placeholder);
+      for (const edge of repairableEdges) {
+        const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
+        const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
+        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
+        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
+        const option = document.createElement("option");
+        option.value = edge.id;
+        option.textContent = edge.mode.toUpperCase() + " · " + fromName + "–" + toName +
+          " · " + edge.damagePercent + "% damaged";
+        repairRouteSelect.append(option);
+      }
+      repairRouteSelect.value = repairableEdges.some((edge) => edge.id === previousRepair)
+        ? previousRepair
+        : "";
+    }
+    if (buildDepotButton) {
+      buildDepotButton.disabled = !formation || !depotBuildTargetSelect?.value ||
+        engineeringPoints < FORWARD_DEPOT_BUILD_COST;
+    }
+    if (relocateDepotButton) {
+      relocateDepotButton.disabled = !formation || !selectedDepotId ||
+        !depotRelocateTargetSelect?.value ||
+        engineeringPoints < FORWARD_DEPOT_RELOCATION_COST;
+    }
+    if (repairRouteButton) {
+      repairRouteButton.disabled = !formation || !repairRouteSelect?.value ||
+        engineeringPoints < SUPPLY_EDGE_REPAIR_COST;
+    }
 
     const draftEndpointId = draftProvincePath?.[draftProvincePath.length - 1];
     const draftEndpoint = draftEndpointId
@@ -697,6 +832,93 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       refreshCommandPanel();
       dirty = true;
     });
+  });
+
+  buildDepotButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    const provinceId = depotBuildTargetSelect?.value;
+    if (!formation || !provinceId) return;
+    try {
+      const connectedNodeId = getAdjacentSupplyNodeIds(
+        runtime.world.data.supply, testTheatre, provinceId, formation.factionId,
+      )[0];
+      if (!connectedNodeId) throw new Error("No friendly supply node borders that sector.");
+      let sequence = 1;
+      let depotId = "forward-depot-" + provinceId + "-" + sequence;
+      while (runtime.world.data.supply.nodes.some((node) => node.id === depotId)) {
+        sequence += 1;
+        depotId = "forward-depot-" + provinceId + "-" + sequence;
+      }
+      const supply = buildForwardDepot(runtime.world.data.supply, testTheatre, {
+        id: depotId,
+        factionId: formation.factionId,
+        provinceId,
+        connectedNodeId,
+      });
+      runtime = {
+        ...runtime,
+        world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
+      };
+      commandMessage = "Forward depot established in " +
+        (testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId) +
+        ". Road connection laid; city stocks will replenish its reserve automatically.";
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Forward depot could not be built.";
+      refreshCommandPanel();
+    }
+  });
+
+  relocateDepotButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    const depotNodeId = depotSourceSelect?.value;
+    const destinationProvinceId = depotRelocateTargetSelect?.value;
+    if (!formation || !depotNodeId || !destinationProvinceId) return;
+    try {
+      const connectedNodeId = getAdjacentSupplyNodeIds(
+        runtime.world.data.supply, testTheatre, destinationProvinceId, formation.factionId,
+      ).find((nodeId) => nodeId !== depotNodeId);
+      if (!connectedNodeId) throw new Error("No other friendly supply node borders the new site.");
+      const supply = relocateForwardDepot(runtime.world.data.supply, testTheatre, {
+        depotNodeId,
+        destinationProvinceId,
+        connectedNodeId,
+      });
+      runtime = {
+        ...runtime,
+        world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
+      };
+      commandMessage = depotNodeId + " relocated to " +
+        (testTheatre.provinces.find((item) => item.id === destinationProvinceId)?.name ?? destinationProvinceId) +
+        ". Existing links were retained at its former site.";
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Forward depot could not be relocated.";
+      refreshCommandPanel();
+    }
+  });
+
+  repairRouteButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    const edgeId = repairRouteSelect?.value;
+    if (!formation || !edgeId) return;
+    try {
+      const supply = repairSupplyEdge(runtime.world.data.supply, formation.factionId, edgeId);
+      runtime = {
+        ...runtime,
+        world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
+      };
+      const repaired = supply.edges.find((edge) => edge.id === edgeId);
+      commandMessage = "Route repaired. Structural damage reduced to " +
+        (repaired?.damagePercent ?? 0) + "%. Interdiction is unchanged.";
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Route could not be repaired.";
+      refreshCommandPanel();
+    }
   });
 
   supplyPrioritySelect?.addEventListener("change", () => {
