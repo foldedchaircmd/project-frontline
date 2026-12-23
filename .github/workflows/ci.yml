@@ -21,7 +21,7 @@ jobs:
           node-version: "22.12.0"
           cache: npm
       - name: Generate lockfile from the current manifest
-        run: npm install --package-lock-only --ignore-scripts
+        run: rm -f package-lock.json && npm install --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
       - name: Run tests
