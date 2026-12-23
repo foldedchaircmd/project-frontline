@@ -4,7 +4,6 @@ import {
   getEffectiveSupplyCapacity,
   getFormationSupplyPriority,
   type SupplyDeliveryReport,
-  type SupplyRouteLoad,
   type SupplyState,
 } from "./supply";
 
@@ -262,8 +261,9 @@ export function stepSupplyCommodities(
   formations: readonly SupplyCommodityFormationInput[],
   tick: number,
 ): SupplyCommodityState {
-  quantity(tick, "Simulation tick");
-  if (tick < 1) throw new RangeError("Simulation tick must be positive.");
+  if (!Number.isSafeInteger(tick) || tick < 1) {
+    throw new RangeError("Simulation tick must be a positive safe integer.");
+  }
   const nodes = syncCommodityNodes(previous, network);
   const nodeById = new Map(network.nodes.map((node) => [node.id, node]));
   const nodeByProvince = new Map(network.nodes.map((node) => [node.provinceId, node]));
@@ -325,7 +325,7 @@ export function stepSupplyCommodities(
     entries.push({
       formation,
       demand,
-      priority: getFormationSupplyPriority(network as SupplyState, formation.id),
+      priority: getFormationSupplyPriority(network, formation.id),
     });
     demandByNode.set(networkNode.id, entries);
   }
@@ -333,7 +333,7 @@ export function stepSupplyCommodities(
   const demandTotals = new Map<string, SupplyQuantities>();
   const maxPriority = new Map<string, number>();
   for (const [nodeId, entries] of demandByNode) {
-    const total = zeroQuantities();
+    const total: Record<SupplyCommodity, number> = { food: 0, ammunition: 0, fuel: 0 };
     for (const entry of entries) {
       for (const commodity of SUPPLY_COMMODITIES) {
         total[commodity] += entry.demand[commodity];

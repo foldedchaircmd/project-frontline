@@ -27,6 +27,7 @@ import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
 import { testSupplyState } from "../../data/testSupplyNetwork";
+import { testSupplyCommodityState } from "../../data/testSupplyCommodities";
 import {
   buildForwardDepot,
   FORWARD_DEPOT_BUILD_COST,
@@ -41,6 +42,11 @@ import {
   SUPPLY_EDGE_REPAIR_COST,
   type SupplyState,
 } from "../../sim/supply";
+import {
+  mergeSupplyClassMovementReports,
+  stepSupplyCommodities,
+  type SupplyCommodityState,
+} from "../../sim/supplyClasses";
 import { drawSupplyNetwork } from "./supplyLayer";
 import {
   drawInfantryFormations,
@@ -57,6 +63,7 @@ interface ExerciseWorld {
   readonly formations: FormationState;
   readonly operations: OperationState;
   readonly supply: SupplyState;
+  readonly supplyClasses: SupplyCommodityState;
 }
 
 export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
@@ -85,6 +92,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     formations: testFormationState,
     operations: createOperationState(),
     supply: testSupplyState,
+    supplyClasses: testSupplyCommodityState,
   });
 
   const formations = () => runtime.world.data.formations.formations;
@@ -92,11 +100,34 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     formations().find((formation) => formation.id === selectedFormationId);
 
   const stepWorld = (world: ExerciseWorld, nextTick: number): ExerciseWorld => {
-    const supply = stepSupplyNetwork(world.supply, world.formations.formations, nextTick);
+    const classFormationInputs = world.formations.formations.map((formation) => ({
+      id: formation.id,
+      factionId: formation.factionId,
+      provinceId: formation.provinceId,
+      personnel: formation.personnel,
+      unitType: "infantry" as const,
+    }));
+    const supply = stepSupplyNetwork(
+      world.supply,
+      world.formations.formations,
+      nextTick,
+      world.supplyClasses.shipments,
+    );
+    const supplyClasses = stepSupplyCommodities(
+      world.supplyClasses,
+      supply,
+      classFormationInputs,
+      nextTick,
+    );
+    const movementReports = mergeSupplyClassMovementReports(
+      supply.reports,
+      supplyClasses.reports,
+    );
     return {
       ...world,
       supply,
-      formations: stepInfantryFormations(world.formations, testTheatre, supply.reports),
+      supplyClasses,
+      formations: stepInfantryFormations(world.formations, testTheatre, movementReports),
     };
   };
 
@@ -128,6 +159,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const supplyReadinessElement = root.querySelector<HTMLElement>("[data-supply-readiness]");
   const supplyReserveElement = root.querySelector<HTMLElement>("[data-supply-reserve]");
   const supplyTrafficElement = root.querySelector<HTMLElement>("[data-supply-traffic]");
+  const foodSupplyElement = root.querySelector<HTMLElement>("[data-food-supply]");
+  const ammunitionSupplyElement = root.querySelector<HTMLElement>("[data-ammunition-supply]");
+  const fuelSupplyElement = root.querySelector<HTMLElement>("[data-fuel-supply]");
   const engineeringPointsElement = root.querySelector<HTMLElement>("[data-engineering-points]");
   const depotBuildTargetSelect = root.querySelector<HTMLSelectElement>("[data-depot-build-target]");
   const depotRelocateTargetSelect = root.querySelector<HTMLSelectElement>("[data-depot-relocate-target]");
@@ -198,18 +232,33 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       }
       if (supplyReserveElement) {
         supplyReserveElement.textContent = supplyReport
-          ? supplyReport.reserveUnits.toLocaleString("en-US") + " units"
+          ? supplyReport.reserveUnits.toLocaleString("en-US") + " general"
           : "—";
       }
+      const classReport = runtime.world.data.supplyClasses.reports[formation.id];
+      const formatClassCoverage = (commodity: "food" | "ammunition" | "fuel") => {
+        const status = classReport?.byCommodity[commodity];
+        return status
+          ? status.coveragePercent + "% · " + status.delivered + "/" + status.requested
+          : "—";
+      };
+      if (foodSupplyElement) foodSupplyElement.textContent = formatClassCoverage("food");
+      if (ammunitionSupplyElement) ammunitionSupplyElement.textContent = formatClassCoverage("ammunition");
+      if (fuelSupplyElement) fuelSupplyElement.textContent = formatClassCoverage("fuel");
       if (supplyPrioritySelect) {
         supplyPrioritySelect.value = String(getFormationSupplyPriority(runtime.world.data.supply, formation.id));
       }
       if (supplyTrafficElement) {
-        const active = runtime.world.data.supply.shipments.filter((shipment) =>
+        const generalActive = runtime.world.data.supply.shipments.filter((shipment) =>
           shipment.factionId === formation.factionId,
         );
-        const units = active.reduce((sum, shipment) => sum + shipment.amount, 0);
-        supplyTrafficElement.textContent = active.length + " convoy(s) in transit · " +
+        const classActive = runtime.world.data.supplyClasses.shipments.filter((shipment) =>
+          shipment.factionId === formation.factionId,
+        );
+        const totalActive = generalActive.length + classActive.length;
+        const units = [...generalActive, ...classActive]
+          .reduce((sum, shipment) => sum + shipment.amount, 0);
+        supplyTrafficElement.textContent = totalActive + " convoy(s) in transit · " +
           units.toLocaleString("en-US") + " units";
       }
     }
@@ -978,6 +1027,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       size,
       ratio,
       runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
+      runtime.world.data.supplyClasses.shipments,
     );
     drawOperationPlans(
       ctx,

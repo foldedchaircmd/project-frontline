@@ -29,6 +29,13 @@ describe("renderMapScreen", () => {
     expect(markup).toContain("data-repair-route-button");
   });
 
+  it("shows separate food, ammunition and fuel reports", () => {
+    const markup = renderMapScreen();
+    expect(markup).toContain("data-food-supply");
+    expect(markup).toContain("data-ammunition-supply");
+    expect(markup).toContain("data-fuel-supply");
+  });
+
   it("states the data source and what the map lacks", () => {
     expect(renderMapScreen()).toContain("Natural Earth 1:10m");
     expect(renderMapScreen()).toContain("No relief or land cover yet.");

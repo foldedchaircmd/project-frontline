@@ -1,4 +1,5 @@
 import type { SupplyState, SupplyShipment } from "../../sim/supply";
+import type { SupplyCommodityShipment } from "../../sim/supplyClasses";
 import type { TestMapPosition } from "../../data/testMapPositions";
 import { project, type Camera, type Size } from "./camera";
 
@@ -22,7 +23,7 @@ function screenPoint(
 }
 
 export function getSupplyShipmentMapPosition(
-  shipment: SupplyShipment,
+  shipment: SupplyShipment | SupplyCommodityShipment,
   supply: SupplyState,
   positions: Readonly<Record<string, TestMapPosition>>,
   partialTick = 0,
@@ -64,6 +65,7 @@ export function drawSupplyNetwork(
   size: Size,
   ratio: number,
   partialTick: number,
+  commodityShipments: readonly SupplyCommodityShipment[] = [],
 ): void {
   const nodes = new Map(supply.nodes.map((node) => [node.id, node]));
   ctx.save();
@@ -103,6 +105,24 @@ export function drawSupplyNetwork(
     ctx.strokeStyle = "#392d20";
     ctx.lineWidth = 1;
     ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
+  }
+
+  const commodityColors = {
+    food: "#536b46",
+    ammunition: "#8a3e31",
+    fuel: "#506c7a",
+  } as const;
+  for (const shipment of commodityShipments) {
+    const position = getSupplyShipmentMapPosition(shipment, supply, positions, partialTick);
+    if (!position) continue;
+    const point = screenPoint(position, camera, size);
+    const x = Math.round(point.x);
+    const y = Math.round(point.y);
+    ctx.fillStyle = commodityColors[shipment.commodity];
+    ctx.fillRect(x - 3, y - 3, 6, 6);
+    ctx.strokeStyle = "#392d20";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x - 3.5, y - 3.5, 7, 7);
   }
 
   ctx.restore();
