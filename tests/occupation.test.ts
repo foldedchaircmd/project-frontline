@@ -13,11 +13,12 @@ import {
   stepOccupation,
   type ProvinceControlState,
 } from "../src/sim/occupation";
+import type { FormationState } from "../src/sim/formation";
 import type { SupplyState } from "../src/sim/supply";
 import type { SupplyCommodityState } from "../src/sim/supplyClasses";
 
 const formation = testFormationState.formations.find((item) => item.id === "west-infantry-1")!;
-const baseSupply = {
+const baseSupply: SupplyState = {
   ...testSupplyState,
   reports: {
     [formation.id]: {
@@ -191,10 +192,10 @@ describe("province control and explicit occupation", () => {
   });
 
   it("takes four ticks to complete and transfers control only on completion", () => {
-    let control = startOccupation();
-    let forms = { formations: [formation] };
-    let supply = baseSupply;
-    let classes = baseClasses;
+    let control: ProvinceControlState = startOccupation();
+    let forms: FormationState = { formations: [formation] };
+    let supply: SupplyState = baseSupply;
+    let classes: SupplyCommodityState = baseClasses;
     for (let tick = 1; tick < OCCUPATION_TICKS; tick += 1) {
       const step = stepOccupation(control, testTheatre, forms, supply, classes, tick);
       control = step.control; forms = step.formations; supply = step.supply; classes = step.supplyClasses;
@@ -228,7 +229,7 @@ describe("province control and explicit occupation", () => {
   });
 
   it("captures a target supply node and commodity stocks while stopping its city output", () => {
-    const targetSupply = {
+    const targetSupply: SupplyState = {
       ...baseSupply,
       nodes: baseSupply.nodes.map((node) => node.provinceId === "p07"
         ? { ...node, kind: "city" as const, source: {
@@ -239,16 +240,16 @@ describe("province control and explicit occupation", () => {
     };
     expect(targetSupply.nodes.find((node) => node.id === "east-field")?.source)
       ?.toMatchObject({ stock: 20, productionPerTick: 5, constructionPointsPerTick: 2 });
-    const targetClasses = {
+    const targetClasses: SupplyCommodityState = {
       ...baseClasses,
       nodes: baseClasses.nodes.map((node) => node.nodeId === "east-field"
         ? { ...node, stock: { ...node.stock, food: 30 } }
         : node),
     };
-    let control = startOccupation();
-    let forms = { formations: [formation] };
-    let supply = targetSupply;
-    let classes = targetClasses;
+    let control: ProvinceControlState = startOccupation();
+    let forms: FormationState = { formations: [formation] };
+    let supply: SupplyState = targetSupply;
+    let classes: SupplyCommodityState = targetClasses;
     for (let tick = 1; tick <= OCCUPATION_TICKS; tick += 1) {
       const result = stepOccupation(control, testTheatre, forms, supply, classes, tick);
       control = result.control; forms = result.formations; supply = result.supply; classes = result.supplyClasses;
