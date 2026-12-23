@@ -97,6 +97,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       }
 
       if (targetSelect) {
+        const currentOrder = formation.order;
         const previousTarget = targetSelect.value;
         const adjacentFriendly = province
           ? province.neighbourIds.filter((id) =>
@@ -116,9 +117,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         }
         if (adjacentFriendly.includes(previousTarget)) {
           targetSelect.value = previousTarget;
-        } else if (formation.order.type === "advance" &&
-                   adjacentFriendly.includes(formation.order.destinationProvinceId)) {
-          targetSelect.value = formation.order.destinationProvinceId;
+        } else if (currentOrder.type === "advance" &&
+                   adjacentFriendly.includes(currentOrder.destinationProvinceId)) {
+          targetSelect.value = currentOrder.destinationProvinceId;
         }
         targetSelect.disabled = adjacentFriendly.length === 0;
       }
