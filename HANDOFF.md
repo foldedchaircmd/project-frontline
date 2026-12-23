@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, executable supply-aware fallback withdrawals, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest documentation head `0277c834a5241c4cb4e70de1bb10e7abcf417168` passed Actions run #51388232308; retreat implementation head `e568f97a337884881dc10b0ab56db648066402e5` passed run #51387687106.
+- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest combat/UI code head `06d422f484127673320a81d3e9035c3f5eb68f84` passed Actions run #51390458358.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -46,6 +46,9 @@
 - Retreat orders store their linked fallback ID, complete province path and current path index; each adjacent province transfer takes four fixed ticks. They pause when normal supply/readiness gates fail or the next province is no longer friendly/adjacent. Arrival at the assigned rear sector returns the regiment to Hold.
 - Convoy raids use a stable shipment/edge/tick hash. A successful raid removes 25% of remaining cargo (rounded up); surviving cargo continues to destination. General and food/ammunition/fuel incidents are logged with tick, route, cargo and units lost.
 - Logistics UI exposes route security selection, security strength, displayed raid risk and latest cargo-loss incident; the map marks secured routes distinctly.
+- Attack orders target an adjacent hostile-held province, remain in place and accumulate four fixed preparation ticks.
+- `src/sim/combat.ts` resolves deterministic battles using personnel, organisation, supply readiness, food/ammunition coverage and target terrain. It applies personnel casualties and organisation losses to participants and records bounded after-action reports with explanatory causes.
+- The map has an assault target selector and displays the current preparation status; the after-action panel reports the latest engagement for the selected participant.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership. The supply fixture has 11 infrastructure nodes; one rear province (`p10`) is intentionally left unoccupied and can be used to build a forward depot.
 
 ### Not implemented yet
@@ -54,10 +57,20 @@
 - Fallback execution now issues retreat orders and releases assignments from the defensive front. It does not resolve rearguard combat, hostile crossings or ownership changes; retreats pause at intermediate sectors that lack supply access.
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
-- Combat, AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
+- First deterministic combat and battle feedback are implemented, but province control/occupation does not change after an attack. The attacker does not enter a defeated province.
+- Frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards, ammunition consumption/loss and enemy operational decisions remain unimplemented.
+- AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
+- Objective: Task 6a — add deterministic first-pass combat, casualties and after-action feedback without silently changing province control.
+- Added `src/sim/combat.ts`: deterministic engagement calculation using personnel, organisation, supply readiness, food/ammunition coverage, target terrain and a holding posture bonus. It records participant casualties/organisation loss, effective powers, outcome and explanatory causes.
+- Added attack preparation as a formation order. The player can target an adjacent hostile-held sector; attackers remain in place and prepare for four fixed ticks before `stepCombat` resolves the engagement.
+- Connected combat to the fixed-tick world reducer. Results apply personnel and organisation losses to the involved formations; attackers return to Hold. Recent after-action reports are retained in bounded history.
+- Added attack target selection, preparation status, assault-line rendering and a selected-participant after-action report to the map UI.
+- Added tests for terrain/coverage effects, deterministic results, unopposed engagements, attack legality, preparation timing, casualty/org application and UI rendering.
+- GitHub Actions passed 18 test files / 165 tests, production build, province-data regeneration and dependency audit (0 vulnerabilities). No province ownership or historical data changed.
+- Earlier Task 5e-c work remains below for continuity:
 - Objective: Task 5e-c — execute preplanned fallback withdrawals against current route legality, supply reserves and readiness.
 - Added a validated `retreat` formation order that stores the fallback ID, ordered route and current route index; each sector takes four fixed ticks and the final arrival returns to Hold.
 - Added `src/sim/retreat.ts` with all-or-nothing fallback execution. It validates every linked regiment, original front sector, friendly reciprocal route, local food/fuel stock and supply coverage/readiness before issuing any retreat.
@@ -97,7 +110,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51387687106 passed on Task 5e-c implementation head `e568f97a337884881dc10b0ab56db648066402e5`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51387687106
+- GitHub Actions Project checks run #51390458358 passed on combat/UI code head `06d422f484127673320a81d3e9035c3f5eb68f84`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51390458358
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (18 test files / 165 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- Task 5e-c implementation verification remains recorded below.
 - Documentation/handoff commit `0277c834a5241c4cb4e70de1bb10e7abcf417168` also passed run #51388232308: 17 test files / 158 tests, production build, province-data regeneration check and dependency audit (0 vulnerabilities): https://github.com/foldedchaircmd/project-frontline/actions/runs/51388232308
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
 - The first retreat CI run caught a missing renderer-test import; it was corrected before the successful run above.
@@ -118,10 +133,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: "Execute withdrawal" control, retreat movement markers, route status and pauses, plus escort, raid feedback and logistics controls.
-2. Begin Task 6 combat feedback: ammunition coverage must affect combat effectiveness; battle outcomes should explain supply, terrain, readiness and other concrete causes.
-3. Before larger combat systems, extend supply access across empty intermediate retreat sectors and add route-level rearguard/security decisions.
+1. Review the live browser at desktop and smaller window sizes: assault target selector, four-tick preparation, attack line, after-action readout, retreat execution, escort/security controls and logistics panel.
+2. Continue Task 6: introduce a mutable province-control/occupation step after successful engagements, then define what happens to defeated defenders and how fallback/rearguard orders are used.
+3. Extend supply access across empty intermediate retreat sectors before deeper operational combat; then add frontage, entrenchment, artillery, reserves and combined arms.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 5e-c now executes linked fallback withdrawals with atomic legality/supply/readiness checks, fixed-tick route movement and main-front release. Next begin Task 6 combat feedback, while noting that empty intermediate retreat sectors need a supply-access solution. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a now has adjacent attack preparation, deterministic terrain/supply/organisation-based battle resolution, casualties and after-action reports. Province ownership remains static: next build an explicit control/occupation step and defeated-defender retreat rules. Keep PRs #4 and #5 untouched; do not merge or force-push.
