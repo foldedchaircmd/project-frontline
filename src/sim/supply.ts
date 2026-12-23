@@ -60,6 +60,24 @@ export interface SupplyEdge {
   readonly capacityPerTick: number;
   readonly damagePercent: number;
   readonly interdictionPercent: number;
+  readonly securityPercent?: number;
+}
+export type SupplyCargoKind = "general" | "food" | "ammunition" | "fuel";
+export interface SupplyRaidEvent {
+  readonly id: string;
+  readonly tick: number;
+  readonly shipmentId: string;
+  readonly cargoKind: SupplyCargoKind;
+  readonly edgeId: string;
+  readonly lostUnits: number;
+  readonly remainingUnits: number;
+  readonly raidRiskPercent: number;
+}
+export interface InTransitSupplyShipment {
+  readonly id: string;
+  readonly routeEdgeIds: readonly string[];
+  readonly totalTravelTicks: number;
+  readonly remainingTravelTicks: number;
 }
 export interface SupplyShipment {
   readonly id: string;
@@ -91,6 +109,7 @@ export interface SupplyState {
   readonly formationReadinessPercent: Readonly<Record<string, number>>;
   readonly reports: Readonly<Record<string, SupplyDeliveryReport>>;
   readonly engineeringPointsByFaction: Readonly<Record<string, number>>;
+  readonly raidEvents: readonly SupplyRaidEvent[];
   readonly nextShipmentSequence: number;
 }
 export interface Route {
@@ -217,7 +236,9 @@ export function createSupplyState(
     requireInteger(edge.capacityPerTick, 1, 1_000_000, "Supply edge capacity");
     requirePercent(edge.damagePercent, "Supply edge damage");
     requirePercent(edge.interdictionPercent, "Supply edge interdiction");
-    return { ...edge };
+    const securityPercent = edge.securityPercent ?? 0;
+    requirePercent(securityPercent, "Supply edge security");
+    return { ...edge, securityPercent };
   });
 
   const engineeringPointsByFaction: Record<string, number> = {};
@@ -234,6 +255,7 @@ export function createSupplyState(
     nodes, edges: checkedEdges, shipments: [],
     formationPriorities: {}, formationReadinessPercent: {}, reports: {},
     engineeringPointsByFaction,
+    raidEvents: [],
     nextShipmentSequence: 1,
   };
 }
@@ -270,6 +292,52 @@ export function setSupplyEdgeCondition(
 export function getEffectiveSupplyCapacity(edge: SupplyEdge): number {
   return Math.floor(edge.capacityPerTick * (100 - edge.damagePercent) *
     (100 - edge.interdictionPercent) / 10_000);
+}
+
+/** Escort/security reduces ambush exposure but does not restore interdicted throughput. */
+export function getSupplyEdgeRaidRisk(edge: SupplyEdge): number {
+  return Math.floor(edge.interdictionPercent * (100 - (edge.securityPercent ?? 0)) / 100);
+}
+export function setSupplyEdgeSecurity(
+  state: SupplyState,
+  edgeId: string,
+  securityPercent: number,
+): SupplyState {
+  requirePercent(securityPercent, "Supply edge security");
+  if (!state.edges.some((edge) => edge.id === edgeId)) {
+    throw new Error("Unknown supply edge ID: " + edgeId);
+  }
+  return {
+    ...state,
+    edges: state.edges.map((edge) => edge.id === edgeId ? { ...edge, securityPercent } : edge),
+  };
+}
+export function getActiveSupplyEdgeId(
+  shipment: InTransitSupplyShipment,
+  edges: readonly SupplyEdge[],
+): string | undefined {
+  const elapsedTravelTicks = shipment.totalTravelTicks - shipment.remainingTravelTicks;
+  let accumulatedTicks = 0;
+  for (const edgeId of shipment.routeEdgeIds) {
+    const edge = edges.find((candidate) => candidate.id === edgeId);
+    if (!edge) return undefined;
+    if (elapsedTravelTicks < accumulatedTicks + edge.travelTicks) return edgeId;
+    accumulatedTicks += edge.travelTicks;
+  }
+  return undefined;
+}
+export function getDeterministicRaidRoll(shipmentId: string, edgeId: string, tick: number): number {
+  const input = shipmentId + "|" + edgeId + "|" + String(tick);
+  let hash = 0x811c9dc5;
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) % 100;
+}
+export function getConvoyRaidLoss(amount: number): number {
+  requireInteger(amount, 0, 1_000_000, "Convoy cargo");
+  return amount === 0 ? 0 : Math.min(amount, Math.max(1, Math.ceil(amount / 4)));
 }
 
 export function findSupplyRoute(
@@ -341,27 +409,43 @@ export function stepSupplyNetwork(
   const pending: SupplyShipment[] = [];
 
   // Existing convoys advance first; arrivals enter the destination's local stockpile.
+  const raidEvents: SupplyRaidEvent[] = [...state.raidEvents];
   for (const shipment of [...state.shipments].sort((a, b) => a.id.localeCompare(b.id))) {
     const destination = nodeById.get(shipment.destinationNodeId);
     if (!destination) throw new Error("A supply shipment has an unknown destination.");
+    const activeEdgeId = getActiveSupplyEdgeId(shipment, state.edges);
+    const activeEdge = state.edges.find((edge) => edge.id === activeEdgeId);
+    const raidRiskPercent = activeEdge ? getSupplyEdgeRaidRisk(activeEdge) : 0;
+    const raided = Boolean(activeEdge && raidRiskPercent > 0 &&
+      getDeterministicRaidRoll(shipment.id, activeEdge.id, tick) < raidRiskPercent);
+    const lostUnits = raided ? getConvoyRaidLoss(shipment.amount) : 0;
+    const cargo = shipment.amount - lostUnits;
+    if (activeEdge && lostUnits > 0) {
+      raidEvents.push({
+        id: "raid-" + shipment.id + "-" + activeEdge.id + "-" + tick,
+        tick, shipmentId: shipment.id, cargoKind: "general",
+        edgeId: activeEdge.id, lostUnits, remainingUnits: cargo, raidRiskPercent,
+      });
+    }
+    if (cargo <= 0) continue;
     const remaining = shipment.remainingTravelTicks - 1;
     if (remaining <= 0) {
-      let cargo = shipment.amount;
+      let deliveredCargo = cargo;
       if (destination.source) {
         const acceptedAtSource = Math.min(
-          cargo,
+          deliveredCargo,
           destination.source.stockCapacity - (sourceStock.get(destination.id) ?? 0),
         );
         sourceStock.set(destination.id, (sourceStock.get(destination.id) ?? 0) + Math.max(0, acceptedAtSource));
-        cargo -= Math.max(0, acceptedAtSource);
+        deliveredCargo -= Math.max(0, acceptedAtSource);
       }
       const acceptedAtStorage = Math.min(
-        cargo,
+        deliveredCargo,
         destination.storageCapacity - (stored.get(destination.id) ?? 0),
       );
       stored.set(destination.id, (stored.get(destination.id) ?? 0) + Math.max(0, acceptedAtStorage));
     } else {
-      pending.push({ ...shipment, remainingTravelTicks: remaining });
+      pending.push({ ...shipment, amount: cargo, remainingTravelTicks: remaining });
     }
   }
 
@@ -537,6 +621,7 @@ export function stepSupplyNetwork(
     shipments: [...pending, ...created].sort((a, b) => a.id.localeCompare(b.id)),
     formationReadinessPercent: readiness, reports, nextShipmentSequence: sequence,
     engineeringPointsByFaction,
+    raidEvents: raidEvents.slice(-500),
   };
 }
 
