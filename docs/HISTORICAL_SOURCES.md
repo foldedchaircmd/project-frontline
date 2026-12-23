@@ -105,7 +105,7 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 | --- | --- | --- | --- |
 | M1 | Ellis, “German Dispositions on 10th May 1940” | Owner-attached image inspected at 256 × 336 px | Fine frontier detail; larger/full-resolution plate |
 | M2 | Army University Press Figure 1.1, “Campaign in the West, 10–16 May 1940” | Caption and extracted text only; graphic not seen | Visual inspection of the graphic |
-| M3 | Air Ministry / RAF Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940” (S3) | Official online map entry identified; map graphic not visually inspected | Inspect the actual map and legend |
+| M3 | Air Ministry / RAF Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940” (S3) | Official RAF entry, map legend and extracted visual description accessed; direct PDF screenshot failed in this review environment | Full-resolution visual verification and detailed tracing of arrows/positions |
 | M4 | RAF AHB Map No. 109, “Targets Attacked by the Royal Air Force, May 10th 1940 to May 14/15th 1940” (S4) | Owner-inspected image description recorded; title, date range, scale and map number matched against the official RAF entry. Number not legible on the image itself. | Inspect full-resolution image if target/boundary detail is needed; trace at Eupen-Malmedy remains unresolved |
 | M5 | Ellis, “Europe in 1939 and 1940”, p. 329 (lead only) | Listed in the HyperWar index; image not opened | Inspect as a candidate dated political map |
 
@@ -130,11 +130,14 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 
 ### M3 — RAF Map 4, “The Campaign for Holland, Belgium and France, 10th May, 1940”
 
-- **Publication:** Air Ministry, _The Rise and Fall of the German Air Force (1933 to 1945)_, Map 4, page 68 in the publication. Official RAF Air Historical Branch page: https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/rise-and-fall-of-the-german-air-force-1933-1945/#page=88 .
-- **Online description:** the RAF entry identifies the date as 10 May 1940; its text describes dash-dot operational boundaries for Army Groups supported by Luftflotten 2 and 3, solid arrows for initial German Army thrusts and dashed arrows for subsequent thrusts.
-- **Review status:** the official online entry and descriptive text are accessible, but the actual map graphic has not been visually inspected for this task. Do not treat the description as visual confirmation of every line or label on the plate.
-- **What it may establish after inspection:** German operational groupings and the directions represented by the mapmaker's keyed arrows and operational-boundary symbols.
-- **Not established by an operational map alone:** legal sovereignty, annexation, occupation or the precise territorial control of every area.
+- **Publication:** Air Ministry (A.C.A.S.(I.D)), _The Rise and Fall of the German Air Force (1933 to 1945)_, issued 1945; Map 4, printed page 68. The RAF map index confirms Map No. 4 and its exact title/date. The online viewer points to PDF page 88: https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/rise-and-fall-of-the-german-air-force-1933-1945/#page=88 .
+- **Map title/date:** “The Campaign for Holland, Belgium and France, 10th May, 1940.”
+- **Legend as transcribed by the official RAF entry:** dash-dot lines mark operational boundaries of Army Groups supported by Luftflotten 2 and 3; solid arrows show the direction of initial German Army thrusts; dashed arrows show the general direction of subsequent thrusts.
+- **Formations named in the extracted map entry:** Luftflotte 5 with Fliegerkorps X; Luftflotte 2 with Fliegerkorps Z.b.V. (air transport) and Fliegerdivision 9 (sea mining); Luftflotte 3. The map associates Army Group B with Fl.K. IX, I and VII; Army Group A with Fl.K. II; and Army Group C with Fl.K. V. These are the map's air-formation associations, not a complete ground order of battle.
+- **Geographical labels in the extracted map description:** The Hague, Rotterdam, Amsterdam and Arnhem; Antwerp, Brussels, Liège and Namur; Dunkirk, Lille and Amiens. Norway is depicted separately at the top in connection with Luftflotte 5 / Fliegerkorps X. The main operational depiction covers the Netherlands, Belgium, Luxembourg and northern France.
+- **Review status:** the official RAF page provides the map title, index entry, legend transcription and an extracted description of the graphic. I attempted to render the PDF page directly, but the screenshot service returned an access error. Therefore this is recorded as **source-extracted map content, not independent full-resolution visual inspection**. Small symbols, exact arrow paths and fine spatial relationships remain to be checked against the actual plate or an attached image.
+- **What the keyed legend supports:** the mapmaker distinguishes Army Group operational boundaries and initial versus subsequent German thrust directions. It also identifies the air formations associated with the depicted sectors. The arrows communicate directions; they are not evidence of precise movement routes, exact positions at every time, successful advances or territorial control.
+- **Not established:** the map is operational, not a political-boundary or legal-status map. Its legend does not establish sovereignty, annexation, occupation, or the exact international boundary course. Do not interpret operational boundaries as state borders.
 
 ### M4 — “Targets Attacked by the Royal Air Force, May 10th 1940 to May 14/15th 1940” (officially identified as Map No. 109)
 
@@ -161,7 +164,9 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 | M4 draws international boundaries as dash-dot lines | M4; official RAF Map No. 109 entry | Direct keyed cartographic evidence | Boundary as depicted by the mapmaker; not independent proof of legal status |
 | M4 square-marker size represents attack weight/aircraft number; A.A.S.F. circles are not size-scaled | M4; official RAF Map No. 109 entry | Direct legend evidence | Air attack weight; not ground unit strength |
 | M2 distinguishes an international boundary from other features | M2 extracted text | Extracted legend only; graphic not seen | International boundary symbol not visually checked |
-| M3 shows initial and subsequent German Army thrust directions | M3 official RAF page description | Secondary description of the map; graphic not seen | Operational arrows require visual inspection |
+| M3 distinguishes initial and subsequent German Army thrust directions | M3 official RAF map entry and extracted map description | Keyed legend transcription; PDF screenshot unavailable for independent visual checking | Operational arrows show general directions, not exact routes or territorial control |
+| M3 depicts Army Group operational boundaries and identifies associated Luftwaffe formations | M3 official RAF map entry and extracted map description | Keyed legend and formation labels as transcribed by the publisher | Air-support associations, not a complete ground order of battle |
+| M3 labels principal locations in the Low Countries and northern France, with a separate Norway depiction | M3 extracted map description | Extracted graphic description; fine labels not independently checked at full resolution | Geographic orientation, not political status |
 | Sovereignty, annexation or occupation status of any area on 10 May | No inspected map establishes this by itself | **Unresolved** | Legal status |
 | Exact frontier course at Eupen-Malmedy or against modern Admin-1 units | M1 low-resolution image; M4 not inspected closely at this location | **Unresolved** | Boundary detail |
 | Province ownership or capital locations | No inspected map | **Unresolved** | No scenario mapping evidence |
@@ -171,6 +176,6 @@ The next approved research task is 2c-maps. It must not add ownership data or al
 - M1 and M4 have different subjects: German ground dispositions versus RAF air targets. No broad conflict was noticed, but they are not interchangeable evidence.
 - M1's solid lines are not keyed in its legend. M4 explicitly keys dash-dot international boundaries. Do not retroactively assume M1's solid lines have the same meaning.
 - M4 is confirmed as RAF Map No. 109 by the official RAF map entry. The number was not visible in the owner-inspected image itself.
-- M2's Army University Press graphic remains unseen; M3's RAF Map 4 graphic remains uninspected. A dated political map is still needed. The Ellis index lead “Europe in 1939 and 1940” (p. 329, `UK-NWE-Flanders-xv.jpg`) remains uninspected.
+- M2's Army University Press graphic remains unseen. For M3, the official RAF entry and its extracted map description/legend have been recorded, but the PDF screenshot failed; full-resolution visual verification of the plate remains outstanding. A dated political map is still needed. The Ellis index lead “Europe in 1939 and 1940” (p. 329, `UK-NWE-Flanders-xv.jpg`) remains uninspected.
 - The frontier at Eupen-Malmedy remains unresolved. A keyed line on M4 is useful cartographic evidence but does not settle legal status or control.
 - Nothing here supports assigning a province, changing a border or choosing a capital.
