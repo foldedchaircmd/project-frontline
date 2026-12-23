@@ -157,8 +157,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       button.setAttribute("aria-pressed", button.dataset.planKind === planToolKind ? "true" : "false");
     });
 
+    const draftEndpointId = draftProvincePath?.[draftProvincePath.length - 1];
+    const draftEndpoint = draftEndpointId
+      ? testTheatre.provinces.find((province) => province.id === draftEndpointId)
+      : undefined;
+    const offensiveEndpointReady = planToolKind !== "offensive-axis" ||
+      Boolean(formation && draftEndpoint && draftEndpoint.ownerId !== formation.factionId);
     const planReady = Boolean(planToolKind && draftProvincePath && draftProvincePath.length >= 2 &&
-      drawingPlanPointerId === null);
+      drawingPlanPointerId === null && offensiveEndpointReady);
     if (confirmPlanButton) confirmPlanButton.disabled = !planReady;
     if (planInstructionElement) {
       if (!planToolKind) {
@@ -167,6 +173,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         planInstructionElement.textContent = `Drawing ${planToolKind === "defensive-line" ? "defensive line" : "offensive axis"} · ${draftProvincePath?.length ?? 1} sectors`;
       } else if (planReady) {
         planInstructionElement.textContent = `Preview ready · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+      } else if (planToolKind === "offensive-axis" && draftProvincePath && draftProvincePath.length >= 2) {
+        planInstructionElement.textContent = "Continue to the first hostile province; an offensive axis cannot end in friendly territory.";
       } else {
         planInstructionElement.textContent = "Start the drag on the selected formation marker, then follow adjacent province anchors.";
       }
