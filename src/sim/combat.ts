@@ -14,7 +14,7 @@ export type BattleOutcome = "attacker-advantage" | "defender-holds" | "unopposed
 
 /** Maximum personnel able to fight simultaneously in a terrain sector. */
 export const TERRAIN_FRONTAGE_CAPACITY: Readonly<Record<Terrain, number>> = {
-  plains: 1200, forest: 800, hills: 700, mountains: 450, marsh: 550, urban: 650,
+  plains: 1200, forest: 800, hills: 700, mountains: 650, marsh: 550, urban: 650,
 };
 
 export interface CombatParticipantResult {

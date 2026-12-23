@@ -101,11 +101,11 @@ describe("deterministic battle calculation", () => {
       attackers: [participant(attacker)],
       defenders: [participant(defender)],
     });
-    expect(mountain.frontageCapacity).toBe(450);
-    expect(mountain.attackerPersonnelEngaged).toBe(450);
-    expect(mountain.attackerFrontagePercent).toBe(50);
-    expect(mountain.defenderPersonnelEngaged).toBe(450);
-    expect(mountain.defenderFrontagePercent).toBe(50);
+    expect(mountain.frontageCapacity).toBe(650);
+    expect(mountain.attackerPersonnelEngaged).toBe(650);
+    expect(mountain.attackerFrontagePercent).toBe(72);
+    expect(mountain.defenderPersonnelEngaged).toBe(650);
+    expect(mountain.defenderFrontagePercent).toBe(72);
 
     const second = { ...attacker, id: "west-infantry-3" };
     const stacked = resolveBattle({
@@ -146,7 +146,7 @@ describe("deterministic battle calculation", () => {
       defenders: [participant(defender)],
     });
     expect(report.participants.find((item) => item.formationId === attacker.id))
-      ?.toMatchObject({ personnelEngaged: 450, ammunitionExpended: 3 });
+      ?.toMatchObject({ personnelEngaged: 650, ammunitionExpended: 5 });
   });
 
   it("separates food and ammunition coverage and applies preparation and holding bonuses", () => {
