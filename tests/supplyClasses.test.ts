@@ -75,12 +75,14 @@ describe("unit-specific supply classes", () => {
     expect(step1.reports.front?.byCommodity.fuel).toMatchObject({
       requested: 0, delivered: 0, coveragePercent: 100,
     });
-    const step2 = stepSupplyCommodities(step1, testSupplyState, [formation], 2);
-    const step3 = stepSupplyCommodities(step2, testSupplyState, [formation], 3);
-    expect(step3.reports.front?.byCommodity.food).toMatchObject({
+    let delivered = step1;
+    for (let tick = 2; tick <= 6; tick += 1) {
+      delivered = stepSupplyCommodities(delivered, testSupplyState, [formation], tick);
+    }
+    expect(delivered.reports.front?.byCommodity.food).toMatchObject({
       requested: 12, delivered: 12, coveragePercent: 100,
     });
-    expect(step3.reports.front?.byCommodity.ammunition.coveragePercent).toBe(100);
+    expect(delivered.reports.front?.byCommodity.ammunition.coveragePercent).toBe(100);
   });
 
   it("limits class convoy dispatch by remaining shared road and rail throughput", () => {

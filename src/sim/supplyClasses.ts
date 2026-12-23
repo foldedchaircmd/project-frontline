@@ -399,7 +399,7 @@ export function stepSupplyCommodities(
       edgeCapacity.set(edgeId, Math.max(0, (edgeCapacity.get(edgeId) ?? 0) - shipment.amount));
     }
   }
-  for (const shipment of pending) {
+  for (const shipment of previous.shipments) {
     for (const edgeId of shipment.routeEdgeIds) {
       if (!edgeCapacity.has(edgeId)) continue;
       edgeCapacity.set(edgeId, Math.max(0, (edgeCapacity.get(edgeId) ?? 0) - shipment.amount));
