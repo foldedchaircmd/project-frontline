@@ -14,8 +14,8 @@
   - [x] 3b. Versioned world state and deterministic fixed-step runner; every completed clock step invokes one pure world update.
   - [ ] 3c. In-game calendar/time scale and player-facing pause/speed controls, connected to the simulation runtime.
 - [ ] 4. Unit movement and order drawing
-  - [ ] 4a. Define initial infantry formations and hold/advance orders using the synthetic test theatre; validate stable IDs, faction ownership and legal destinations.
-  - [ ] 4b. Execute formation movement over reciprocal province adjacency through fixed simulation ticks; no teleporting.
+  - [x] 4a. Define initial infantry formations and hold/advance orders using the synthetic test theatre; validate stable IDs, faction ownership and legal destinations.
+  - [x] 4b. Execute one-province formation movement over reciprocal friendly-province adjacency through four fixed simulation ticks; hostile territory requires future combat resolution.
   - [ ] 4c. Select formations and issue front/attack orders from the map; render order previews and status.
   - [ ] 4d. Add original tiny chunky pixel-art formation sprites for advance, hold and defence, driven by simulation order/status.
 - [ ] 5. Supply and logistics
