@@ -230,6 +230,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     const orderState = root.querySelector<HTMLElement>("[data-order-state]");
     const personnel = root.querySelector<HTMLElement>("[data-personnel]");
     const organisation = root.querySelector<HTMLElement>("[data-organisation]");
+    const entrenchment = root.querySelector<HTMLElement>("[data-entrenchment]");
 
     if (formation) {
       const faction = testTheatre.factions.find((item) => item.id === formation.factionId);
@@ -241,6 +242,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       if (selectedName) selectedName.textContent = `${faction?.name ?? formation.factionId} · Infantry`;
       if (personnel) personnel.textContent = `${formation.personnel.toLocaleString("en-US")} / ${formation.maximumPersonnel.toLocaleString("en-US")}`;
       if (organisation) organisation.textContent = `${formation.organisation}%`;
+      if (entrenchment) entrenchment.textContent = `${formation.entrenchmentPercent ?? 0}%`;
       if (orderState) {
         orderState.textContent = occupationOrder
           ? "OCCUPYING · " + (theatre.provinces.find((item) => item.id === occupationOrder.targetProvinceId)?.name ?? occupationOrder.targetProvinceId) +
@@ -367,7 +369,11 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           combatReportElement.textContent = outcome + " · " + (target?.name ?? latest.targetProvinceId) +
             " · LOSSES " + latest.attackerLosses + " / " + latest.defenderLosses +
             " · AMMO SPENT " + latest.attackerAmmunitionExpended + " / " +
-            latest.defenderAmmunitionExpended + " · " + latest.causes.join(" ");
+            latest.defenderAmmunitionExpended +
+            " · LINE " + latest.attackerPersonnelEngaged + "/" + latest.defenderPersonnelEngaged +
+            " OF " + latest.frontageCapacity +
+            " · DEFENDER DIG-IN " + latest.defenderEntrenchmentPercent + "%" +
+            " · " + latest.causes.join(" ");
         } else {
           combatReportElement.textContent = "NO ENGAGEMENT REPORTED";
         }

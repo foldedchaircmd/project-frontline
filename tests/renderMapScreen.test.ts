@@ -19,6 +19,7 @@ describe("renderMapScreen", () => {
 
   it("exposes adjacent assault orders and after-action feedback", () => {
     const markup = renderMapScreen();
+    expect(markup).toContain("data-entrenchment");
     expect(markup).toContain("data-attack-target");
     expect(markup).toContain("data-attack");
     expect(markup).toContain("data-combat-report");

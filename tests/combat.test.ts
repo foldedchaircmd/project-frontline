@@ -94,6 +94,61 @@ describe("deterministic battle calculation", () => {
     expect(plains.outcome).toBe("defender-holds");
   });
 
+  it("caps simultaneous participation by terrain frontage and allocates it proportionally", () => {
+    const mountain = resolveBattle({
+      id: "frontage-mountain", tick: 5, targetProvinceId: "p07",
+      terrain: "mountains", attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker)],
+      defenders: [participant(defender)],
+    });
+    expect(mountain.frontageCapacity).toBe(450);
+    expect(mountain.attackerPersonnelEngaged).toBe(450);
+    expect(mountain.attackerFrontagePercent).toBe(50);
+    expect(mountain.defenderPersonnelEngaged).toBe(450);
+    expect(mountain.defenderFrontagePercent).toBe(50);
+
+    const second = { ...attacker, id: "west-infantry-3" };
+    const stacked = resolveBattle({
+      id: "frontage-stack", tick: 6, targetProvinceId: "p07",
+      terrain: "plains", attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker), participant(second)],
+      defenders: [participant(defender)],
+    });
+    expect(stacked.frontageCapacity).toBe(1200);
+    expect(stacked.attackerPersonnelEngaged).toBe(1200);
+    expect(stacked.attackerFrontagePercent).toBe(66);
+    expect(stacked.participants.filter((item) => item.factionId === "west")
+      .map((item) => item.personnelEngaged)).toEqual([600, 600]);
+    expect(stacked.attackerPersonnelEngaged).toBeLessThan(1800);
+    expect(stacked.causes.some((cause) => cause.includes("frontage"))).toBe(true);
+  });
+
+  it("gives supplied, entrenched defenders additional staying power", () => {
+    const dugIn = { ...defender, entrenchmentPercent: 80 };
+    const base = {
+      id: "entrenchment-test", tick: 7, targetProvinceId: "p07",
+      terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker)],
+    };
+    const open = resolveBattle({ ...base, defenders: [participant(defender)] });
+    const entrenched = resolveBattle({ ...base, defenders: [participant(dugIn)] });
+    expect(entrenched.defenderEntrenchmentPercent).toBe(80);
+    expect(entrenched.defenderEntrenchmentMultiplier).toBeCloseTo(1.24);
+    expect(entrenched.defenderPower).toBeGreaterThan(open.defenderPower);
+    expect(entrenched.causes.some((cause) => cause.includes("entrenchment"))).toBe(true);
+  });
+
+  it("expends ammunition only for troops that can reach the frontage", () => {
+    const report = resolveBattle({
+      id: "frontage-ammo", tick: 8, targetProvinceId: "p07",
+      terrain: "mountains", attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker)],
+      defenders: [participant(defender)],
+    });
+    expect(report.participants.find((item) => item.formationId === attacker.id))
+      ?.toMatchObject({ personnelEngaged: 450, ammunitionExpended: 3 });
+  });
+
   it("separates food and ammunition coverage and applies preparation and holding bonuses", () => {
     const base = {
       id: "battle-modifiers", tick: 4, targetProvinceId: "p07",

@@ -39,6 +39,7 @@ export function renderMapScreen(): string {
           <dl>
             <div><dt>Strength</dt><dd data-personnel>900 / 900</dd></div>
             <div><dt>Organisation</dt><dd data-organisation>80%</dd></div>
+            <div><dt>Entrenchment</dt><dd data-entrenchment>0%</dd></div>
             <div><dt>General stores</dt><dd data-supply-coverage>AWAITING FIRST TICK</dd></div>
             <div><dt>Supply readiness</dt><dd data-supply-readiness>—</dd></div>
             <div><dt>General reserve</dt><dd data-supply-reserve>—</dd></div>

@@ -8,6 +8,7 @@ import {
   INFANTRY_UNIT_TYPE,
   issueAdvanceOrder,
   issueHoldOrder,
+  issueRetreatOrder,
   stepInfantryFormations,
   TICKS_PER_PROVINCE_ADVANCE,
   type InfantryFormation,
@@ -27,6 +28,7 @@ function formation(
     personnel: 900,
     maximumPersonnel: 900,
     organisation: 80,
+    entrenchmentPercent: 0,
     order: { type: "hold" },
     movementProgressTicks: 0,
     ...overrides,
@@ -121,6 +123,36 @@ describe("formation orders", () => {
     expect(held.formations[0].order).toEqual({ type: "hold" });
     expect(held.formations[0].movementProgressTicks).toBe(0);
     expect(progressing.formations[0].movementProgressTicks).toBe(1);
+  });
+
+  it("builds entrenchment only while supplied and holding", () => {
+    const supplied = {
+      "west-1": {
+        formationId: "west-1", provinceId: "p06", requestedUnits: 12,
+        deliveredUnits: 12, coveragePercent: 100, reserveUnits: 24,
+        readinessPercent: 80,
+      },
+    };
+    const dugIn = stepInfantryFormations(state, testTheatre, supplied);
+    expect(dugIn.formations.find((item) => item.id === "west-1")?.entrenchmentPercent).toBe(2);
+    expect(stepInfantryFormations(state, testTheatre).formations.find((item) => item.id === "west-1")?.entrenchmentPercent)
+      .toBe(0);
+    const starved = {
+      ...supplied,
+      "west-1": { ...supplied["west-1"]!, coveragePercent: 10 },
+    };
+    expect(stepInfantryFormations(state, testTheatre, starved).formations.find((item) => item.id === "west-1")?.entrenchmentPercent)
+      .toBe(0);
+  });
+
+  it("removes entrenchment when a formation leaves its position", () => {
+    const entrenched = createFormationState(testTheatre, [
+      formation("west-1", "west", "p06", { entrenchmentPercent: 70 }),
+    ]);
+    const advancing = issueAdvanceOrder(entrenched, testTheatre, "west-1", "p05");
+    expect(advancing.formations[0]?.entrenchmentPercent).toBe(0);
+    const retreating = issueRetreatOrder(entrenched, testTheatre, "west-1", "fallback-1", ["p06", "p05"]);
+    expect(retreating.formations[0]?.entrenchmentPercent).toBe(0);
   });
 
   it("does not move a formation on a hold order", () => {
