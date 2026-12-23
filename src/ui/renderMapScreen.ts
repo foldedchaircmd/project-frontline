@@ -2,13 +2,55 @@ export function renderMapScreen(): string {
   return `
     <main class="atlas">
       <canvas tabindex="0" role="application"
-        aria-label="Physical map of western and central Europe. Drag or use arrow keys to pan; scroll or use plus and minus to zoom."></canvas>
+        aria-label="Strategic map of western and central Europe. Click an infantry marker to select it, drag to pan, and scroll to zoom."></canvas>
       <div class="neatline" aria-hidden="true"></div>
       <header class="cartouche">
         <h1>Project Frontline</h1>
-        <p>Western and central Europe, physical</p>
+        <p>Western and central Europe · field exercise</p>
         <p class="map-status" role="status">Loading the map…</p>
       </header>
+
+      <aside class="field-command" aria-label="Synthetic field exercise controls">
+        <div class="command-heading">
+          <span>FIELD EXERCISE</span>
+          <strong>SYNTHETIC DATA</strong>
+        </div>
+        <div class="clock-readout">
+          <span>SIMULATION</span>
+          <strong data-sim-tick>TICK 00000</strong>
+        </div>
+        <div class="speed-controls" aria-label="Simulation speed">
+          <button type="button" data-speed="0" aria-pressed="false">Pause</button>
+          <button type="button" data-speed="1" aria-pressed="true">1×</button>
+          <button type="button" data-speed="2" aria-pressed="false">2×</button>
+          <button type="button" data-speed="4" aria-pressed="false">4×</button>
+        </div>
+
+        <p class="section-kicker">FORMATIONS</p>
+        <div class="formation-pick">
+          <button type="button" data-select-formation="west-infantry-1" aria-pressed="true">WEST · INF</button>
+          <button type="button" data-select-formation="east-infantry-1" aria-pressed="false">EAST · INF</button>
+        </div>
+
+        <div class="unit-readout" aria-live="polite">
+          <strong data-selected-name>Western test faction · Infantry</strong>
+          <span data-order-state>HOLDING · Long Meadow</span>
+          <dl>
+            <div><dt>Strength</dt><dd data-personnel>900 / 900</dd></div>
+            <div><dt>Organisation</dt><dd data-organisation>80%</dd></div>
+          </dl>
+        </div>
+
+        <div class="formation-orders">
+          <button type="button" data-hold>Hold position</button>
+          <label for="advance-target">Advance within friendly territory</label>
+          <select id="advance-target" data-advance-target></select>
+          <button type="button" data-advance>Order advance</button>
+        </div>
+        <p class="command-message" data-command-message role="status">Select a formation, then give it an order.</p>
+        <p class="exercise-caveat">Fictional test forces and map anchors. No historical deployment or ownership is represented.</p>
+      </aside>
+
       <nav class="zoom" aria-label="Map zoom">
         <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
         <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
