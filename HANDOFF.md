@@ -52,9 +52,9 @@
 - No geography, historical ownership, scenario content, map renderer or art assets changed.
 
 ## Verification
-- GitHub Actions Project checks run #49 passed on branch head `b55acf1c94b71efe56221a9bb30335ed0d9b740c`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51353290782
-- Run #49: `npm ci` passed; province data regeneration/no-diff passed; `npm test` passed (9 files / 64 tests); `npm run build` passed; `npm audit --audit-level=high` reported 0 vulnerabilities.
-- The only subsequent change before this handoff is a documentation-only task breakdown update; check the latest PR workflow for its final head as well.
+- GitHub Actions Project checks run #50 passed: https://github.com/foldedchaircmd/project-frontline/actions/runs/51353480668
+- Run #50 tested commit `46f7dd8acc46862a204caca427582be7b64bafdd`, which contains the runner, tests and task breakdown: `npm ci` passed; province data regeneration/no-diff passed; `npm test` passed (9 files / 64 tests); `npm run build` passed; `npm audit --audit-level=high` reported 0 vulnerabilities.
+- Current PR head `748c6c811efad82eaa363cc334fd9eb7fc1c8f26` adds only the handoff update after run #50; no source, tests or task logic changed after the tested commit.
 - No local commands or manual browser/visual checks were run in this GitHub-connected session.
 
 ## Decisions and constraints
