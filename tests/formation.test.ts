@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { testTheatre } from "../src/data/testTheatre";
+import { testFormationState } from "../src/data/testFormations";
+import { advanceSimulation, createSimulationRuntime } from "../src/sim/runner";
 import {
   createFormationState,
   createInfantryFormation,
