@@ -12,12 +12,13 @@
 - [ ] 3. Time and simulation state
   - [x] 3a. Fixed-step clock with pause and 1×/2×/4× speeds, elapsed-time accumulation and bounded frame catch-up.
   - [x] 3b. Versioned world state and deterministic fixed-step runner; every completed clock step invokes one pure world update.
-  - [ ] 3c. In-game calendar/time scale and player-facing pause/speed controls, connected to the simulation runtime.
+  - [x] 3c. Player-facing pause and 1×/2×/4× speed controls connected to the live simulation runtime; tick readout displayed. Calendar/date mapping remains open.
 - [ ] 4. Unit movement and order drawing
   - [x] 4a. Define initial infantry formations and hold/advance orders using the synthetic test theatre; validate stable IDs, faction ownership and legal destinations.
   - [x] 4b. Execute one-province formation movement over reciprocal friendly-province adjacency through four fixed simulation ticks; hostile territory requires future combat resolution.
-  - [ ] 4c. Select formations and issue front/attack orders from the map; render order previews and status.
-  - [ ] 4d. Add original tiny chunky pixel-art formation sprites for advance, hold and defence, driven by simulation order/status.
+  - [x] 4c. Select test formations from the map/command strip; issue Hold and adjacent friendly Advance orders, with a live order/status readout.
+  - [ ] 4d. Draw defensive fronts, fallback lines and offensive axes/objectives; preview allocation of formations along a front. Enemy territory remains unavailable until attack/combat rules exist.
+  - [x] 4e. Add first original tiny chunky pixel infantry figures with two-step marching animation and a small sandbag holding cue, driven by formation orders. Visual review and additional defend/entrench art states remain open.
 - [ ] 5. Supply and logistics
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI
