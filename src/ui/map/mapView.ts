@@ -7,6 +7,7 @@ import {
 } from "../../sim/clock";
 import {
   issueAdvanceOrder,
+  issueAttackOrder,
   issueHoldOrder,
   stepInfantryFormations,
   type FormationState,
@@ -24,6 +25,7 @@ import {
 } from "../../sim/operationPlan";
 import type { OperationState } from "../../sim/operationPlan";
 import { issueFallbackRetreats } from "../../sim/retreat";
+import { createCombatState, stepCombat, type CombatState } from "../../sim/combat";
 import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
@@ -67,6 +69,7 @@ interface ExerciseWorld {
   readonly operations: OperationState;
   readonly supply: SupplyState;
   readonly supplyClasses: SupplyCommodityState;
+  readonly combat: CombatState;
 }
 
 export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
@@ -96,6 +99,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     operations: createOperationState(),
     supply: testSupplyState,
     supplyClasses: testSupplyCommodityState,
+    combat: createCombatState(),
   });
 
   const formations = () => runtime.world.data.formations.formations;
@@ -126,11 +130,25 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       supply.reports,
       supplyClasses.reports,
     );
+    const movedFormations = stepInfantryFormations(
+      world.formations,
+      testTheatre,
+      movementReports,
+    );
+    const combatStep = stepCombat(
+      movedFormations,
+      testTheatre,
+      supply,
+      supplyClasses,
+      world.combat,
+      nextTick,
+    );
     return {
       ...world,
       supply,
       supplyClasses,
-      formations: stepInfantryFormations(world.formations, testTheatre, movementReports),
+      formations: combatStep.formations,
+      combat: combatStep.combat,
     };
   };
 
@@ -148,6 +166,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
   const targetSelect = root.querySelector<HTMLSelectElement>("[data-advance-target]");
   const advanceButton = root.querySelector<HTMLButtonElement>("[data-advance]");
+  const attackTargetSelect = root.querySelector<HTMLSelectElement>("[data-attack-target]");
+  const attackButton = root.querySelector<HTMLButtonElement>("[data-attack]");
+  const combatReportElement = root.querySelector<HTMLElement>("[data-combat-report]");
   const holdButton = root.querySelector<HTMLButtonElement>("[data-hold]");
   const commandMessageElement = root.querySelector<HTMLElement>("[data-command-message]");
   const simTickElement = root.querySelector<HTMLElement>("[data-sim-tick]");
@@ -196,8 +217,10 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         orderState.textContent = currentOrder.type === "advance"
           ? `ADVANCING · ${testTheatre.provinces.find((item) => item.id === currentOrder.destinationProvinceId)?.name ?? "unknown sector"}`
           : currentOrder.type === "retreat"
-            ? `WITHDRAWING · ${testTheatre.provinces.find((item) => item.id === currentOrder.provincePathIds[currentOrder.currentPathIndex + 1])?.name ?? "next sector"}`
-            : `HOLDING · ${province?.name ?? "unknown sector"}`;
+            ? `WITHDRAWING · ${testTheatre.provinces.find((item) => item.id === currentOrder.provincePathIds[currentOrder.currentPathIndex + 1])?.name ?? "rear sector"}`
+            : currentOrder.type === "attack"
+              ? `PREPARING ASSAULT · ${testTheatre.provinces.find((item) => item.id === currentOrder.targetProvinceId)?.name ?? "enemy sector"} · ${currentOrder.preparationTicks}/4`
+              : `HOLDING · ${province?.name ?? "unknown sector"}`;
       }
 
       if (targetSelect) {
@@ -226,7 +249,37 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         }
         targetSelect.disabled = adjacentFriendly.length === 0;
       }
-      if (advanceButton) advanceButton.disabled = !targetSelect || targetSelect.disabled;
+      if (advanceButton) advanceButton.disabled = !targetSelect || targetSelect.disabled ||
+        formation.order.type !== "hold" || formation.movementProgressTicks !== 0;
+
+      if (attackTargetSelect) {
+        const previousAttackTarget = attackTargetSelect.value;
+        const adjacentHostile = province
+          ? province.neighbourIds.filter((id) =>
+              testTheatre.provinces.some((item) =>
+                item.id === id && item.ownerId !== formation.factionId,
+              ),
+            )
+          : [];
+        attackTargetSelect.replaceChildren();
+        for (const provinceId of adjacentHostile) {
+          const target = testTheatre.provinces.find((item) => item.id === provinceId);
+          if (!target) continue;
+          const option = document.createElement("option");
+          option.value = target.id;
+          option.textContent = target.name;
+          attackTargetSelect.append(option);
+        }
+        if (adjacentHostile.includes(previousAttackTarget)) {
+          attackTargetSelect.value = previousAttackTarget;
+        } else if (currentOrder.type === "attack" && adjacentHostile.includes(currentOrder.targetProvinceId)) {
+          attackTargetSelect.value = currentOrder.targetProvinceId;
+        }
+        attackTargetSelect.disabled = adjacentHostile.length === 0 ||
+          formation.order.type !== "hold" || formation.movementProgressTicks !== 0;
+      }
+      if (attackButton) attackButton.disabled = !attackTargetSelect || attackTargetSelect.disabled ||
+        !attackTargetSelect.value;
       if (holdButton) holdButton.disabled = formation.order.type === "hold" &&
         formation.movementProgressTicks === 0;
 
@@ -269,6 +322,23 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           .reduce((sum, shipment) => sum + shipment.amount, 0);
         supplyTrafficElement.textContent = totalActive + " convoy(s) in transit · " +
           units.toLocaleString("en-US") + " units";
+      }
+      if (combatReportElement) {
+        const latest = [...runtime.world.data.combat.reports].reverse().find((report) =>
+          report.attackerFormationIds.includes(formation.id) ||
+          report.defenderFormationIds.includes(formation.id),
+        );
+        if (latest) {
+          const target = testTheatre.provinces.find((item) => item.id === latest.targetProvinceId);
+          const outcome = latest.outcome === "attacker-advantage" ? "ATTACKERS GAINED THE ADVANTAGE"
+            : latest.outcome === "defender-holds" ? "DEFENDERS HELD THE SECTOR"
+            : "NO ORGANIZED DEFENCE";
+          combatReportElement.textContent = outcome + " · " + (target?.name ?? latest.targetProvinceId) +
+            " · LOSSES " + latest.attackerLosses + " / " + latest.defenderLosses +
+            " · " + latest.causes.join(" ");
+        } else {
+          combatReportElement.textContent = "NO ENGAGEMENT REPORTED";
+        }
       }
     }
 
@@ -1127,6 +1197,27 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     updateFormationState(issueHoldOrder(runtime.world.data.formations, formation.id));
     commandMessage = "Hold position ordered.";
     refreshCommandPanel();
+  });
+
+  attackButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    const targetProvinceId = attackTargetSelect?.value;
+    if (!formation || !targetProvinceId) return;
+    try {
+      updateFormationState(issueAttackOrder(
+        runtime.world.data.formations,
+        testTheatre,
+        formation.id,
+        targetProvinceId,
+      ));
+      commandMessage = "Assault ordered against " +
+        (testTheatre.provinces.find((item) => item.id === targetProvinceId)?.name ?? targetProvinceId) +
+        ". Preparation takes four fixed ticks; ammunition, organisation, readiness and terrain shape the result.";
+      refreshCommandPanel();
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Attack order could not be issued.";
+      refreshCommandPanel();
+    }
   });
 
   advanceButton?.addEventListener("click", () => {

@@ -53,7 +53,14 @@ export function renderMapScreen(): string {
           <label for="advance-target">Advance within friendly territory</label>
           <select id="advance-target" data-advance-target></select>
           <button type="button" data-advance>Order advance</button>
+          <label for="attack-target">Assault adjacent enemy sector</label>
+          <select id="attack-target" data-attack-target></select>
+          <button type="button" data-attack>Prepare assault</button>
         </div>
+        <section class="combat-readout" aria-label="Latest engagement">
+          <p class="section-kicker">AFTER-ACTION REPORT</p>
+          <p data-combat-report>NO ENGAGEMENT REPORTED</p>
+        </section>
 
         <section class="supply-command" aria-label="Supply priority">
           <p class="section-kicker">LOGISTICS</p>

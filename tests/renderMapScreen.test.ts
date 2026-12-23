@@ -17,6 +17,14 @@ describe("renderMapScreen", () => {
     expect(markup).toContain('data-select-formation="west-infantry-2"');
   });
 
+  it("exposes adjacent assault orders and after-action feedback", () => {
+    const markup = renderMapScreen();
+    expect(markup).toContain("data-attack-target");
+    expect(markup).toContain("data-attack");
+    expect(markup).toContain("data-combat-report");
+    expect(markup).toContain("Prepare assault");
+  });
+
   it("exposes city-funded depot works and route repair controls", () => {
     const markup = renderMapScreen();
     expect(markup).toContain("data-engineering-points");
