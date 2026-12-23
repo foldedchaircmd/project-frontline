@@ -10,6 +10,9 @@
   - [ ] 2c-ownership. Connect province IDs to a dated historical scenario and render actual faction ownership colours.
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state
+  - [x] 3a. Fixed-step clock with pause and 1×/2×/4× speeds, elapsed-time accumulation and bounded frame catch-up.
+  - [ ] 3b. Deterministic simulation runner that applies each clock step to versioned world state.
+  - [ ] 3c. In-game calendar/time scale and player-facing pause/speed controls.
 - [ ] 4. Unit movement and order drawing
 - [ ] 5. Supply and logistics
 - [ ] 6. Combat and feedback
