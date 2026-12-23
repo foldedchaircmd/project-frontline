@@ -4,13 +4,20 @@ import type { SupplyDeliveryReport } from "./supply";
 export const INFANTRY_UNIT_TYPE = "infantry" as const;
 export const TICKS_PER_PROVINCE_ADVANCE = 4;
 
-export type FormationStatus = "holding" | "advancing";
+export type FormationStatus = "holding" | "advancing" | "retreating";
 
 export type FormationOrder =
   | { readonly type: "hold" }
   | {
       readonly type: "advance";
       readonly destinationProvinceId: string;
+    }
+  | {
+      readonly type: "retreat";
+      readonly fallbackPlanId: string;
+      readonly provincePathIds: readonly string[];
+      /** Index of the province currently occupied in provincePathIds. */
+      readonly currentPathIndex: number;
     };
 
 export interface InfantryFormation {
@@ -143,25 +150,64 @@ export function createFormationState(
       return base;
     }
 
-    if (formation.order.type !== "advance") {
-      throw new Error("Unsupported formation order.");
+    if (formation.order.type === "advance") {
+      const destination = findProvince(theatre, formation.order.destinationProvinceId);
+      const origin = findProvince(theatre, formation.provinceId);
+      if (!origin.neighbourIds.includes(destination.id) ||
+          !destination.neighbourIds.includes(origin.id)) {
+        throw new Error("Advance destination must be an adjacent province.");
+      }
+      if (destination.ownerId !== formation.factionId) {
+        throw new Error("Hostile provinces require combat before occupation.");
+      }
+      return {
+        ...base,
+        order: { type: "advance" as const, destinationProvinceId: destination.id },
+        movementProgressTicks: formation.movementProgressTicks,
+      };
     }
 
-    const destination = findProvince(theatre, formation.order.destinationProvinceId);
-    const origin = findProvince(theatre, formation.provinceId);
-    if (!origin.neighbourIds.includes(destination.id) ||
-        !destination.neighbourIds.includes(origin.id)) {
-      throw new Error("Advance destination must be an adjacent province.");
-    }
-    if (destination.ownerId !== formation.factionId) {
-      throw new Error("Hostile provinces require combat before occupation.");
+    if (formation.order.type === "retreat") {
+      requireNonEmpty(formation.order.fallbackPlanId, "Fallback plan ID");
+      const path = formation.order.provincePathIds;
+      if (!Array.isArray(path) || path.length < 2 ||
+          new Set(path).size !== path.length) {
+        throw new Error("A retreat order needs a non-repeating friendly route.");
+      }
+      requireIntegerRange(
+        formation.order.currentPathIndex,
+        0,
+        path.length - 2,
+        "Retreat path index",
+      );
+      if (path[formation.order.currentPathIndex] !== formation.provinceId) {
+        throw new Error("Retreat path index must point to the formation's current province.");
+      }
+      for (let index = 0; index < path.length; index += 1) {
+        const province = findProvince(theatre, path[index]!);
+        if (province.ownerId !== formation.factionId) {
+          throw new Error("A retreat route must stay inside friendly territory.");
+        }
+        if (index === 0) continue;
+        const previous = findProvince(theatre, path[index - 1]!);
+        if (!previous.neighbourIds.includes(province.id) ||
+            !province.neighbourIds.includes(previous.id)) {
+          throw new Error("A retreat route must follow reciprocal adjacent provinces.");
+        }
+      }
+      return {
+        ...base,
+        order: {
+          type: "retreat" as const,
+          fallbackPlanId: formation.order.fallbackPlanId,
+          provincePathIds: [...path],
+          currentPathIndex: formation.order.currentPathIndex,
+        },
+        movementProgressTicks: formation.movementProgressTicks,
+      };
     }
 
-    return {
-      ...base,
-      order: { type: "advance" as const, destinationProvinceId: destination.id },
-      movementProgressTicks: formation.movementProgressTicks,
-    };
+    throw new Error("Unsupported formation order.");
   });
 
   return { formations: checked };
@@ -209,6 +255,48 @@ export function issueAdvanceOrder(
   });
 }
 
+/** Issues a retreat along a previously confirmed, still-friendly fallback path. */
+export function issueRetreatOrder(
+  state: FormationState,
+  theatre: Theatre,
+  formationId: string,
+  fallbackPlanId: string,
+  provincePathIds: readonly string[],
+): FormationState {
+  const formation = findFormation(state, formationId);
+  requireNonEmpty(fallbackPlanId, "Fallback plan ID");
+  if (formation.order.type !== "hold" || formation.movementProgressTicks !== 0) {
+    throw new Error("A regiment must be stationary and holding before withdrawal.");
+  }
+  if (provincePathIds.length < 2 || provincePathIds[0] !== formation.provinceId ||
+      new Set(provincePathIds).size !== provincePathIds.length) {
+    throw new Error("The withdrawal path must begin at the regiment's current sector and cannot repeat provinces.");
+  }
+  for (let index = 0; index < provincePathIds.length; index += 1) {
+    const province = findProvince(theatre, provincePathIds[index]!);
+    if (province.ownerId !== formation.factionId) {
+      throw new Error("A withdrawal route must stay inside friendly territory.");
+    }
+    if (index === 0) continue;
+    const previous = findProvince(theatre, provincePathIds[index - 1]!);
+    if (!previous.neighbourIds.includes(province.id) ||
+        !province.neighbourIds.includes(previous.id)) {
+      throw new Error("A withdrawal route must follow reciprocal adjacent provinces.");
+    }
+  }
+
+  return replaceFormation(state, {
+    ...formation,
+    order: {
+      type: "retreat",
+      fallbackPlanId,
+      provincePathIds: [...provincePathIds],
+      currentPathIndex: 0,
+    },
+    movementProgressTicks: 0,
+  });
+}
+
 /** Advances each formation by one fixed simulation tick in stable ID order. */
 export function stepInfantryFormations(
   state: FormationState,
@@ -226,6 +314,38 @@ export function stepInfantryFormations(
     const supply = supplyReports[formation.id];
     if (supply && (supply.coveragePercent < 50 || supply.readinessPercent < 25)) {
       updates.set(formation.id, formation);
+      continue;
+    }
+
+    if (formation.order.type === "retreat") {
+      const nextPathIndex = formation.order.currentPathIndex + 1;
+      const nextProvinceId = formation.order.provincePathIds[nextPathIndex];
+      if (!nextProvinceId) {
+        throw new Error(`Formation ${formation.id} has an incomplete retreat route.`);
+      }
+      const origin = findProvince(theatre, formation.provinceId);
+      const destination = findProvince(theatre, nextProvinceId);
+      if (destination.ownerId !== formation.factionId ||
+          !origin.neighbourIds.includes(destination.id) ||
+          !destination.neighbourIds.includes(origin.id)) {
+        // Keep the withdrawal order and wait; the route must be made friendly/legal again.
+        updates.set(formation.id, formation);
+        continue;
+      }
+      const nextProgress = formation.movementProgressTicks + 1;
+      if (nextProgress < TICKS_PER_PROVINCE_ADVANCE) {
+        updates.set(formation.id, { ...formation, movementProgressTicks: nextProgress });
+      } else {
+        const arrivedAtFallback = nextPathIndex === formation.order.provincePathIds.length - 1;
+        updates.set(formation.id, {
+          ...formation,
+          provinceId: destination.id,
+          order: arrivedAtFallback
+            ? { type: "hold" }
+            : { ...formation.order, currentPathIndex: nextPathIndex },
+          movementProgressTicks: 0,
+        });
+      }
       continue;
     }
 
