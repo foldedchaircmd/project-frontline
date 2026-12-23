@@ -26,6 +26,15 @@
 - Scenario validation returns structured issue codes and subjects so tools and future editors can report errors without parsing messages.
 - The 12-province test theatre is invented fixture data, not historical content.
 
+## Faction and scenario definitions (Task 2c-scenario)
+
+- `FactionDefinition` extends the existing stable-ID/name faction contract with a display colour and an optional external historical country identifier. Generated factions can omit the historical identifier.
+- `ScenarioDefinition` records a stable scenario ID, title, Gregorian calendar start date, theatre ID, participating factions and their capital province IDs, plus province-to-faction starting ownership.
+- Scenario ownership is separate from geographic province identity. Ownership entries are scenario state; provinces omitted from the ownership map are neutral or unowned.
+- `validateScenario` is pure and returns structured issue codes and subjects. It checks scenario identity/title/date and theatre reference; faction catalogue IDs; duplicate/unknown participants; missing or nonexistent capitals; capital ownership; unknown ownership provinces/factions; and ownership by non-participating factions.
+- The validator accepts neutral provinces by omission. It does not validate CSS colour syntax or cross-scenario ID uniqueness; those belong to a future catalogue/content layer.
+- This is a data contract only. The current `Theatre` / `Province.ownerId` test model and runtime map are not yet migrated to or populated from dated `ScenarioDefinition` data.
+
 ## Simulation rules
 
 - Keep simulation rules independent of rendering.
@@ -69,7 +78,7 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 ## Geographic provinces
 
 - Province boundaries use Natural Earth 1:10m Admin-1 States/Provinces, pinned to v5.1.2 and verified by source SHA-256.
-- The committed runtime asset is public/geo/provinces/provinces.json. The worldwide source GeoJSON is fetched in memory by scripts/build-provinces.mjs and is not stored under public/.
+- The committed runtime asset is `public/geo/provinces/provinces.json`. The worldwide source GeoJSON is fetched in memory by `scripts/build-provinces.mjs` and is not stored under `public/`.
 - Polygon and MultiPolygon coordinate nesting follows GeoJSON exactly. Interior rings are retained as holes; geometry is not clipped to the map window, so the Canvas viewport performs visual clipping without altering topology.
 - Feature selection uses at least one source vertex inside the map extent plus a 1° margin. Coordinates are rounded to 0.001° for the strategic map.
 - Natural Earth Admin-1 is modern administrative geography, not a reconstruction of borders or subdivisions in 1914–1945. It must not be treated as a historical ownership scenario without a separate dated political dataset.
