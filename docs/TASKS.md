@@ -27,7 +27,10 @@
   - [x] 5b. Automatically calculate formation demand, allocate local stores by player-set priority, dispatch finite convoys over deterministic routes, and deliver into forward reserves.
   - [x] 5c. Report delivered coverage and supply readiness; critically low coverage/readiness halts an advance. Draw routes and in-transit convoys on the map with a selected-formation logistics readout.
   - [x] 5d. Replenish city/depot supply stocks from autonomous city and industrial output; provide player actions to build and relocate forward depots and repair structural route damage using engineering points.
-  - [ ] 5e. Add unit-specific fuel/ammunition/food classes, convoy and infrastructure security, enemy route interdiction/raiding, and supply-aware execution of fallback/retreat orders.
+  - [ ] 5e. Extend logistics into distinct supply classes and protected operational movement.
+    - [x] 5e-a. Track food, ammunition and fuel independently; give infantry, motorized, armour and artillery distinct demand profiles; make food and required fuel affect movement while ammunition coverage is exposed for combat.
+    - [ ] 5e-b. Add convoy escort, route security, enemy raids and shipment losses with clear interdiction/ambush feedback.
+    - [ ] 5e-c. Execute fallback and retreat orders against legal routes, available reserves and unit readiness.
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

@@ -14,6 +14,8 @@ A first automatic logistics loop now runs beside the formation simulation. Forma
 
 Cities now replenish source stocks autonomously and generate engineering points. The player can build forward depots in eligible friendly sectors, relocate depots while leaving a junction at the old site, and repair structural damage to friendly roads and railways. Engineering points are spent on these works; repairs do not remove enemy interdiction.
 
+Food, ammunition and fuel are tracked as separate supply classes. Infantry, motorized, armour and artillery use different demand profiles. Food and required fuel affect movement and readiness; ammunition availability is exposed separately for later combat effects. Commodity convoys share road and rail throughput with the general supply system and are individually marked on the map.
+
 This is still a synthetic command-and-logistics exercise, not the finished game or its intended map scale. City/industry production, engineering output, construction costs and route distances are abstract gameplay figures, not historical data. The network is not generated from real road/rail geography. Convoy escort/raiding, infrastructure protection, separate fuel/ammunition/food, supply-aware retreat execution, combat, autonomous city populations, full industrial economy, diplomacy and AI remain unimplemented. The formations and network fixtures use presentation-only anchors over the modern Europe atlas; they are not historical deployments, actual province centroids or political borders. The current operation plans are command records, not an executing operational AI. No dated historical ownership is assigned.
 
 ## Requirements
