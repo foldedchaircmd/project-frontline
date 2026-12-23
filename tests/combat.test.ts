@@ -1,0 +1,175 @@
+import { describe, expect, it } from "vitest";
+import { testFormationState } from "../src/data/testFormations";
+import { testSupplyState } from "../src/data/testSupplyNetwork";
+import { testSupplyCommodityState } from "../src/data/testSupplyCommodities";
+import { testTheatre } from "../src/data/testTheatre";
+import {
+  ATTACK_PREPARATION_TICKS,
+  createCombatState,
+  resolveBattle,
+  stepCombat,
+  type CombatParticipantInput,
+} from "../src/sim/combat";
+import {
+  issueAttackOrder,
+  stepInfantryFormations,
+} from "../src/sim/formation";
+import type { SupplyState } from "../src/sim/supply";
+import type { SupplyCommodityState } from "../src/sim/supplyClasses";
+
+const attacker = testFormationState.formations.find((unit) => unit.id === "west-infantry-1")!;
+const defender = testFormationState.formations.find((unit) => unit.id === "east-infantry-1")!;
+
+function participant(
+  formation: typeof attacker,
+  readinessPercent = 100,
+  combatCoveragePercent = 100,
+): CombatParticipantInput {
+  return { formation, readinessPercent, combatCoveragePercent };
+}
+
+function readyGeneralSupply(): SupplyState {
+  return {
+    ...testSupplyState,
+    reports: {
+      [attacker.id]: {
+        formationId: attacker.id, provinceId: attacker.provinceId,
+        requestedUnits: 12, deliveredUnits: 12, coveragePercent: 100,
+        reserveUnits: 36, readinessPercent: 100,
+      },
+      [defender.id]: {
+        formationId: defender.id, provinceId: defender.provinceId,
+        requestedUnits: 12, deliveredUnits: 12, coveragePercent: 100,
+        reserveUnits: 36, readinessPercent: 100,
+      },
+    },
+  };
+}
+
+function readyClassSupply(): SupplyCommodityState {
+  const status = {
+    food: { requested: 12, delivered: 12, coveragePercent: 100, reserveUnits: 24 },
+    ammunition: { requested: 6, delivered: 6, coveragePercent: 100, reserveUnits: 12 },
+    fuel: { requested: 0, delivered: 0, coveragePercent: 100, reserveUnits: 0 },
+  };
+  const report = (formationId: string, provinceId: string) => ({
+    formationId, provinceId, byCommodity: status,
+    movementCoveragePercent: 100, combatCoveragePercent: 100, readinessPercent: 100,
+  });
+  return {
+    ...testSupplyCommodityState,
+    reports: {
+      [attacker.id]: report(attacker.id, attacker.provinceId),
+      [defender.id]: report(defender.id, defender.provinceId),
+    },
+  };
+}
+
+describe("deterministic battle calculation", () => {
+  it("accounts for terrain, holding posture, readiness and ammunition coverage", () => {
+    const base = {
+      id: "battle-test", tick: 1, targetProvinceId: "p07",
+      attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker)],
+      defenders: [participant(defender)],
+    };
+    const plains = resolveBattle({ ...base, terrain: "plains" });
+    const mountains = resolveBattle({ ...base, terrain: "mountains" });
+    const lowAmmunition = resolveBattle({
+      ...base,
+      terrain: "plains",
+      attackers: [participant(attacker, 100, 20)],
+    });
+
+    expect(mountains.defenderPower).toBeGreaterThan(plains.defenderPower);
+    expect(lowAmmunition.attackerPower).toBeLessThan(plains.attackerPower);
+    expect(mountains.causes.some((cause) => cause.includes("mountains"))).toBe(true);
+    expect(lowAmmunition.causes.some((cause) => cause.includes("ammunition"))).toBe(true);
+    expect(plains.outcome).toBe("defender-holds");
+  });
+
+  it("returns identical reports for identical battle inputs", () => {
+    const input = {
+      id: "battle-deterministic", tick: 12, targetProvinceId: "p07",
+      terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker, 76, 55)],
+      defenders: [participant(defender, 90, 88)],
+    };
+    expect(resolveBattle(input)).toEqual(resolveBattle(input));
+  });
+
+  it("records an unopposed engagement without inventing defender casualties", () => {
+    const report = resolveBattle({
+      id: "battle-empty", tick: 3, targetProvinceId: "p07", terrain: "plains",
+      attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [participant(attacker)],
+      defenders: [],
+    });
+    expect(report.outcome).toBe("unopposed");
+    expect(report.attackerLosses).toBe(0);
+    expect(report.defenderLosses).toBe(0);
+  });
+});
+
+describe("attack preparation and battle application", () => {
+  it("rejects friendly or non-adjacent attack targets", () => {
+    expect(() => issueAttackOrder(testFormationState, testTheatre, attacker.id, "p05"))
+      .toThrow("hostile-held");
+    expect(() => issueAttackOrder(testFormationState, testTheatre, attacker.id, "p12"))
+      .toThrow("adjacent province");
+  });
+
+  it("prepares for four ticks, resolves an engagement and applies actual casualties", () => {
+    const ordered = issueAttackOrder(testFormationState, testTheatre, attacker.id, "p07");
+    let prepared = ordered;
+    for (let tick = 0; tick < ATTACK_PREPARATION_TICKS; tick += 1) {
+      prepared = stepInfantryFormations(prepared, testTheatre);
+    }
+    expect(prepared.formations.find((unit) => unit.id === attacker.id)?.order)
+      .toMatchObject({ type: "attack", targetProvinceId: "p07", preparationTicks: 4 });
+    expect(prepared.formations.find((unit) => unit.id === attacker.id)?.provinceId).toBe("p06");
+
+    const general = readyGeneralSupply();
+    const classes = readyClassSupply();
+    const result = stepCombat(
+      prepared,
+      testTheatre,
+      general,
+      classes,
+      createCombatState(),
+      ATTACK_PREPARATION_TICKS,
+    );
+    const battle = result.combat.reports[0];
+    expect(battle).toMatchObject({
+      targetProvinceId: "p07",
+      attackerFormationIds: [attacker.id],
+      defenderFormationIds: [defender.id],
+      outcome: "defender-holds",
+    });
+    expect(battle?.attackerLosses).toBeGreaterThan(0);
+    expect(battle?.defenderLosses).toBeGreaterThan(0);
+    expect(result.formations.formations.find((unit) => unit.id === attacker.id))
+      ?.toMatchObject({ provinceId: "p06", order: { type: "hold" } });
+    expect(result.formations.formations.find((unit) => unit.id === defender.id)?.personnel)
+      .toBeLessThan(defender.personnel);
+    expect(result.formations.formations.find((unit) => unit.id === defender.id)?.organisation)
+      .toBeLessThan(defender.organisation);
+    expect(testFormationState.formations.find((unit) => unit.id === attacker.id)?.personnel)
+      .toBe(attacker.personnel);
+  });
+
+  it("does not resolve an engagement before preparation is complete", () => {
+    const ordered = issueAttackOrder(testFormationState, testTheatre, attacker.id, "p07");
+    const result = stepCombat(
+      ordered,
+      testTheatre,
+      readyGeneralSupply(),
+      readyClassSupply(),
+      createCombatState(),
+      1,
+    );
+    expect(result.combat.reports).toHaveLength(0);
+    expect(result.formations.formations.find((unit) => unit.id === attacker.id)?.order)
+      .toMatchObject({ type: "attack", preparationTicks: 0 });
+  });
+});
