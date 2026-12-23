@@ -293,3 +293,39 @@ describe("city production and engineering works", () => {
     expect(first.shipments.some((shipment) => shipment.destinationNodeId === "depot")).toBe(false);
   });
 });
+
+
+describe("forward depot replenishment chain", () => {
+  it("restocks a forward depot automatically and makes its stock available for onward delivery", () => {
+    const network = createSupplyState(testTheatre, [
+      {
+        id: "city", provinceId: "p05", factionId: "west", kind: "city",
+        initialStoredSupply: 0, storageCapacity: 100,
+        source: {
+          initialStock: 180, stockCapacity: 240, dispatchCapacityPerTick: 100,
+          productionPerTick: 0, constructionPointsPerTick: 0,
+        },
+      },
+      {
+        id: "depot", provinceId: "p06", factionId: "west", kind: "depot",
+        initialStoredSupply: 0, storageCapacity: 80,
+        source: {
+          initialStock: 0, stockCapacity: 160, dispatchCapacityPerTick: 80,
+          restockTarget: 80,
+        },
+      },
+      { id: "front", provinceId: "p09", factionId: "west", kind: "junction",
+        initialStoredSupply: 0, storageCapacity: 100 },
+    ], [
+      edge("city-depot", "city", "depot", { travelTicks: 1, capacityPerTick: 80 }),
+      edge("depot-front", "depot", "front", { travelTicks: 1, capacityPerTick: 80 }),
+    ], { west: 10 });
+
+    const formation = { id: "front-regiment", factionId: "west", provinceId: "p09", personnel: 900 };
+    const first = stepSupplyNetwork(network, [formation], 1);
+    expect(first.shipments.some((item) => item.destinationNodeId === "depot")).toBe(true);
+    const second = stepSupplyNetwork(first, [formation], 2);
+    expect(second.nodes.find((item) => item.id === "depot")?.source?.stock).toBe(80);
+    expect(second.shipments.some((item) => item.originNodeId === "depot")).toBe(true);
+  });
+});

@@ -7,7 +7,7 @@ const nodes: readonly SupplyNodeInput[] = [
   { id: "west-north", provinceId: "p02", factionId: "west", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-west", provinceId: "p03", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
   { id: "east-pass", provinceId: "p04", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 160 },
-  { id: "west-depot", provinceId: "p05", factionId: "west", kind: "depot", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 1200, stockCapacity: 1500, dispatchCapacityPerTick: 120 } },
+  { id: "west-depot", provinceId: "p05", factionId: "west", kind: "depot", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 1200, stockCapacity: 1500, dispatchCapacityPerTick: 120, restockTarget: 500 } },
   { id: "west-meadow", provinceId: "p06", factionId: "west", kind: "junction", initialStoredSupply: 0, storageCapacity: 180 },
   { id: "east-field", provinceId: "p07", factionId: "east", kind: "junction", initialStoredSupply: 0, storageCapacity: 180 },
   { id: "east-port", provinceId: "p08", factionId: "east", kind: "port", initialStoredSupply: 0, storageCapacity: 240, source: { initialStock: 1200, stockCapacity: 1500, dispatchCapacityPerTick: 120 } },
