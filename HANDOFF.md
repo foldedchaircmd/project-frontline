@@ -4,7 +4,7 @@
 - Date: 2026-12-23
 - Agent/session: Claude session 1 foundation package, transferred and published by ChatGPT
 - Repository and branch: `foldedchaircmd/project-frontline`, `main`
-- Latest commit: update this line after the next repository change
+- Latest repository commit before this handoff refresh: `0f2e162bc8e7b15aec71934fe8ea00c490405ef0`
 - Working tree: clean after the foundation files are committed
 
 ## Current project state
@@ -16,7 +16,7 @@
 - Unpacked and verified the session-one ZIP.
 - Published `README.md`, `docs/TECHNICAL_DESIGN.md`, `docs/GAME_DESIGN.md`, `docs/HISTORICAL_SOURCES.md`, and `docs/TASKS.md` to the repository.
 - Recorded the anti-template presentation standard in `docs/GAME_DESIGN.md`.
-- The full Claude master prompt is supplied separately with the session package; copy it into the repository as `PROJECT_FRONTLINE_CLAUDE_MASTER_PROMPT.md` if it is not present.
+- Clarified in `README.md` that the full Claude Code master prompt is supplied separately and has not yet been committed.
 
 ## Verification
 - ZIP archive: extraction completed without errors; 8 entries listed, including the `docs/` directory.
