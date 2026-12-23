@@ -8,6 +8,9 @@ describe("renderMapScreen", () => {
     expect(markup).toContain("<h1>Project Frontline</h1>");
     expect(markup).toContain('<canvas tabindex="0"');
     expect(markup).toContain('data-zoom="fit"');
+    expect(markup).toContain('data-plan-kind="defensive-line"');
+    expect(markup).toContain('data-plan-kind="offensive-axis"');
+    expect(markup).toContain('data-confirm-plan');
   });
 
   it("states the data source and what the map lacks", () => {
