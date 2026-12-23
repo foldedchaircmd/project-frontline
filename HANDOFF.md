@@ -2,61 +2,47 @@
 
 ## Session snapshot
 - Date: 2026-12-23
-- Agent/session: Task 2a scaffold completion
+- Agent/session: Task 2b province model and validation
 - Repository and branch: `foldedchaircmd/project-frontline`, `main`
-- Latest repository commit before this handoff refresh: `e28edc909b5d094832b206c777aadc81d7f43114`
-- Working tree: clean after GitHub commits
-- Next task: 2b — province data and adjacency rules
+- Base commit: `eef8334dcbf990f165391980e1c92f1bff4b8822`
+- Implementation commit: recorded in Git history after this handoff commit
+- Current milestone: Task 2b complete; next is Task 2c
 
 ## Current project state
-- Implemented: a minimal Vite + TypeScript + Vitest application scaffold.
-- Current screen: branded Project Frontline development shell; reports “No theatre loaded. Seed 1.”
-- Not implemented: theatre/map data, province graph, game simulation, units, combat, AI, economy, diplomacy or saving.
-- Single-player prototype remains the priority; multiplayer is deferred.
+- Vite + TypeScript + Vitest scaffold is in place.
+- Added a 12-province invented test theatre with two factions, six provinces per faction, and all six supported terrain types.
+- Added reusable theatre validation for IDs, owners, terrain, neighbour references, duplicate/self links, reciprocal adjacency and connectivity.
+- No map rendering, province selection, unit movement, combat, AI, economy, cities or diplomacy systems have been implemented.
 
-## Work completed in Task 2a
-- Added `package.json`, regenerated and committed `package-lock.json`.
-- Current baseline tools: Vite 8.4.5, TypeScript 7.1.2, Vitest 5.1.2.
-- Kept the application framework-free: plain TypeScript, HTML and CSS; no React or component framework.
-- Added `src/sim/initialState.ts` for a small, validated initial state.
-- Added `src/ui/renderInitialScreen.ts` and `src/main.ts` for the initial screen.
-- Added strict TypeScript configuration and responsive base styling.
-- Added tests for initial state validation and initial-screen markup.
-- Added GitHub Actions CI to install, test, build, audit dependencies and refresh the lockfile.
-- Removed the old React-specific scaffold files and the inherited unused dependency tree.
-- Updated `README.md` and marked Task 2a complete in `docs/TASKS.md`.
-
-## Upload note
-The ZIP uploaded at the beginning of this session was not the claimed Session 2 project ZIP. It contained only the earlier documentation package (README, master prompt, handoff and docs) and had no `src/`, `tests/`, `package.json`, Vite configuration or lockfile. The missing scaffold was therefore created directly in this repository; no missing source files were assumed to exist in the uploaded archive.
+## Work completed in Task 2b
+- Added `src/sim/province.ts`: faction, province, theatre and structured validation issue types, plus `validateTheatre`.
+- Added `src/data/testTheatre.ts`: 12 invented provinces arranged as 3 rows of 4; 6 owned by `west`, 6 by `east`.
+- Added `tests/province.test.ts`: valid and invalid fixture coverage, disconnected graph coverage, one-way edge handling, supported terrain coverage and ownership balance.
+- Updated `tsconfig.json` so both source and tests are type-checked.
+- Updated `README.md`, `docs/TASKS.md` and `docs/TECHNICAL_DESIGN.md`.
+- Hardened validation beyond the supplied ZIP by rejecting blank/whitespace faction, province and neighbour IDs. Connectivity only follows reciprocal edges.
 
 ## Verification
-- GitHub Actions run: [Project checks #15](https://github.com/foldedchaircmd/project-frontline/actions/runs/51258415536)
-- Node.js: 22.12.0; npm: 10.9.0.
-- `npm install --package-lock-only`: passed; generated a fresh lockfile from the minimal manifest.
-- `npm ci`: passed; 39 packages added, 40 audited.
-- `npm test`: passed; 2 test files, 5 tests.
-- `npm run build`: passed; Vite 8.4.5 production bundle generated.
-- `npm audit --audit-level=high`: passed; 0 vulnerabilities.
-- Note: the CI job generated the clean lockfile, ran the checks against it, then committed it as `bce236d829141470c0038750a8f3128c7e951e2c` with `[skip ci]`. The tested lockfile is the one now on `main`.
-- Manual browser visual inspection at 1366×768 has not yet been performed. Responsive styles exist, but do not claim visual sign-off.
+- Source ZIP: `project-frontline-task2b.zip` inspected; contained the expected 7 source/documentation files.
+- The ZIP's reported local results (not independently accepted as GitHub CI): 3 test files / 18 tests, build passed, audit reported zero vulnerabilities, browser opened at 1366×768.
+- This repository's GitHub Actions run for the integrated commit must be checked before treating the changes as verified.
+- No map visual sign-off is claimed; this task does not render the provinces.
 
-## Decisions and constraints
-- Keep simulation rules independent from rendering.
-- Use stable string IDs for provinces, factions, units and cities.
-- Use deterministic seeded data where appropriate.
-- Planned map renderer: Canvas 2D; keep map interactions and game rules outside the renderer.
-- Preserve the deliberate, human-authored presentation standard in `docs/GAME_DESIGN.md`: avoid generic AI copy, template dashboards, arbitrary cards, excessive rounded UI, gradients, glow and decorative badges.
-- Historical data must be sourced and distinguished from gameplay abstraction.
-- The first historical scenario (war, year, theatre and factions) remains undecided.
+## Known limitations
+- The 12 provinces are invented fixture data, not a historical theatre.
+- The test theatre is not loaded by the application screen.
+- There is no province geometry, city model or city marker yet.
+- The current starter-screen status text says “SIMULATION ENGINE INITIALIZED”; replace it when the theatre/map screen is implemented, because the full simulation is not present.
+- Historical scenario selection remains undecided.
 
-## Next session — task 2b
-1. Read this handoff, `docs/GAME_DESIGN.md`, `docs/TECHNICAL_DESIGN.md` and `docs/TASKS.md`; inspect the current repository before editing.
-2. Implement roughly 12 test provinces with terrain, owner and adjacency.
-3. Keep the first region intentionally compact and readable; it is a test theatre, not a full historical world map.
-4. Validate unique IDs, symmetric adjacency, no self-neighbours and complete reachability from the selected starting province.
-5. Add tests for all those invariants and make sure the dataset is easy to replace with researched historical scenario data later.
-6. Do not start province rendering or click interactions yet; those are tasks 2c and 2d.
-7. Run `npm ci`, `npm test`, `npm run build` and `npm audit --audit-level=high`; update this handoff with exact results.
+## Next task: 2c — strategic map rendering
+1. Read this handoff plus `docs/GAME_DESIGN.md`, `docs/TECHNICAL_DESIGN.md` and `docs/TASKS.md`.
+2. Inspect the current repository and existing province data before editing.
+3. Draw the 12 provinces using the 3×4 fixture layout from `src/data/testTheatre.ts`.
+4. Keep geometry, faction colour mapping and drawing code in `src/ui/`; do not put rendering properties into the simulation model.
+5. Use restrained, distinctive cartography and clear faction fills/borders. Mark the two urban provinces as settlements without inventing a city simulation.
+6. Verify that borders and urban markers remain readable at 1366×768. Do not add province click interactions yet; that is Task 2d.
+7. Run `npm ci`, `npm test`, `npm run build` and `npm audit --audit-level=high`, then update this handoff with exact results.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from the current repository. Read `HANDOFF.md` and the design/task documents, verify the current main branch and work only on Task 2b: define a compact test theatre with about 12 provinces, terrain, owners and adjacency, then test unique IDs, symmetric adjacency, no self-neighbours and connectivity. Keep simulation data independent from rendering. Do not start Canvas rendering, province selection, combat or AI. Run all checks, preserve the clean dependency audit, and update `HANDOFF.md` before stopping.
+Continue Project Frontline from the current `main` branch. Read `HANDOFF.md` and the design/task documents, verify the actual repository state, and work only on Task 2c: render the 12 test provinces as a readable strategic map with ownership colours and clear urban settlement markers. Keep layout and rendering in `src/ui/`, preserve the domain/data separation, and avoid generic dashboard styling. Do not implement province clicks, movement, combat or AI. Run all checks, inspect the page at 1366×768, and update the handoff before stopping.

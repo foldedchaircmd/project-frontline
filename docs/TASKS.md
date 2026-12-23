@@ -3,7 +3,7 @@
 - [x] 1. Repository audit and foundation documents
 - [ ] 2. Map and scenario foundation
   - [x] 2a. Scaffold Vite + TypeScript + Vitest. Verified by GitHub Actions: `npm ci`, `npm test` (5 tests) and `npm run build` pass; `npm audit` reports 0 vulnerabilities.
-  - [ ] 2b. About 12 test provinces with terrain, owner and adjacency. Done when a test confirms adjacency is symmetric, IDs are unique and every province is reachable.
+  - [x] 2b. About 12 test provinces with terrain, owner and adjacency. Validates non-empty/unique faction and province IDs, valid owners and terrain, neighbour references, no self/repeated neighbours, symmetric adjacency and connectivity through reciprocal links.
   - [ ] 2c. Draw the provinces, coloured by owner. Done when borders and cities are readable at 1366×768.
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state

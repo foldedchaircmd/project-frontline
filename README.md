@@ -4,9 +4,9 @@ A historically grounded strategy game set in the 1914–1945 era. The intended f
 
 ## Current state
 
-The repository has a working Vite + TypeScript + Vitest scaffold. The current screen is only a development shell: no theatre map, province data, simulation rules, units, AI or campaign content have been implemented yet.
+The repository has a Vite + TypeScript + Vitest scaffold and a validated 12-province test theatre. The theatre is invented test data, not a historical scenario. The current screen remains a development shell; province rendering, units, combat and AI have not been implemented.
 
-The application deliberately uses plain TypeScript, HTML and CSS as its starting point. The map renderer is intended to be built separately with Canvas 2D; no UI framework is required for the current foundation.
+The application uses plain TypeScript, HTML and CSS. Simulation models and scenario data are kept separate from presentation. The map renderer is planned as Canvas 2D.
 
 ## Requirements
 
@@ -20,8 +20,9 @@ npm ci
 npm run dev
 npm test
 npm run build
+npm audit --audit-level=high
 ```
 
-Task 2a was verified with GitHub Actions: 2 test files / 5 tests passed, the production build completed, and `npm audit` reported 0 vulnerabilities.
+Task 2a and Task 2b are implemented. GitHub Actions is the authoritative record for the latest verification results.
 
-Next: Task 2b — define a small connected test theatre with terrain, ownership and symmetric province adjacency.
+Next: Task 2c — draw the twelve provinces, coloured by faction ownership, with legible borders and urban markers at 1366×768.

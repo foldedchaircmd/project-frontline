@@ -1,20 +1,39 @@
 # Technical design
 
-## Audit (2026-12-23)
-The repository was initially empty. The session-one foundation documents are now committed; there is still no game code, package manifest, build script or open issue.
+## Current baseline
 
-## Proposed stack (not yet built)
-- TypeScript, Vite, Canvas 2D for the map, plain HTML/CSS for panels, Vitest for tests.
-- Why: runs in a browser, is light on modest hardware, and the simulation can be tested without rendering.
-- Revisit the renderer only if profiling shows Canvas 2D is too slow.
+- Browser application: Vite + TypeScript.
+- Tests: Vitest.
+- UI: plain HTML and CSS; no component framework.
+- Planned strategic-map renderer: Canvas 2D.
+- Node.js requirement: 22.12.0 or newer.
 
-## Layout
-- `src/sim/`: rules and state; no DOM imports.
-- `src/data/`: factions, provinces, units, scenarios.
-- `src/ai/`: reads and orders through the same interface as the player.
-- `src/ui/`: rendering and input.
+## Source layout
 
-## Rules
-- Fixed simulation tick, independent of frame rate.
-- Stable string IDs; seeded randomness.
-- Save data carries a version number.
+- `src/sim/`: domain models and simulation rules. No DOM or rendering imports.
+- `src/data/`: scenario data such as factions, provinces, units and cities.
+- `src/ui/`: rendering, layout and input handling.
+- `tests/`: model and simulation tests.
+
+## Province model (Task 2b)
+
+- Factions are referenced by stable string IDs.
+- Provinces contain stable IDs, names, terrain, owner IDs and neighbour IDs.
+- Neighbour links must be reciprocal.
+- Connectivity is evaluated through reciprocal links, not one-way references.
+- Scenario validation returns structured issue codes and subjects so tools and future editors can report errors without parsing messages.
+- The 12-province test theatre is invented fixture data, not historical content.
+
+## Simulation rules
+
+- Keep simulation rules independent of rendering.
+- Use stable string IDs for provinces, factions, units and cities.
+- Use deterministic seeded data where appropriate.
+- Future time progression should use a fixed simulation tick independent of frame rate.
+- Save data should carry a version number.
+
+## Design constraints
+
+- Prefer a compact, legible strategic map and purpose-built interfaces.
+- Avoid generic dashboard patterns, robotic copy, gratuitous gradients/glow and decorative UI.
+- Historical data must be sourced and distinguished from gameplay abstractions.
