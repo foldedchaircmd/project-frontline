@@ -206,6 +206,7 @@ describe("formations in the fixed-step simulation runner", () => {
     expect(runtime.world.tick).toBe(TICKS_PER_PROVINCE_ADVANCE);
     expect(runtime.world.data.formations.map((item) => [item.id, item.provinceId])).toEqual([
       ["west-infantry-1", "p05"],
+      ["west-infantry-2", "p05"],
       ["east-infantry-1", "p08"],
     ]);
     expect(runtime.world.data.formations.every((item) => item.order.type === "hold")).toBe(true);
