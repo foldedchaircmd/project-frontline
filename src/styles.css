@@ -266,3 +266,33 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   font-size: 0.72rem;
   letter-spacing: normal;
 }
+
+
+.supply-command {
+  margin-top: 9px;
+  padding-top: 7px;
+  border-top: 1px solid rgba(58,45,30,0.45);
+}
+.supply-command label {
+  display: block;
+  margin: 5px 0 4px;
+  font-size: 0.65rem;
+  letter-spacing: 0.08em;
+  opacity: 0.78;
+}
+.supply-command select {
+  width: 100%;
+  min-height: 29px;
+  padding: 3px 6px;
+  border: 1px solid rgba(58,45,30,0.55);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+}
+.supply-command p {
+  margin: 5px 0 0;
+  font-size: 0.67rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.76;
+}

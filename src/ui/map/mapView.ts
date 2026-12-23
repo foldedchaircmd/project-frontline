@@ -26,6 +26,14 @@ import type { OperationState } from "../../sim/operationPlan";
 import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
+import { testSupplyState } from "../../data/testSupplyNetwork";
+import {
+  getFormationSupplyPriority,
+  setFormationSupplyPriority,
+  stepSupplyNetwork,
+  type SupplyState,
+} from "../../sim/supply";
+import { drawSupplyNetwork } from "./supplyLayer";
 import {
   drawInfantryFormations,
   hitTestInfantryFormation,
@@ -40,6 +48,7 @@ import { buildPaths, drawMap, scaleBar, FONT } from "./drawMap";
 interface ExerciseWorld {
   readonly formations: FormationState;
   readonly operations: OperationState;
+  readonly supply: SupplyState;
 }
 
 export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
@@ -67,16 +76,21 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let runtime = createSimulationRuntime<ExerciseWorld>({
     formations: testFormationState,
     operations: createOperationState(),
+    supply: testSupplyState,
   });
 
   const formations = () => runtime.world.data.formations.formations;
   const selectedFormation = () =>
     formations().find((formation) => formation.id === selectedFormationId);
 
-  const stepWorld = (world: ExerciseWorld): ExerciseWorld => ({
-    ...world,
-    formations: stepInfantryFormations(world.formations, testTheatre),
-  });
+  const stepWorld = (world: ExerciseWorld, nextTick: number): ExerciseWorld => {
+    const supply = stepSupplyNetwork(world.supply, world.formations.formations, nextTick);
+    return {
+      ...world,
+      supply,
+      formations: stepInfantryFormations(world.formations, testTheatre, supply.reports),
+    };
+  };
 
   const updateFormationState = (next: FormationState) => {
     runtime = {
@@ -101,6 +115,11 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const planAssignmentListElement = root.querySelector<HTMLElement>("[data-plan-assignments]");
   const fallbackParentSelect = root.querySelector<HTMLSelectElement>("[data-fallback-parent]");
   const fallbackParentWrap = root.querySelector<HTMLElement>("[data-fallback-parent-wrap]");
+  const supplyPrioritySelect = root.querySelector<HTMLSelectElement>("[data-supply-priority]");
+  const supplyCoverageElement = root.querySelector<HTMLElement>("[data-supply-coverage]");
+  const supplyReadinessElement = root.querySelector<HTMLElement>("[data-supply-readiness]");
+  const supplyReserveElement = root.querySelector<HTMLElement>("[data-supply-reserve]");
+  const supplyTrafficElement = root.querySelector<HTMLElement>("[data-supply-traffic]");
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
@@ -151,6 +170,32 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       if (advanceButton) advanceButton.disabled = !targetSelect || targetSelect.disabled;
       if (holdButton) holdButton.disabled = formation.order.type === "hold" &&
         formation.movementProgressTicks === 0;
+
+      const supplyReport = runtime.world.data.supply.reports[formation.id];
+      if (supplyCoverageElement) {
+        supplyCoverageElement.textContent = supplyReport
+          ? supplyReport.coveragePercent + "% · " + supplyReport.deliveredUnits + "/" + supplyReport.requestedUnits
+          : "AWAITING FIRST TICK";
+      }
+      if (supplyReadinessElement) {
+        supplyReadinessElement.textContent = supplyReport ? supplyReport.readinessPercent + "%" : "—";
+      }
+      if (supplyReserveElement) {
+        supplyReserveElement.textContent = supplyReport
+          ? supplyReport.reserveUnits.toLocaleString("en-US") + " units"
+          : "—";
+      }
+      if (supplyPrioritySelect) {
+        supplyPrioritySelect.value = String(getFormationSupplyPriority(runtime.world.data.supply, formation.id));
+      }
+      if (supplyTrafficElement) {
+        const active = runtime.world.data.supply.shipments.filter((shipment) =>
+          shipment.factionId === formation.factionId,
+        );
+        const units = active.reduce((sum, shipment) => sum + shipment.amount, 0);
+        supplyTrafficElement.textContent = active.length + " convoy(s) in transit · " +
+          units.toLocaleString("en-US") + " units";
+      }
     }
 
     root.querySelectorAll<HTMLButtonElement>("[data-select-formation]").forEach((button) => {
@@ -654,6 +699,25 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     });
   });
 
+  supplyPrioritySelect?.addEventListener("change", () => {
+    const formation = selectedFormation();
+    const priority = Number(supplyPrioritySelect.value);
+    if (!formation || ![1, 2, 3].includes(priority)) return;
+    const supply = setFormationSupplyPriority(
+      runtime.world.data.supply,
+      formation.id,
+      priority as 1 | 2 | 3,
+    );
+    runtime = {
+      ...runtime,
+      world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
+    };
+    const label = priority === 3 ? "High" : priority === 1 ? "Low" : "Normal";
+    commandMessage = label + " supply priority set for " + formation.id + ".";
+    refreshCommandPanel();
+    dirty = true;
+  });
+
   holdButton?.addEventListener("click", () => {
     const formation = selectedFormation();
     if (!formation) return;
@@ -684,6 +748,15 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const render = () => {
     if (!camera) return;
     drawMap(ctx, map, camera, size, ratio);
+    drawSupplyNetwork(
+      ctx,
+      runtime.world.data.supply,
+      testMapPositions,
+      camera,
+      size,
+      ratio,
+      runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
+    );
     drawOperationPlans(
       ctx,
       runtime.world.data.operations.plans,

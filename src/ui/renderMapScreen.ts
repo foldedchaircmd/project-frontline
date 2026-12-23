@@ -39,6 +39,9 @@ export function renderMapScreen(): string {
           <dl>
             <div><dt>Strength</dt><dd data-personnel>900 / 900</dd></div>
             <div><dt>Organisation</dt><dd data-organisation>80%</dd></div>
+            <div><dt>Supply delivered</dt><dd data-supply-coverage>AWAITING FIRST TICK</dd></div>
+            <div><dt>Supply readiness</dt><dd data-supply-readiness>—</dd></div>
+            <div><dt>Local reserve</dt><dd data-supply-reserve>—</dd></div>
           </dl>
         </div>
 
@@ -48,6 +51,17 @@ export function renderMapScreen(): string {
           <select id="advance-target" data-advance-target></select>
           <button type="button" data-advance>Order advance</button>
         </div>
+
+        <section class="supply-command" aria-label="Supply priority">
+          <p class="section-kicker">LOGISTICS</p>
+          <label for="supply-priority">FORMATION SUPPLY PRIORITY</label>
+          <select id="supply-priority" data-supply-priority>
+            <option value="1">Low</option>
+            <option value="2" selected>Normal</option>
+            <option value="3">High</option>
+          </select>
+          <p data-supply-traffic>0 convoys in transit</p>
+        </section>
 
         <section class="operation-planning" aria-label="Operation planning">
           <p class="section-kicker">OPERATION PLANNING</p>
