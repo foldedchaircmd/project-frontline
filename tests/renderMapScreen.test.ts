@@ -17,6 +17,18 @@ describe("renderMapScreen", () => {
     expect(markup).toContain('data-select-formation="west-infantry-2"');
   });
 
+  it("exposes city-funded depot works and route repair controls", () => {
+    const markup = renderMapScreen();
+    expect(markup).toContain("data-engineering-points");
+    expect(markup).toContain("data-depot-build-target");
+    expect(markup).toContain("data-build-depot");
+    expect(markup).toContain("data-depot-source");
+    expect(markup).toContain("data-depot-relocate-target");
+    expect(markup).toContain("data-relocate-depot");
+    expect(markup).toContain("data-repair-route");
+    expect(markup).toContain("data-repair-route-button");
+  });
+
   it("states the data source and what the map lacks", () => {
     expect(renderMapScreen()).toContain("Natural Earth 1:10m");
     expect(renderMapScreen()).toContain("No relief or land cover yet.");

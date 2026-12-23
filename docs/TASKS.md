@@ -26,8 +26,8 @@
   - [x] 5a. Add a validated, faction-safe road/rail supply graph with city, depot and port sources, storage, stock and dispatch limits, route distance/travel time, damage and interdiction.
   - [x] 5b. Automatically calculate formation demand, allocate local stores by player-set priority, dispatch finite convoys over deterministic routes, and deliver into forward reserves.
   - [x] 5c. Report delivered coverage and supply readiness; critically low coverage/readiness halts an advance. Draw routes and in-transit convoys on the map with a selected-formation logistics readout.
-  - [ ] 5d. Connect source replenishment to autonomous city/industry production; add player construction, expansion, repair and protection of depots and transport infrastructure.
-  - [ ] 5e. Add unit-specific fuel/ammunition/food classes, route security and supply-aware execution of fallback/retreat orders.
+  - [x] 5d. Replenish city/depot supply stocks from autonomous city and industrial output; provide player actions to build and relocate forward depots and repair structural route damage using engineering points.
+  - [ ] 5e. Add unit-specific fuel/ammunition/food classes, convoy and infrastructure security, enemy route interdiction/raiding, and supply-aware execution of fallback/retreat orders.
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop

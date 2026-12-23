@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the first automatic road/rail supply loop. Supply implementation head `145918e924603ff54391723bf35ebabbbd477bb4` passed Actions run #51374947467; this handoff-only commit follows it.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning and the automatic road/rail supply and depot-works foundation. Task 5d implementation head `568caf4df17f0843a674de99480d55d8f931d685` passed Actions run #51377202051.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -37,19 +37,27 @@
 - Automatic supply model on PR #6: stable friendly supply nodes (junction/depot/city/port), road/rail edges, finite stock, storage and dispatch limits, distance, travel ticks, capacity, damage and interdiction.
 - Formations automatically generate personnel-scaled demand. Convoys are dispatched by deterministic route selection and move over fixed ticks; arriving cargo increases local reserves. Local allocation and restocking use player-set Low/Normal/High formation priority.
 - Formation reports expose requested/delivered supply, coverage, reserve and persistent readiness. Critical shortage pauses Advance. The map draws the synthetic network and moving convoy markers; selected-unit readout shows coverage/readiness/reserve and priority.
+- City supply sources replenish stock each tick up to capacity; city industry also accumulates faction engineering points. Forward depots can be restocked by convoys, and forward cargo can be dispatched onward.
+- Player logistics actions: build a forward depot (five points), relocate one (three points; leaves a junction at the old site and preserves connected routes), or repair up to 25 percentage points of structural route damage (two points). Relocation is blocked while a convoy uses that depot. Interdiction is not repaired.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership.
 
 ### Not implemented yet
 - No dated political ownership, historical deployment, or final playable map/scenario.
 - Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
 - Fallback creation does not execute a retreat or change ownership. Supply-aware retreat/route execution remains future work.
-- The current logistics fixture has no source stock replenishment from production, depot construction/relocation, route repair, escort/raiding or separate fuel/ammunition classes. It is not yet connected to historical roads/rails or real map geometry.
+- City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
+- There is no convoy escort/raiding, active route security, separate fuel/ammunition/food classes or supply-aware fallback execution. Test roads, route geometry, capacities and production rates remain synthetic.
 - Combat, AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
-- Objective: Task 5a–5c — establish automatic supply demand, deterministic road/rail convoy dispatch and delivery, readiness/movement effects, and map-level logistics presentation. Keep the wider source-production, depot construction/repair and combat interaction tasks open.
-- Added `src/sim/supply.ts` with validated faction-safe nodes/edges, finite source stock, local storage, deterministic shortest-time/shortest-distance path selection, shared edge/source dispatch capacities, travel-time shipments, damage/interdiction and per-formation delivery/readiness reports.
+- Objective: Task 5d — autonomous city supply replenishment and industrial engineering output; player-directed forward depot construction/relocation and structural repair of friendly supply routes.
+- Extended `src/sim/supply.ts` with city source stock production, industrial engineering-point generation, automatic depot restock targets, cargo delivery into forward depot source stock, legal depot-site discovery, depot construction/relocation and paid route repair.
+- Relocation preserves the former site's incident road/rail connections by leaving a junction behind, and it is blocked while convoys still reference the depot.
+- Updated `src/ui/map/mapView.ts`, `src/ui/renderMapScreen.ts` and `src/styles.css` with engineering-point readout, forward-depot construction, depot relocation and damaged-route repair controls.
+- Added tests for city production caps, engineering accumulation, connected-site eligibility, depot construction/relocation, active-convoy relocation safety, repair/interdiction separation and multi-stage depot resupply.
+- Updated README, task tracker, technical design and handoff. No physical geography, historical deployment or ownership data changed.
+- Original Task 5a–5c work remains in the branch:
 - Added `src/data/testSupplyNetwork.ts` as a wholly synthetic 12-province road/rail fixture with city/depot/port sources. Added tests for validation, hostile-node isolation, priorities, route choice, capacity damage, convoy travel/delivery, deterministic simulation and critical-shortage movement blocking.
 - Connected supply to the fixed-step map runtime. Formations request supply automatically; the UI displays route lines, moving convoy markers, supply coverage, readiness, local reserves and per-formation priority.
 - Updated `src/sim/formation.ts` so a critical supply/readiness shortage pauses an Advance order. This does not yet apply penalties to Hold formations or implement combat.
@@ -68,9 +76,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51374947467 passed on supply implementation head `145918e924603ff54391723bf35ebabbbd477bb4`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51374947467
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (15 test files / 122 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
-- The preceding two Task 5 runs exposed one readiness assertion expectation mismatch; the test was corrected to reflect the implemented rule (readiness falls for two undelivered ticks, then recovers one point on the first fully supplied tick). The final run above passed.
+- GitHub Actions Project checks run #51377202051 passed on Task 5d implementation head `568caf4df17f0843a674de99480d55d8f931d685`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51377202051
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test`, `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- Earlier Task 5d runs caught and corrected test-fixture and expectation issues: the sparse depot fixture was adjusted to leave a genuinely buildable sector, and the forward-depot test now accounts for a depot dispatching cargo onward after receiving it.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
@@ -88,10 +96,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: convoy marker interpolation, route-line legibility, selected-unit supply readouts and priority selector, alongside the existing operation controls.
-2. Continue Task 5: connect city/industry output to stock replenishment; add player-directed depot construction/relocation and route repair/upgrade; make vulnerable supply routes interact with enemy interdiction and security.
-3. Extend the supply model to fuel/ammunition and additional unit types, then make fallback execution and retreats use real route availability, reserve and readiness.
+1. Review the live browser at desktop and smaller window sizes: convoy marker interpolation, engineering works controls, legal depot-site choices, relocation and repair feedback, plus existing operation controls.
+2. Continue Task 5e: split supply into appropriate classes such as food, ammunition and fuel; add convoy/route protection and active enemy interdiction or raids.
+3. Make fallback execution and retreats use actual route availability, local reserves and formation readiness before starting combat.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify branch head, PR state and newest CI. Review the new linked fallback-line and withdrawal-path implementation, then move into Task 5: a deterministic supply network over roads/rail from depots, cities and ports, with capacity, distance, damage and interdiction. Connect delivered supply to formation readiness and movement before combat. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Review Task 5d autonomous city stock production, forward depot construction/relocation and road/rail repair. Then add unit-specific supply classes, route security/raiding and supply-aware fallback execution. Keep PRs #4 and #5 untouched; do not merge or force-push.
