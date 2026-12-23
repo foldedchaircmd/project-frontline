@@ -1,13 +1,9 @@
 import { defineConfig } from "vitest/config";
-import react from "@vitejs/plugin-react-swc";
 
 export default defineConfig({
-  plugins: [react()],
   test: {
-    environment: "jsdom",
-    globals: true,
-    setupFiles: "./tests/setup.ts",
-    include: ["tests/**/*.test.{ts,tsx}"],
+    environment: "node",
+    include: ["tests/**/*.test.ts"],
     clearMocks: true,
     restoreMocks: true,
   },
