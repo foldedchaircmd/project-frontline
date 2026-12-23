@@ -3,6 +3,9 @@ import type { SupplyDeliveryReport } from "./supply";
 
 export const INFANTRY_UNIT_TYPE = "infantry" as const;
 export const TICKS_PER_PROVINCE_ADVANCE = 4;
+export const ENTRENCHMENT_GAIN_PER_TICK = 2;
+export const ENTRENCHMENT_MINIMUM_SUPPLY_PERCENT = 50;
+export const ENTRENCHMENT_MINIMUM_READINESS_PERCENT = 25;
 
 export type FormationStatus = "holding" | "advancing" | "retreating" | "attacking";
 
@@ -34,6 +37,8 @@ export interface InfantryFormation {
   readonly maximumPersonnel: number;
   /** Organisation is a percentage from 0 to 100. */
   readonly organisation: number;
+  /** Dig-in level built while supplied and holding, from 0 to 100. */
+  readonly entrenchmentPercent?: number;
   readonly order: FormationOrder;
   /** Completed movement ticks towards the current adjacent destination. */
   readonly movementProgressTicks: number;
@@ -50,6 +55,7 @@ export interface NewInfantryFormation {
   readonly personnel: number;
   readonly maximumPersonnel: number;
   readonly organisation: number;
+  readonly entrenchmentPercent?: number;
 }
 
 function requireNonEmpty(value: string, label: string): void {
@@ -101,6 +107,8 @@ export function createInfantryFormation(
   requireIntegerRange(input.maximumPersonnel, 1, 1_000_000, "Maximum personnel");
   requireIntegerRange(input.personnel, 0, input.maximumPersonnel, "Personnel");
   requireIntegerRange(input.organisation, 0, 100, "Organisation");
+  const entrenchmentPercent = input.entrenchmentPercent ?? 0;
+  requireIntegerRange(entrenchmentPercent, 0, 100, "Entrenchment");
 
   const factionExists = theatre.factions.some((faction) => faction.id === input.factionId);
   if (!factionExists) throw new Error(`Unknown faction ID: ${input.factionId}`);
@@ -113,6 +121,7 @@ export function createInfantryFormation(
   return {
     ...input,
     unitType: INFANTRY_UNIT_TYPE,
+    entrenchmentPercent,
     order: { type: "hold" },
     movementProgressTicks: 0,
   };
@@ -135,8 +144,10 @@ export function createFormationState(
       personnel: formation.personnel,
       maximumPersonnel: formation.maximumPersonnel,
       organisation: formation.organisation,
+      entrenchmentPercent: formation.entrenchmentPercent ?? 0,
     });
 
+    requireIntegerRange(formation.entrenchmentPercent ?? 0, 0, 100, "Entrenchment");
     if (formation.unitType !== INFANTRY_UNIT_TYPE) {
       throw new Error(`Unsupported unit type: ${String(formation.unitType)}`);
     }
@@ -280,6 +291,7 @@ export function issueAdvanceOrder(
   return replaceFormation(state, {
     ...formation,
     order: { type: "advance", destinationProvinceId },
+    entrenchmentPercent: 0,
     movementProgressTicks: 0,
   });
 }
@@ -322,6 +334,7 @@ export function issueRetreatOrder(
       provincePathIds: [...provincePathIds],
       currentPathIndex: 0,
     },
+    entrenchmentPercent: 0,
     movementProgressTicks: 0,
   });
 }
@@ -348,6 +361,7 @@ export function issueAttackOrder(
   return replaceFormation(state, {
     ...formation,
     order: { type: "attack", targetProvinceId, preparationTicks: 0 },
+    entrenchmentPercent: 0,
     movementProgressTicks: 0,
   });
 }
@@ -361,12 +375,20 @@ export function stepInfantryFormations(
   const updates = new Map<string, InfantryFormation>();
 
   for (const formation of [...state.formations].sort((a, b) => a.id.localeCompare(b.id))) {
+    const supply = supplyReports[formation.id];
     if (formation.order.type === "hold") {
-      updates.set(formation.id, formation);
+      const canEntrench = formation.personnel > 0 &&
+        supply !== undefined &&
+        supply.coveragePercent >= ENTRENCHMENT_MINIMUM_SUPPLY_PERCENT &&
+        supply.readinessPercent >= ENTRENCHMENT_MINIMUM_READINESS_PERCENT;
+      const entrenchmentPercent = canEntrench
+        ? Math.min(100, (formation.entrenchmentPercent ?? 0) + ENTRENCHMENT_GAIN_PER_TICK)
+        : (formation.entrenchmentPercent ?? 0);
+      updates.set(formation.id, entrenchmentPercent === (formation.entrenchmentPercent ?? 0)
+        ? formation
+        : { ...formation, entrenchmentPercent });
       continue;
     }
-
-    const supply = supplyReports[formation.id];
     if (supply && (supply.coveragePercent < 50 || supply.readinessPercent < 25)) {
       updates.set(formation.id, formation);
       continue;
@@ -409,7 +431,7 @@ export function stepInfantryFormations(
       }
       const nextProgress = formation.movementProgressTicks + 1;
       if (nextProgress < TICKS_PER_PROVINCE_ADVANCE) {
-        updates.set(formation.id, { ...formation, movementProgressTicks: nextProgress });
+        updates.set(formation.id, { ...formation, entrenchmentPercent: 0, movementProgressTicks: nextProgress });
       } else {
         const arrivedAtFallback = nextPathIndex === formation.order.provincePathIds.length - 1;
         updates.set(formation.id, {
@@ -436,7 +458,7 @@ export function stepInfantryFormations(
 
     const nextProgress = formation.movementProgressTicks + 1;
     if (nextProgress < TICKS_PER_PROVINCE_ADVANCE) {
-      updates.set(formation.id, { ...formation, movementProgressTicks: nextProgress });
+      updates.set(formation.id, { ...formation, entrenchmentPercent: 0, movementProgressTicks: nextProgress });
     } else {
       updates.set(formation.id, {
         ...formation,
