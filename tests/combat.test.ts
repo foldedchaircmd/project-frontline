@@ -23,9 +23,15 @@ const defender = testFormationState.formations.find((unit) => unit.id === "east-
 function participant(
   formation: typeof attacker,
   readinessPercent = 100,
-  combatCoveragePercent = 100,
+  foodCoveragePercent = 100,
+  ammunitionCoveragePercent = 100,
+  ammunitionReserveUnits = 40,
+  preparationTicks = 0,
 ): CombatParticipantInput {
-  return { formation, readinessPercent, combatCoveragePercent };
+  return {
+    formation, readinessPercent, foodCoveragePercent,
+    ammunitionCoveragePercent, ammunitionReserveUnits, preparationTicks,
+  };
 }
 
 function readyGeneralSupply(): SupplyState {
@@ -78,7 +84,7 @@ describe("deterministic battle calculation", () => {
     const lowAmmunition = resolveBattle({
       ...base,
       terrain: "plains",
-      attackers: [participant(attacker, 100, 20)],
+      attackers: [participant(attacker, 100, 100, 20)],
     });
 
     expect(mountains.defenderPower).toBeGreaterThan(plains.defenderPower);
@@ -88,12 +94,48 @@ describe("deterministic battle calculation", () => {
     expect(plains.outcome).toBe("defender-holds");
   });
 
+  it("separates food and ammunition coverage and applies preparation and holding bonuses", () => {
+    const base = {
+      id: "battle-modifiers", tick: 4, targetProvinceId: "p07",
+      terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
+    };
+    const unprepared = resolveBattle({
+      ...base,
+      attackers: [participant(attacker, 100, 100, 100, 40, 0)],
+      defenders: [participant(defender)],
+    });
+    const prepared = resolveBattle({
+      ...base,
+      attackers: [participant(attacker, 100, 100, 100, 40, 4)],
+      defenders: [participant(defender)],
+    });
+    const foodShortage = resolveBattle({
+      ...base,
+      attackers: [participant(attacker, 100, 20, 100, 40, 4)],
+      defenders: [participant(defender)],
+    });
+    const ammunitionShortage = resolveBattle({
+      ...base,
+      attackers: [participant(attacker, 100, 100, 20, 40, 4)],
+      defenders: [participant(defender)],
+    });
+
+    expect(prepared.attackerPower).toBeGreaterThan(unprepared.attackerPower);
+    expect(prepared.defenderHoldingMultiplier).toBe(1.1);
+    expect(foodShortage.attackerPower).toBeLessThan(prepared.attackerPower);
+    expect(ammunitionShortage.attackerPower).toBeLessThan(prepared.attackerPower);
+    expect(prepared.causes.some((cause) => cause.includes("preparation ticks"))).toBe(true);
+    expect(prepared.causes.some((cause) => cause.includes("holding their ground"))).toBe(true);
+    expect(foodShortage.causes.some((cause) => cause.includes("food coverage"))).toBe(true);
+    expect(ammunitionShortage.causes.some((cause) => cause.includes("ammunition coverage"))).toBe(true);
+  });
+
   it("returns identical reports for identical battle inputs", () => {
     const input = {
       id: "battle-deterministic", tick: 12, targetProvinceId: "p07",
       terrain: "plains" as const, attackerFactionId: "west", defenderFactionId: "east",
-      attackers: [participant(attacker, 76, 55)],
-      defenders: [participant(defender, 90, 88)],
+      attackers: [participant(attacker, 76, 55, 65, 20, 4)],
+      defenders: [participant(defender, 90, 88, 92, 30)],
     };
     expect(resolveBattle(input)).toEqual(resolveBattle(input));
   });
@@ -108,6 +150,7 @@ describe("deterministic battle calculation", () => {
     expect(report.outcome).toBe("unopposed");
     expect(report.attackerLosses).toBe(0);
     expect(report.defenderLosses).toBe(0);
+    expect(report.attackerAmmunitionExpended).toBe(0);
   });
 });
 
@@ -131,11 +174,19 @@ describe("attack preparation and battle application", () => {
 
     const general = readyGeneralSupply();
     const classes = readyClassSupply();
+    const classesWithReserve = {
+      ...classes,
+      nodes: classes.nodes.map((node) =>
+        node.nodeId === "west-meadow" || node.nodeId === "east-field"
+          ? { ...node, stock: { ...node.stock, ammunition: 80 } }
+          : node,
+      ),
+    };
     const result = stepCombat(
       prepared,
       testTheatre,
       general,
-      classes,
+      classesWithReserve,
       createCombatState(),
       ATTACK_PREPARATION_TICKS,
     );
@@ -148,6 +199,12 @@ describe("attack preparation and battle application", () => {
     });
     expect(battle?.attackerLosses).toBeGreaterThan(0);
     expect(battle?.defenderLosses).toBeGreaterThan(0);
+    expect(battle?.attackerAmmunitionExpended).toBeGreaterThan(0);
+    expect(battle?.defenderAmmunitionExpended).toBeGreaterThan(0);
+    expect(result.supplyClasses.nodes.find((node) => node.nodeId === "west-meadow")?.stock.ammunition)
+      .toBeLessThan(80);
+    expect(result.supplyClasses.nodes.find((node) => node.nodeId === "east-field")?.stock.ammunition)
+      .toBeLessThan(80);
     expect(result.formations.formations.find((unit) => unit.id === attacker.id))
       ?.toMatchObject({ provinceId: "p06", order: { type: "hold" } });
     expect(result.formations.formations.find((unit) => unit.id === defender.id)?.personnel)

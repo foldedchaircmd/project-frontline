@@ -146,7 +146,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     return {
       ...world,
       supply,
-      supplyClasses,
+      supplyClasses: combatStep.supplyClasses,
       formations: combatStep.formations,
       combat: combatStep.combat,
     };
@@ -335,7 +335,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
             : "NO ORGANIZED DEFENCE";
           combatReportElement.textContent = outcome + " · " + (target?.name ?? latest.targetProvinceId) +
             " · LOSSES " + latest.attackerLosses + " / " + latest.defenderLosses +
-            " · " + latest.causes.join(" ");
+            " · AMMO SPENT " + latest.attackerAmmunitionExpended + " / " +
+            latest.defenderAmmunitionExpended + " · " + latest.causes.join(" ");
         } else {
           combatReportElement.textContent = "NO ENGAGEMENT REPORTED";
         }
