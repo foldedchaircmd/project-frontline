@@ -47,6 +47,25 @@ export function renderMapScreen(): string {
           <select id="advance-target" data-advance-target></select>
           <button type="button" data-advance>Order advance</button>
         </div>
+
+        <section class="operation-planning" aria-label="Operation planning">
+          <p class="section-kicker">OPERATION PLANNING</p>
+          <div class="plan-kind-controls">
+            <button type="button" data-plan-kind="defensive-line" aria-pressed="false">Defensive line</button>
+            <button type="button" data-plan-kind="offensive-axis" aria-pressed="false">Offensive axis</button>
+          </div>
+          <p class="plan-instruction" data-plan-instruction>
+            Choose a plan type. Drag from the selected formation marker to trace adjacent provinces.
+          </p>
+          <div class="plan-actions">
+            <button type="button" data-confirm-plan disabled>Confirm plan</button>
+            <button type="button" data-cancel-plan>Cancel</button>
+          </div>
+          <ol class="operation-list" data-operation-list aria-label="Confirmed operation plans">
+            <li class="empty-plan">No confirmed plans.</li>
+          </ol>
+        </section>
+
         <p class="command-message" data-command-message role="status">Select a formation, then give it an order.</p>
         <p class="exercise-caveat">Fictional test forces and map anchors. No historical deployment or ownership is represented.</p>
       </aside>
