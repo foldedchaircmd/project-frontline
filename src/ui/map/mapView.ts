@@ -35,6 +35,8 @@ import {
   getAdjacentSupplyNodeIds,
   getBuildableDepotProvinceIds,
   getFormationSupplyPriority,
+  getSupplyEdgeRaidRisk,
+  setSupplyEdgeSecurity,
   relocateForwardDepot,
   repairSupplyEdge,
   setFormationSupplyPriority,
@@ -167,6 +169,10 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const depotRelocateTargetSelect = root.querySelector<HTMLSelectElement>("[data-depot-relocate-target]");
   const depotSourceSelect = root.querySelector<HTMLSelectElement>("[data-depot-source]");
   const repairRouteSelect = root.querySelector<HTMLSelectElement>("[data-repair-route]");
+  const convoySecurityRouteSelect = root.querySelector<HTMLSelectElement>("[data-convoy-security-route]");
+  const convoySecurityLevelSelect = root.querySelector<HTMLSelectElement>("[data-convoy-security-level]");
+  const assignConvoySecurityButton = root.querySelector<HTMLButtonElement>("[data-assign-convoy-security]");
+  const convoyRaidReportElement = root.querySelector<HTMLElement>("[data-convoy-raid-report]");
   const buildDepotButton = root.querySelector<HTMLButtonElement>("[data-build-depot]");
   const relocateDepotButton = root.querySelector<HTMLButtonElement>("[data-relocate-depot]");
   const repairRouteButton = root.querySelector<HTMLButtonElement>("[data-repair-route-button]");
@@ -409,6 +415,65 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         ? previousRepair
         : "";
     }
+
+    const escortableEdges = supplyState.edges
+      .filter((edge) => {
+        const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
+        const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
+        return Boolean(from && to && from.factionId === factionId && to.factionId === factionId);
+      })
+      .sort((left, right) => left.id.localeCompare(right.id));
+    const previousSecurityRoute = convoySecurityRouteSelect?.value ?? "";
+    if (convoySecurityRouteSelect) {
+      convoySecurityRouteSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose route to escort";
+      convoySecurityRouteSelect.append(placeholder);
+      for (const edge of escortableEdges) {
+        const from = supplyState.nodes.find((node) => node.id === edge.fromNodeId);
+        const to = supplyState.nodes.find((node) => node.id === edge.toNodeId);
+        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? edge.fromNodeId;
+        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? edge.toNodeId;
+        const option = document.createElement("option");
+        option.value = edge.id;
+        option.textContent = edge.mode.toUpperCase() + " · " + fromName + "–" + toName +
+          " · raid risk " + getSupplyEdgeRaidRisk(edge) + "%";
+        convoySecurityRouteSelect.append(option);
+      }
+      convoySecurityRouteSelect.value = escortableEdges.some((edge) => edge.id === previousSecurityRoute)
+        ? previousSecurityRoute
+        : "";
+    }
+    if (assignConvoySecurityButton) {
+      assignConvoySecurityButton.disabled = !formation || !convoySecurityRouteSelect?.value ||
+        !convoySecurityLevelSelect;
+    }
+
+    if (convoyRaidReportElement) {
+      const events = [
+        ...supplyState.raidEvents,
+        ...runtime.world.data.supplyClasses.raidEvents,
+      ].filter((event) => {
+        const edge = supplyState.edges.find((item) => item.id === event.edgeId);
+        const source = edge ? supplyState.nodes.find((node) => node.id === edge.fromNodeId) : undefined;
+        return Boolean(source && source.factionId === factionId);
+      }).sort((left, right) => right.tick - left.tick || right.id.localeCompare(left.id));
+      const latest = events[0];
+      if (latest) {
+        const edge = supplyState.edges.find((item) => item.id === latest.edgeId);
+        const from = supplyState.nodes.find((node) => node.id === edge?.fromNodeId);
+        const to = supplyState.nodes.find((node) => node.id === edge?.toNodeId);
+        const fromName = testTheatre.provinces.find((item) => item.id === from?.provinceId)?.name ?? latest.edgeId;
+        const toName = testTheatre.provinces.find((item) => item.id === to?.provinceId)?.name ?? "";
+        convoyRaidReportElement.textContent = latest.cargoKind.toUpperCase() +
+          " CONVOY HIT · " + latest.lostUnits + " units lost · " +
+          fromName + "–" + toName + " · TICK " + latest.tick;
+      } else {
+        convoyRaidReportElement.textContent = "NO REPORTED CONVOY LOSSES";
+      }
+    }
+
     if (buildDepotButton) {
       buildDepotButton.disabled = !formation || !depotBuildTargetSelect?.value ||
         engineeringPoints < FORWARD_DEPOT_BUILD_COST;
@@ -966,6 +1031,33 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       dirty = true;
     } catch (error) {
       commandMessage = error instanceof Error ? error.message : "Route could not be repaired.";
+      refreshCommandPanel();
+    }
+  });
+
+  assignConvoySecurityButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    const edgeId = convoySecurityRouteSelect?.value;
+    const securityPercent = Number(convoySecurityLevelSelect?.value);
+    if (!formation || !edgeId || !Number.isInteger(securityPercent) ||
+        securityPercent < 0 || securityPercent > 100) return;
+    try {
+      const before = runtime.world.data.supply.edges.find((edge) => edge.id === edgeId);
+      if (!before) throw new Error("Unknown supply route.");
+      const previousRisk = getSupplyEdgeRaidRisk(before);
+      const supply = setSupplyEdgeSecurity(runtime.world.data.supply, edgeId, securityPercent);
+      const updatedEdge = supply.edges.find((edge) => edge.id === edgeId);
+      const nextRisk = updatedEdge ? getSupplyEdgeRaidRisk(updatedEdge) : previousRisk;
+      runtime = {
+        ...runtime,
+        world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
+      };
+      commandMessage = "Route escort assigned. Raid risk " + previousRisk + "% → " +
+        nextRisk + "%. Interdiction still limits throughput.";
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Route escort could not be assigned.";
       refreshCommandPanel();
     }
   });

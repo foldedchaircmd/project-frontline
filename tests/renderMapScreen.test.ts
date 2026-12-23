@@ -36,6 +36,15 @@ describe("renderMapScreen", () => {
     expect(markup).toContain("data-fuel-supply");
   });
 
+  it("exposes route escort controls and convoy raid feedback", () => {
+    const markup = renderMapScreen();
+    expect(markup).toContain("data-convoy-security-route");
+    expect(markup).toContain("data-convoy-security-level");
+    expect(markup).toContain("data-assign-convoy-security");
+    expect(markup).toContain("data-convoy-raid-report");
+    expect(markup).toContain("Full escort · 100%");
+  });
+
   it("states the data source and what the map lacks", () => {
     expect(renderMapScreen()).toContain("Natural Earth 1:10m");
     expect(renderMapScreen()).toContain("No relief or land cover yet.");

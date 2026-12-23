@@ -80,10 +80,13 @@ export function drawSupplyNetwork(
     const start = screenPoint(from, camera, size);
     const end = screenPoint(to, camera, size);
     const disrupted = edge.damagePercent > 0 || edge.interdictionPercent > 0;
+    const secured = (edge.securityPercent ?? 0) > 0;
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
     ctx.lineTo(end.x, end.y);
-    ctx.strokeStyle = disrupted ? "rgba(133,62,43,0.62)" : "rgba(67,78,67,0.48)";
+    ctx.strokeStyle = disrupted
+      ? secured ? "rgba(130,100,47,0.82)" : "rgba(133,62,43,0.62)"
+      : secured ? "rgba(70,101,64,0.82)" : "rgba(67,78,67,0.48)";
     ctx.lineWidth = edge.mode === "rail" ? 1.5 : 1;
     ctx.globalAlpha = edge.mode === "rail" ? 0.72 : 0.55;
     ctx.setLineDash(edge.mode === "rail" ? [6, 3] : [2, 4]);

@@ -339,3 +339,15 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   line-height: 1.3;
   opacity: 0.65;
 }
+
+
+.raid-report {
+  margin: 4px 0 0;
+  padding-top: 5px;
+  border-top: 1px solid rgba(58,45,30,0.28);
+  font-size: 0.63rem;
+  line-height: 1.3;
+  letter-spacing: 0.025em;
+  color: #7d2a20;
+  font-variant-numeric: tabular-nums;
+}

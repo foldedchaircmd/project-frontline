@@ -85,6 +85,20 @@ export function renderMapScreen(): string {
             </select>
             <button type="button" data-repair-route-button>Repair route · 2 pts</button>
             <p class="works-note">Each repair restores up to 25% structural condition. Enemy interdiction remains.</p>
+            <label for="convoy-security-route">ASSIGN CONVOY ESCORT</label>
+            <select id="convoy-security-route" data-convoy-security-route>
+              <option value="">Choose route to escort</option>
+            </select>
+            <select id="convoy-security-level" data-convoy-security-level aria-label="Route escort strength">
+              <option value="0">No escort</option>
+              <option value="25">Light escort · 25%</option>
+              <option value="50">Standard escort · 50%</option>
+              <option value="75">Strong escort · 75%</option>
+              <option value="100">Full escort · 100%</option>
+            </select>
+            <button type="button" data-assign-convoy-security>Assign route escort</button>
+            <p class="works-note">Escorts reduce raid risk; they do not restore interdicted route capacity.</p>
+            <p class="raid-report" data-convoy-raid-report aria-live="polite">NO REPORTED CONVOY LOSSES</p>
           </div>
         </section>
 
