@@ -1,7 +1,7 @@
 import type { FormationState, InfantryFormation } from "./formation";
 import type { Theatre, Terrain } from "./province";
-import type { SupplyDeliveryReport, SupplyState } from "./supply";
-import type { SupplyCommodityReport, SupplyCommodityState } from "./supplyClasses";
+import type { SupplyState } from "./supply";
+import type { SupplyCommodityState } from "./supplyClasses";
 
 export const ATTACK_PREPARATION_TICKS = 4;
 export const MAX_COMBAT_HISTORY = 50;
@@ -143,7 +143,6 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     throw new Error("Battle ID and target province ID must not be empty.");
   }
   requireWhole(input.tick, "Battle tick");
-  requirePercent(0, "Battle validation");
   if (input.attackerFactionId === input.defenderFactionId) {
     throw new Error("A battle requires opposing factions.");
   }

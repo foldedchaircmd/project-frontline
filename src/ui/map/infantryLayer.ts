@@ -45,7 +45,7 @@ export function getFormationMapPosition(
   }
 
   const origin = positions[formation.provinceId];
-  if (!origin || formation.order.type === "hold") return origin;
+  if (!origin || formation.order.type === "hold" || formation.order.type === "attack") return origin;
 
   const destinationProvinceId = formation.order.type === "advance"
     ? formation.order.destinationProvinceId
@@ -183,7 +183,9 @@ export function drawInfantryFormations(
       const origin = positions[formation.provinceId];
       const destinationProvinceId = formation.order.type === "advance"
         ? formation.order.destinationProvinceId
-        : formation.order.provincePathIds[formation.order.currentPathIndex + 1];
+        : formation.order.type === "retreat"
+          ? formation.order.provincePathIds[formation.order.currentPathIndex + 1]
+          : formation.order.targetProvinceId;
       const destination = destinationProvinceId ? positions[destinationProvinceId] : undefined;
       if (origin && destination) {
         const [fromX, fromY] = project(origin.longitude, origin.latitude);
@@ -195,10 +197,14 @@ export function drawInfantryFormations(
         ctx.lineTo(toX * camera.scale + originX, toY * camera.scale + originY);
         ctx.strokeStyle = formation.order.type === "retreat"
           ? "#806c50"
-          : FACTION_COLOURS[formation.factionId] ?? "#59605a";
-        ctx.globalAlpha = formation.order.type === "retreat" ? 0.62 : 0.38;
+          : formation.order.type === "attack"
+            ? "#9b392c"
+            : FACTION_COLOURS[formation.factionId] ?? "#59605a";
+        ctx.globalAlpha = formation.order.type === "retreat" || formation.order.type === "attack" ? 0.68 : 0.38;
         ctx.lineWidth = 1;
-        ctx.setLineDash(formation.order.type === "retreat" ? [2, 3] : [3, 4]);
+        ctx.setLineDash(formation.order.type === "retreat"
+          ? [2, 3]
+          : formation.order.type === "attack" ? [5, 2, 1, 2] : [3, 4]);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;
