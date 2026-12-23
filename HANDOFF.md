@@ -52,10 +52,11 @@
 - No application rendering, historical data, ownership or geography was changed.
 
 ## Verification
-- Baseline main commit: `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`.
-- GitHub Actions Project checks run #40 on the baseline main commit completed successfully.
-- No local `npm test` or `npm run build` was run in this GitHub-connected session.
-- The branch-specific GitHub Actions result must be checked on its draft PR before claiming this change is verified.
+- Baseline main commit: `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; baseline Project checks run #40 passed.
+- GitHub Actions Project checks run #43 passed on implementation head `392ff9d1b0f0d7162b1e9ead02f392a3d355e39c`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51351851372
+- Run #43: dependency installation passed; province-data regeneration/no-diff check passed; `npm test` passed (8 files / 50 tests); `npm run build` passed; `npm audit --audit-level=high` reported 0 vulnerabilities.
+- The generated lockfile had no changes, so the workflow's lockfile commit step was skipped.
+- No local commands or manual browser/visual checks were run in this GitHub-connected session.
 
 ## Decisions and constraints
 - The user's original Project Frontline Master Prompt is the canonical product and engineering specification. It supersedes improvised summaries or expanded roadmaps.
