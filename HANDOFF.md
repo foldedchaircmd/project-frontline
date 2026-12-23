@@ -2,34 +2,34 @@
 
 ## Session snapshot
 - Date: 2026-12-23
-- Branch: `geo-foundation` (for review against `main`, not merged), on top of `b5908f5879aa1b7ada309ccd408b7732887c805c`
-- Milestone: 2c-geo (real geographic foundation) implemented. Task 2c (provinces by owner) is not done. Task 2d not started.
-- Worked from a fresh clone. Any uncommitted files from the earlier Claude Code session were not available; compare that local directory before merging.
+- Implementation branch: \`terrain/alps-elevation\`, based on the merged geography foundation on \`main\`.
+- Audit branch: \`terrain/dem-source-audit\`.
+- Milestone: Task 2c-terrain implementation for one Alps sample. It is not a European-wide DEM rollout and has not been merged.
 
-## Implemented
-- `scripts/build-geodata.mjs` and `public/geo/central-europe.json` (Natural Earth v5.1.2).
-- `src/geo/geography.ts`: physical-only data types.
-- `src/ui/map/`: camera (pan, zoom, clamping), Canvas 2D atlas drawing, pointer, pinch and keyboard input.
-- Map screen replaces the empty starter screen (and its false "simulation engine" status).
-- Tests for data, camera and screen markup. Task 2b model and tests are unchanged.
-- Added `@fontsource/old-standard-tt` and dev dependency `@types/node`.
+## Existing foundation
+- Vite + TypeScript + Vitest, Node.js 22.12.0 or newer.
+- Natural Earth v5.1.2 physical geography in \`public/geo/central-europe.json\`.
+- Canvas 2D atlas renderer with pan, zoom, rivers, lakes, range labels and peak labels.
+- Geography foundation merged to \`main\` in PR #1.
 
-## Verification
-- `npm test`: 5 files, 32 tests pass. `npm run build`: passes. `npm audit --audit-level=high`: 0 vulnerabilities.
-- Rendered in headless Chromium at 1366×768 (whole map and two closer zooms) and 390×780 (whole map); no console errors. Touch pinch was not tested on a device.
+## Terrain implementation on this branch
+- \`scripts/build-terrain.py\` downloads the N45 E006 Copernicus GLO-90 COG to a temporary runner directory, validates it, and emits a signed Int16 little-endian grid, a feathered hillshade PNG and metadata.
+- \`src/geo/terrain.ts\` exposes a DOM-free \`elevationAt(lat, lon)\` API with bilinear interpolation and NoData handling.
+- Canvas relief is bounded to the sample tile, clipped to existing land geometry, and hidden at overview zoom.
+- \`.github/workflows/terrain-build.yml\` processes and commits only derived assets using the workflow token.
+- The original COG is not committed. The full source audit remains separate on \`terrain/dem-source-audit\`.
 
-## Integration check (second session, 23 Dec 2026)
-- Bundle verified; imported commit `20f1593553ae0f18e3a1d7bcad8c636a01135a05`, parent matches `b5908f5`.
-- Re-run: `npm ci`, 32/32 tests, build and audit (0 vulnerabilities) pass.
-- `node scripts/build-geodata.mjs` reproduces the committed JSON byte for byte.
-- Headless Chromium at 1366x768 and 390x780: no console errors, drag pans, wheel zooms. Pinch and real devices untested.
-- Open issues: at phone size "Whole map" shows only the centre; some labels are clipped or covered by panels; median frame about 51 ms at close zoom in software rendering (not measured with a GPU).
-- Task brief for the next step: `docs/TASK_2C_TERRAIN.md`.
+## Verification state
+- The workflow and implementation files have been prepared on the branch.
+- The GitHub Actions terrain build, browser rendering and full CI suite must be checked before this phase can be called complete.
+- Do not claim a rendered desktop/mobile visual review unless screenshots have actually been inspected.
+
+## Data and attribution
+- Source: Copernicus DEM GLO-90, tile \`Copernicus_DSM_COG_30_N45_00_E006_00_DEM\`.
+- The product is a Digital Surface Model, not bare-earth terrain.
+- The sample GeoTIFF tags did not identify the vertical datum; EGM2008 is based on the Copernicus product specification.
+- Required source notice and licence link are shown in the app. See \`docs/TASK_2C_TERRAIN.md\`.
 
 ## Not done
-- Elevation, land cover, detailed hydrography; close zoom shows only rivers, lakes, coasts and peaks.
-- Present-day geography, not 1914–1945. See `docs/TECHNICAL_DESIGN.md`.
-- Province geometry, ownership colours, settlements.
-
-## Next
-2c-terrain: add Copernicus DEM GLO-90 relief for a small test window first (for example the Alps), measure tile sizes, then decide the tiling format. The download hosts were not reachable from this session's sandbox.
+- European-wide elevation coverage or processing all candidate tiles.
+- Land cover, detailed hydrography, province geometry, ownership colours, settlements and simulation systems.

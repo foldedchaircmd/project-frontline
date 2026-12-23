@@ -1,8 +1,12 @@
 import type { Geography } from "../../geo/geography";
 import { fitCamera, panBy, zoomAt, clampCamera, type Camera, type Size } from "./camera";
-import { buildPaths, drawMap, scaleBar, FONT } from "./drawMap";
+import { buildPaths, drawMap, scaleBar, FONT, type TerrainOverlay } from "./drawMap";
 
-export function startMapView(root: HTMLElement, geography: Geography): void {
+export function startMapView(
+  root: HTMLElement,
+  geography: Geography,
+  terrainReady?: Promise<TerrainOverlay | null>,
+): void {
   const canvas = root.querySelector<HTMLCanvasElement>("canvas");
   const bar = root.querySelector<HTMLElement>(".scale-rule");
   const barText = root.querySelector<HTMLElement>(".scale-text");
@@ -15,14 +19,15 @@ export function startMapView(root: HTMLElement, geography: Geography): void {
   let camera: Camera | null = null;
   let ratio = 1;
   let queued = false;
+  let relief: TerrainOverlay | null = null;
 
   const render = () => {
     queued = false;
     if (!camera) return;
-    drawMap(ctx, map, camera, size, ratio);
+    drawMap(ctx, map, camera, size, ratio, relief);
     const { km, pixels } = scaleBar(camera);
-    bar.style.width = `${pixels}px`;
-    barText.textContent = `${km} km`;
+    bar.style.width = pixels + "px";
+    barText.textContent = km + " km";
   };
   const update = (next: Camera) => {
     camera = next;
@@ -44,8 +49,14 @@ export function startMapView(root: HTMLElement, geography: Geography): void {
   };
 
   new ResizeObserver(resize).observe(canvas);
-  void document.fonts?.load(`italic 16px ${FONT}`).then(resize);
-  void document.fonts?.load(`16px ${FONT}`).then(resize);
+  void document.fonts?.load("italic 16px " + FONT).then(resize);
+  void document.fonts?.load("16px " + FONT).then(resize);
+  void terrainReady?.then((asset) => {
+    if (asset) {
+      relief = asset;
+      if (!queued) render();
+    }
+  }).catch((error: unknown) => console.warn("Alps relief could not be loaded; the physical map remains available.", error));
 
   canvas.addEventListener(
     "wheel",
@@ -58,7 +69,6 @@ export function startMapView(root: HTMLElement, geography: Geography): void {
     { passive: false },
   );
 
-  // One pointer drags the map; two pointers pinch to zoom.
   const pointers = new Map<number, { x: number; y: number }>();
   canvas.addEventListener("pointerdown", (event) => {
     canvas.setPointerCapture(event.pointerId);
