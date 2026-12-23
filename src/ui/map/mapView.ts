@@ -458,7 +458,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         : "ENGINEERING · —";
     }
     const buildableProvinces = factionId
-      ? getBuildableDepotProvinceIds(supplyState, testTheatre, factionId)
+      ? getBuildableDepotProvinceIds(supplyState, currentTheatre(), factionId)
       : [];
     const previousBuildTarget = depotBuildTargetSelect?.value ?? "";
     if (depotBuildTargetSelect) {
@@ -503,7 +503,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     const selectedDepotId = depotSourceSelect?.value ?? "";
     const relocationProvinces = selectedDepotId
       ? buildableProvinces.filter((provinceId) =>
-          getAdjacentSupplyNodeIds(supplyState, testTheatre, provinceId, factionId)
+          getAdjacentSupplyNodeIds(supplyState, currentTheatre(), provinceId, factionId)
             .some((nodeId) => nodeId !== selectedDepotId),
         )
       : [];
@@ -935,7 +935,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       try {
         const result = issueFallbackRetreats(
           runtime.world.data.formations,
-          testTheatre,
+          currentTheatre(),
           runtime.world.data.operations,
           runtime.world.data.supply,
           runtime.world.data.supplyClasses,

@@ -230,3 +230,30 @@ describe("attack preparation and battle application", () => {
       .toMatchObject({ type: "attack", preparationTicks: 0 });
   });
 });
+
+
+describe("battle attrition edge cases", () => {
+  it("does not strand a living one-person defender through rounded zero casualties", () => {
+    const onePersonDefender = {
+      ...defender,
+      personnel: 1,
+    };
+    const report = resolveBattle({
+      id: "battle-last-defender", tick: 99, targetProvinceId: "p07",
+      terrain: "plains", attackerFactionId: "west", defenderFactionId: "east",
+      attackers: [{
+        formation: { ...attacker, personnel: 900 },
+        readinessPercent: 100, foodCoveragePercent: 100,
+        ammunitionCoveragePercent: 100, ammunitionReserveUnits: 10,
+        preparationTicks: 4,
+      }],
+      defenders: [{
+        formation: onePersonDefender,
+        readinessPercent: 100, foodCoveragePercent: 100,
+        ammunitionCoveragePercent: 100, ammunitionReserveUnits: 10,
+      }],
+    });
+    expect(report.participants.find((item) => item.formationId === defender.id)?.personnelAfter)
+      .toBe(0);
+  });
+});

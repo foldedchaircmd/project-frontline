@@ -153,8 +153,10 @@ function casualtiesForGroup(
   expendAmmunition: boolean,
 ): CombatParticipantResult[] {
   return [...inputs].sort(compareFormationIds).map((input) => {
-    const losses = Math.min(input.formation.personnel,
-      Math.round(input.formation.personnel * lossPercent));
+    const calculatedLosses = Math.round(input.formation.personnel * lossPercent);
+    const losses = input.formation.personnel > 0 && lossPercent > 0
+      ? Math.min(input.formation.personnel, Math.max(1, calculatedLosses))
+      : 0;
     const organisationLoss = Math.round(5 + lossPercent * 55);
     return {
       formationId: input.formation.id,

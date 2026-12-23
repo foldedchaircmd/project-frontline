@@ -3,7 +3,7 @@ import { testFormationState } from "../src/data/testFormations";
 import { testSupplyState } from "../src/data/testSupplyNetwork";
 import { testSupplyCommodityState } from "../src/data/testSupplyCommodities";
 import { testTheatre } from "../src/data/testTheatre";
-import { createCombatState, type BattleReport } from "../src/sim/combat";
+import { createCombatState, resolveBattle, type BattleReport } from "../src/sim/combat";
 import {
   createProvinceControlState,
   getAvailableOccupationTarget,
@@ -86,6 +86,23 @@ const clearedBattle: BattleReport = {
 };
 const combat = { ...createCombatState(), reports: [clearedBattle] };
 
+function resolveBattleForTest(attacker: typeof formation, defender: typeof formation) {
+  return resolveBattle({
+    id: "single-man-last-stand", tick: 10, targetProvinceId: "p07",
+    terrain: "plains", attackerFactionId: "west", defenderFactionId: "east",
+    attackers: [{
+      formation: attacker, readinessPercent: 100,
+      foodCoveragePercent: 100, ammunitionCoveragePercent: 100,
+      ammunitionReserveUnits: 10, preparationTicks: 4,
+    }],
+    defenders: [{
+      formation: defender, readinessPercent: 100,
+      foodCoveragePercent: 100, ammunitionCoveragePercent: 100,
+      ammunitionReserveUnits: 10,
+    }],
+  });
+}
+
 function controlState(): ProvinceControlState {
   return createProvinceControlState(testTheatre);
 }
@@ -166,6 +183,13 @@ describe("province control and explicit occupation", () => {
     )).toThrow("cleared adjacent sector");
   });
 
+  it("lets repeated engagements remove the final defender so an unopposed report can be issued", () => {
+    const isolated = { ...formation, personnel: 1 };
+    const opponent = { ...formation, id: "east-last-defender", factionId: "east", provinceId: "p07", personnel: 1 };
+    const report = resolveBattleForTest(isolated, opponent);
+    expect(report.participants.find((item) => item.formationId === opponent.id)?.personnelAfter).toBe(0);
+  });
+
   it("takes four ticks to complete and transfers control only on completion", () => {
     let control = startOccupation();
     let forms = { formations: [formation] };
@@ -206,13 +230,15 @@ describe("province control and explicit occupation", () => {
   it("captures a target supply node and commodity stocks while stopping its city output", () => {
     const targetSupply = {
       ...baseSupply,
-      nodes: baseSupply.nodes.map((node) => node.id === "east-field"
+      nodes: baseSupply.nodes.map((node) => node.provinceId === "p07"
         ? { ...node, kind: "city" as const, source: {
               stock: 20, stockCapacity: 100, dispatchCapacityPerTick: 30,
               restockTarget: 40, productionPerTick: 5, constructionPointsPerTick: 2,
             } }
         : node),
     };
+    expect(targetSupply.nodes.find((node) => node.id === "east-field")?.source)
+      ?.toMatchObject({ stock: 20, productionPerTick: 5, constructionPointsPerTick: 2 });
     const targetClasses = {
       ...baseClasses,
       nodes: baseClasses.nodes.map((node) => node.nodeId === "east-field"

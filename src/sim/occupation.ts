@@ -133,18 +133,6 @@ function hasLivingDefenders(
   );
 }
 
-function reportClearedTarget(
-  combat: CombatState,
-  formationId: string,
-  targetProvinceId: string,
-): boolean {
-  return [...combat.reports].reverse().some((report) =>
-    report.targetProvinceId === targetProvinceId &&
-    report.outcome === "unopposed" &&
-    report.attackerFormationIds.includes(formationId),
-  );
-}
-
 export function getAvailableOccupationTarget(
   control: ProvinceControlState,
   theatre: Theatre,
@@ -155,7 +143,7 @@ export function getAvailableOccupationTarget(
   formationId: string,
 ): string | undefined {
   const formation = formations.formations.find((item) => item.id === formationId);
-  if (!formation || formation.order.type !== "hold" ||
+  if (!formation || formation.personnel <= 0 || formation.order.type !== "hold" ||
       formation.movementProgressTicks !== 0 || !hasOccupationSupply(formation, supply, supplyClasses)) {
     return undefined;
   }
