@@ -4,7 +4,7 @@ import type { SupplyDeliveryReport } from "./supply";
 export const INFANTRY_UNIT_TYPE = "infantry" as const;
 export const TICKS_PER_PROVINCE_ADVANCE = 4;
 
-export type FormationStatus = "holding" | "advancing" | "retreating";
+export type FormationStatus = "holding" | "advancing" | "retreating" | "attacking";
 
 export type FormationOrder =
   | { readonly type: "hold" }
@@ -18,6 +18,11 @@ export type FormationOrder =
       readonly provincePathIds: readonly string[];
       /** Index of the province currently occupied in provincePathIds. */
       readonly currentPathIndex: number;
+    }
+  | {
+      readonly type: "attack";
+      readonly targetProvinceId: string;
+      readonly preparationTicks: number;
     };
 
 export interface InfantryFormation {
@@ -167,6 +172,30 @@ export function createFormationState(
       };
     }
 
+    if (formation.order.type === "attack") {
+      const target = findProvince(theatre, formation.order.targetProvinceId);
+      const origin = findProvince(theatre, formation.provinceId);
+      if (target.ownerId === formation.factionId) {
+        throw new Error("An attack target must be hostile-held.");
+      }
+      if (!origin.neighbourIds.includes(target.id) || !target.neighbourIds.includes(origin.id)) {
+        throw new Error("An attack target must be an adjacent province.");
+      }
+      requireIntegerRange(formation.order.preparationTicks, 0, 4, "Attack preparation ticks");
+      if (formation.movementProgressTicks !== 0) {
+        throw new Error("An attacking formation cannot have movement progress.");
+      }
+      return {
+        ...base,
+        order: {
+          type: "attack" as const,
+          targetProvinceId: target.id,
+          preparationTicks: formation.order.preparationTicks,
+        },
+        movementProgressTicks: 0,
+      };
+    }
+
     if (formation.order.type === "retreat") {
       requireNonEmpty(formation.order.fallbackPlanId, "Fallback plan ID");
       const path = formation.order.provincePathIds;
@@ -297,6 +326,32 @@ export function issueRetreatOrder(
   });
 }
 
+/** Issues an attack preparation order against one adjacent hostile-held province. */
+export function issueAttackOrder(
+  state: FormationState,
+  theatre: Theatre,
+  formationId: string,
+  targetProvinceId: string,
+): FormationState {
+  const formation = findFormation(state, formationId);
+  if (formation.order.type !== "hold" || formation.movementProgressTicks !== 0) {
+    throw new Error("A formation must be stationary and holding before it can attack.");
+  }
+  const origin = findProvince(theatre, formation.provinceId);
+  const target = findProvince(theatre, targetProvinceId);
+  if (target.ownerId === formation.factionId) {
+    throw new Error("An attack target must be hostile-held.");
+  }
+  if (!origin.neighbourIds.includes(target.id) || !target.neighbourIds.includes(origin.id)) {
+    throw new Error("An attack target must be an adjacent province.");
+  }
+  return replaceFormation(state, {
+    ...formation,
+    order: { type: "attack", targetProvinceId, preparationTicks: 0 },
+    movementProgressTicks: 0,
+  });
+}
+
 /** Advances each formation by one fixed simulation tick in stable ID order. */
 export function stepInfantryFormations(
   state: FormationState,
@@ -314,6 +369,26 @@ export function stepInfantryFormations(
     const supply = supplyReports[formation.id];
     if (supply && (supply.coveragePercent < 50 || supply.readinessPercent < 25)) {
       updates.set(formation.id, formation);
+      continue;
+    }
+
+    if (formation.order.type === "attack") {
+      const origin = findProvince(theatre, formation.provinceId);
+      const target = findProvince(theatre, formation.order.targetProvinceId);
+      if (target.ownerId === formation.factionId ||
+          !origin.neighbourIds.includes(target.id) ||
+          !target.neighbourIds.includes(origin.id)) {
+        updates.set(formation.id, { ...formation, order: { type: "hold" }, movementProgressTicks: 0 });
+        continue;
+      }
+      updates.set(formation.id, {
+        ...formation,
+        order: {
+          ...formation.order,
+          preparationTicks: Math.min(4, formation.order.preparationTicks + 1),
+        },
+        movementProgressTicks: 0,
+      });
       continue;
     }
 
