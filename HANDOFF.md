@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- Last implementation commit before this handoff update: `82d1119ad35949ef5c07ea69681626be36ade055`.
+- Latest tested implementation commit before this handoff-only update: `222ae25f593b74541a7e25437edc3969a4f08f24`.
 - PR #6: open draft against `main`; this branch contains the first map-connected infantry command exercise. Verify the live head and CI before continuing.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
@@ -54,9 +54,9 @@
 - No province geometry, historical ownership, historical deployments, or map data changed.
 
 ## Verification
-- Baseline: GitHub Actions Project checks run #61 passed on the previous PR #6 code head `4eac83fcac6f7e9a2cfada8e87155260319a490a`.
-- The current map-UI and interpolation-test changes are newer than run #61. No CI result for this new head had returned when this handoff was prepared; check the latest PR #6 workflow before relying on them.
-- The interpolation test was corrected so it checks the position just before the fourth movement tick, rather than incorrectly expecting arrival halfway through that tick.
+- GitHub Actions Project checks run #69 passed on code head `222ae25f593b74541a7e25437edc3969a4f08f24`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51358695932
+- Run #69: dependency installation passed; province data regeneration/no-diff passed; `npm test` passed (11 test files / 83 tests); `npm run build` passed; `npm audit --audit-level=high` passed.
+- Runs #66–#68 exposed one invalid fractional-tick test input and one TypeScript discriminated-union narrowing error in the command panel. Both were corrected; run #69 verifies the corrected head.
 - No local `npm ci`, `npm test` or build was run: this session used GitHub file operations and did not modify the user's local checkout.
 - No browser screenshot/manual visual inspection was available. Source-level rendering is implemented, but sprite readability, overlap and layout still require a real browser review.
 
