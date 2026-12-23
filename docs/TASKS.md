@@ -2,13 +2,18 @@
 
 - [x] 1. Repository audit and foundation documents
 - [ ] 2. Map and scenario foundation
-  - [x] 2a. Scaffold Vite + TypeScript + Vitest. Verified by GitHub Actions: `npm ci`, `npm test` (5 tests) and `npm run build` pass; `npm audit` reports 0 vulnerabilities.
+  - [x] 2a. Scaffold Vite + TypeScript + Vitest. Verified by GitHub Actions: \`npm ci\`, \`npm test\` (5 tests) and \`npm run build\` pass; \`npm audit\` reports 0 vulnerabilities.
   - [x] 2b. About 12 test provinces with terrain, owner and adjacency. Validates non-empty/unique faction and province IDs, valid owners and terrain, neighbour references, no self/repeated neighbours, symmetric adjacency and connectivity through reciprocal links. Verified by GitHub Actions: 3 test files / 24 tests pass, build passes, npm audit reports 0 vulnerabilities.
   - [x] 2c-geo. Real physical geography for western and central Europe (Natural Earth 1:10m), pan and zoom atlas rendering. Merged in PR #1.
   - [ ] 2c-terrain. Real elevation, then land cover, through the same pipeline.
   - [x] 2c. Load and draw modern Natural Earth Admin-1 province boundaries in the Canvas 2D map at regional zoom. Ownership state logic exists; historical scenario ownership colours remain pending.
   - [x] 2c-scenario. Reusable faction and dated scenario definitions with pure validation; verified with synthetic fixtures only. No historical scenario content is included.
-  - [ ] 2c-ownership. Connect province IDs to a dated historical scenario and render actual faction ownership colours.
+  - [x] 2c-research. First-scenario comparison and source audit. Owner selected the Western Campaign beginning 10 May 1940; this is selection only, not approval of mapping or playable roster.
+  - [ ] 2c-maps. Inspect dated 1940 political and operational maps; record what each establishes. Blocks ownership.
+  - [ ] 2c-regions. Compare modern Admin-1 units with a consistent gameplay-region scheme. Blocks ownership.
+  - [ ] 2c-exceptions. Verify annexed, occupied, disputed and other exceptional territories. Blocks ownership.
+  - [x] 2c-licence. Reviewed the official CShapes publisher licence. CShapes geometry and derivatives are excluded from distributed game data for now.
+  - [ ] 2c-ownership. Connect province IDs to dated scenario ownership and render faction ownership only after the mapping gates are reviewed.
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state
 - [ ] 4. Unit movement and order drawing
