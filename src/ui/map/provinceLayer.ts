@@ -1,4 +1,4 @@
-import type { ProvinceDataset } from "../../geo/provinceGeometry";
+import type { MultiPolygon, Polygon, ProvinceDataset, Ring } from "../../geo/provinceGeometry";
 import { project } from "./camera";
 
 interface ProvincePath {
@@ -11,41 +11,31 @@ export interface ProvincePaths {
   readonly provinces: readonly ProvincePath[];
 }
 
-function trace(path: Path2D, ring: readonly (readonly [number, number])[], closed: boolean) {
-  ring.forEach(([lon, lat], i) => {
+const MIN_PROVINCE_ZOOM = 6.4;
+
+function traceRing(path: Path2D, ring: Ring): void {
+  ring.forEach(([lon, lat], index) => {
     const [x, y] = project(lon, lat);
-    if (i === 0) path.moveTo(x, y);
+    if (index === 0) path.moveTo(x, y);
     else path.lineTo(x, y);
   });
-  if (closed) path.closePath();
+  path.closePath();
+}
+
+function polygonsOf(province: ProvinceDataset["provinces"][number]): readonly Polygon[] {
+  return province.geometry.type === "Polygon"
+    ? [province.geometry.coordinates as Polygon]
+    : province.geometry.coordinates as MultiPolygon;
 }
 
 export function buildProvincePaths(dataset: ProvinceDataset): ProvincePaths {
-  const provinces = dataset.provinces.map((prov) => {
+  const provinces = dataset.provinces.map((province) => {
     const path = new Path2D();
-    const geom = prov.geometry;
-
-    if (geom.type === "Polygon") {
-      const rings = geom.coordinates as readonly (readonly [number, number])[][];
-      for (const ring of rings) {
-        trace(path, ring, true);
-      }
-    } else if (geom.type === "MultiPolygon") {
-      const polygons = geom.coordinates as readonly (readonly [number, number])[][][];
-      for (const polygon of polygons) {
-        for (const ring of polygon) {
-          trace(path, ring, true);
-        }
-      }
+    for (const polygon of polygonsOf(province)) {
+      for (const ring of polygon) traceRing(path, ring);
     }
-
-    return {
-      id: prov.id,
-      name: prov.name,
-      path,
-    };
+    return { id: province.id, name: province.name, path };
   });
-
   return { provinces };
 }
 
@@ -55,26 +45,26 @@ export function drawProvinces(
   zoom: number,
   scale: number,
   ownershipMap?: Readonly<Record<string, string>>,
-  factionColours?: Readonly<Record<string, string>>
-) {
-  if (zoom < 4.5) return; // Only show provinces when zoomed in
+  factionColours?: Readonly<Record<string, string>>,
+): void {
+  if (zoom < MIN_PROVINCE_ZOOM) return;
 
   ctx.save();
-  ctx.strokeStyle = "rgba(58, 45, 30, 0.25)";
-  ctx.lineWidth = 0.6 / scale;
-  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
+  ctx.lineWidth = 0.48 / scale;
+  ctx.strokeStyle = "rgba(58, 45, 30, 0.22)";
 
-  for (const prov of provincePaths.provinces) {
-    if (ownershipMap && factionColours) {
-      const owner = ownershipMap[prov.id];
-      const colour = owner ? factionColours[owner] : undefined;
-      if (colour) {
-        ctx.fillStyle = colour;
-        ctx.fill(prov.path, "evenodd");
-      }
+  for (const province of provincePaths.provinces) {
+    const owner = ownershipMap?.[province.id];
+    const fill = owner ? factionColours?.[owner] : undefined;
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.globalAlpha = 0.23;
+      ctx.fill(province.path, "evenodd");
+      ctx.globalAlpha = 1;
     }
-    ctx.stroke(prov.path);
+    ctx.stroke(province.path);
   }
-
   ctx.restore();
 }

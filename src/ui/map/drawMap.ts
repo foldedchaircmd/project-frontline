@@ -1,4 +1,5 @@
 import type { Geography, Polygon, Ring } from "../../geo/geography";
+import type { ProvinceDataset } from "../../geo/provinceGeometry";
 import { project, unprojectLat, WORLD, zoomLevel, type Camera, type Size } from "./camera";
 import { type ProvincePaths, buildProvincePaths, drawProvinces } from "./provinceLayer";
 
@@ -51,8 +52,6 @@ function paperGrain(ctx: CanvasRenderingContext2D): CanvasPattern | null {
   }
   return ctx.createPattern(tile, "repeat");
 }
-
-import type { ProvinceDataset } from "../../geo/provinceGeometry";
 
 export function buildPaths(ctx: CanvasRenderingContext2D, geography: Geography, provinceDataset: ProvinceDataset): MapPaths {
   return {

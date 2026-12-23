@@ -1,25 +1,47 @@
 # HANDOFF — Project Frontline
 
-## Session snapshot
-- Date: 2026-12-23
-- Branch: `gameplay/provinces`
-- Milestone: Real geographic provinces and ownership management implemented.
+## Snapshot
 
-## Current project state
-- **Implemented:**
-  - Geographic province dataset generated from Natural Earth 1:10m Admin-1 States/Provinces (v5.1.1): 1357 provinces covering Central Europe and beyond.
-  - Ownership management module (`src/sim/ownership.ts`) for querying and transferring province ownership immutably.
-  - Canvas 2D province boundary rendering layer (`src/ui/map/provinceLayer.ts`), rendering administrative boundaries when zoomed in ($\ge 4.5$).
-  - Automated tests for geographic province validation and ownership state transitions.
-- **Pending:**
-  - Province click selection and info display (Task 2d).
-  - Time and simulation ticks (Milestone 3).
+- Date: 2026-12-23
+- Branch: gameplay/provinces
+- Base: main at b0f8a290359dd81bac824f36a19d05c5dc9f0f08
+- Pull request: #3, draft, not merged.
+- Scope: real geographic province boundaries and ownership state foundation.
+
+## Implemented
+
+- Natural Earth 1:10m Admin-1 v5.1.2, filtered to the map extent plus a 1° margin.
+- 1,357 geographic features: 1,257 Polygon features and 100 MultiPolygon features.
+- 1,572 polygon parts, 1,615 rings and 43 interior holes.
+- 204,775 coordinate positions retained at 0.001° precision.
+- Source SHA-256: 22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5.
+- Canvas 2D province boundaries at regional zoom, using the existing Web Mercator projection.
+- Immutable scenario ownership state helpers. No historical ownership is assigned yet.
+
+## Corrections in this update
+
+- Corrected Polygon coordinate nesting. The previous generator added an extra array level to Polygon geometry, so the renderer could not traverse those rings correctly.
+- Expanded tests to inspect real GeoJSON nesting, closed rings, MultiPolygon coverage, interior holes and coordinate validity.
+- Pinned and labelled the source consistently as Natural Earth v5.1.2.
+- Removed the 40 MB raw worldwide GeoJSON from public/. The build script now downloads and checksum-verifies the source in memory; only the regional runtime asset is shipped.
+- Raised the province visibility threshold to keep the whole-map overview uncluttered.
+- Corrected task status: modern boundaries are implemented; historical scenario ownership colours remain pending.
 
 ## Verification
-- `npm test`: 7 test files, 39 tests pass successfully.
-- `npm run build`: Production build passes without errors.
-- `npm audit --audit-level=high`: 0 vulnerabilities.
 
-## Next session — do this first
-1. Implement province selection and inspection (Task 2d).
-2. Begin Time and simulation state (Milestone 3).
+The original PR CI passed 39 tests and the production build before these corrections. Those results do not verify this update. New CI must be checked separately.
+No local test/build or rendered browser session was run from this GitHub-only environment. Desktop/mobile visual inspection remains outstanding.
+
+## Limitations
+
+- Natural Earth Admin-1 is contemporary administrative geography, not 1914–1945 political geography.
+- Historical ownership requires a dated scenario mapping.
+- Province selection/inspection is not implemented.
+- Shared borders are drawn from both adjacent features; rendered visual weight still needs review.
+- Elevation effects on gameplay remain separate.
+
+## Next
+
+1. Inspect corrected rendering at desktop and mobile sizes.
+2. Define the first historical scenario and its province ownership mapping.
+3. Implement province selection and inspection, then move to simulation time and units.
