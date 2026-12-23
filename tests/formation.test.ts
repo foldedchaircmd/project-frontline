@@ -155,8 +155,8 @@ describe("formation orders", () => {
     }
 
     expect(next.formations.map((item) => [item.id, item.provinceId])).toEqual([
-      ["east-1", "p08"],
       ["west-1", "p05"],
+      ["east-1", "p08"],
     ]);
   });
 
