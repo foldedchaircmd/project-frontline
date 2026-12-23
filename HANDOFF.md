@@ -135,16 +135,13 @@ Documentation only. No application code, ownership data, runtime integration or 
 
 ## Next task — finish 2c-maps
 
-Attach images of RAF Map 4, RAF Map 109, Army University Press Figure 1.1 and a dated political map (lead: Ellis "Europe in 1939 and 1940", p. 329).
+The RAF target map described in section 9 is now identified as Map No. 109 (M4); do not treat it as the still-missing RAF Map 4 (M3).
 
-The original task references follow.
+Attach or visually inspect the remaining references:
 
-Inspect dated 1940 political and operational maps and record exactly what each establishes. Start with the Ellis map reference below; attach the image to the next Claude session if the browser cannot retrieve or render it:
-
-https://ibiblio.org/hyperwar/UN/UK/UK-NWE-Flanders/maps/UK-NWE-Flanders-ivm.jpg
-
-The RAF Air Historical Branch Map 4 is a second operational reference:
-
-https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/rise-and-fall-of-the-german-air-force-1933-1945/#page=88
+- **M3 — RAF Map 4**, “The Campaign for Holland, Belgium and France, 10th May, 1940” (actual map graphic and legend): https://www.raf.mod.uk/what-we-do/our-history/air-historical-branch/second-world-war-thematic-studies/rise-and-fall-of-the-german-air-force-1933-1945/#page=88
+- **M2 — Army University Press Figure 1.1**, “Campaign in the West, 10–16 May 1940” (graphic, not just extracted text): https://www.armyupress.army.mil/Portals/7/combat-studies-institute/csi-books/deep-maneuver-lsco-volume-5.pdf
+- **M5 — Ellis, “Europe in 1939 and 1940,” p. 329** (candidate political map; index lead only, image not opened).
+- **M1 — Ellis “German Dispositions on 10th May 1940”** full-size image if available, because the 256 × 336 reproduction is too small for frontier detail: https://ibiblio.org/hyperwar/UN/UK/UK-NWE-Flanders/maps/UK-NWE-Flanders-ivm.jpg
 
 Do not assign ownership or change province geometry during 2c-maps. Then complete 2c-regions and 2c-exceptions. Ownership remains blocked until those reviews are complete.
