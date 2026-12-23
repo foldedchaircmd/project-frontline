@@ -202,6 +202,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     planToolKind = null;
     draftProvincePath = null;
     drawingPlanPointerId = null;
+    canvas.style.cursor = "grab";
     commandMessage = "Formation selected.";
     refreshCommandPanel();
     dirty = true;
@@ -211,6 +212,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     planToolKind = null;
     draftProvincePath = null;
     drawingPlanPointerId = null;
+    canvas.style.cursor = "grab";
     commandMessage = "Plan cancelled.";
     refreshCommandPanel();
     dirty = true;
@@ -221,6 +223,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const kind = button.dataset.planKind;
       if (kind !== "defensive-line" && kind !== "offensive-axis") return;
       planToolKind = kind;
+      canvas.style.cursor = "crosshair";
       draftProvincePath = null;
       drawingPlanPointerId = null;
       commandMessage = kind === "defensive-line"
@@ -263,6 +266,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       planToolKind = null;
       draftProvincePath = null;
       drawingPlanPointerId = null;
+      canvas.style.cursor = "grab";
       refreshCommandPanel();
       dirty = true;
     } catch (error) {
