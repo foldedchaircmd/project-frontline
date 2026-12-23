@@ -43,6 +43,14 @@
 - Future time progression should use a fixed simulation tick independent of frame rate.
 - Save data should carry a version number.
 
+## Presentation and simulation boundary
+
+- Planned formation sprites, pixel animation and zoom-dependent detail belong exclusively to `src/ui/`.
+- The simulation owns the authoritative formation state: identity, composition/type, position, orders, readiness and any other gameplay attributes adopted by the model.
+- The renderer reads that state and may interpolate visual movement between simulation updates. Sprite frames, animation timing, display scale and zoom level must never change simulation outcomes.
+- At strategic zoom, formations should remain legible as compact military symbols; closer zoom may reveal more detailed pixel-art infantry, armour, artillery or aircraft formations.
+- Pixel artwork is a representation of a formation, not an individual soldier-by-soldier simulation. Do not add sprite assets or animation code as part of the historical map research task.
+
 ## Design constraints
 
 - Prefer a compact, legible strategic map and purpose-built interfaces.
@@ -65,6 +73,7 @@ Political data references geography by location and never modifies it. Procedura
 | Elevation | [Copernicus DEM GLO-90](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM) (a surface model: includes buildings and canopy) | Free licence with a required source notice | Planned |
 | Land cover | [ESA WorldCover 2021](https://worldcover2021.esa.int/download) | CC BY 4.0, attribution required | Planned |
 | Detailed rivers | [HydroRIVERS](https://hydrosheds.org/page/hydrorivers) | HydroSHEDS licence; read before redistributing | Candidate |
+| Historical state borders | [CShapes 2.0](https://icr.ethz.ch/data/cshapes/) | CC BY-NC-SA 4.0 | Excluded from distributed data for now |
 
 Processing needed: DEM tiles to contours, hillshade and slope; land cover resampled and generalised into tiled classes. Both will need level-of-detail tiles, not a single JSON file.
 
@@ -73,7 +82,6 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Coastlines, rivers and lakes are present-day. Parts of the Netherlands differ substantially from 1914–1945. Lakes tagged as reservoirs or dated after 1945 are omitted; this filter is not a historical audit.
 - WorldCover is also modern, so historical forest and built-up extent will need separate sources or a stated abstraction.
 - Natural Earth is generalised. It is not enough for tactical close zoom.
-
 
 ## Geographic provinces
 

@@ -8,7 +8,12 @@
   - [ ] 2c-terrain. Real elevation, then land cover, through the same pipeline.
   - [x] 2c. Load and draw modern Natural Earth Admin-1 province boundaries in the Canvas 2D map at regional zoom. Ownership state logic exists; historical scenario ownership colours remain pending.
   - [x] 2c-scenario. Reusable faction and dated scenario definitions with pure validation; verified with synthetic fixtures only. No historical scenario content is included.
-  - [ ] 2c-ownership. Connect province IDs to a dated historical scenario and render actual faction ownership colours.
+  - [x] 2c-research. First-scenario comparison and source audit. Owner selected the Western Campaign beginning 10 May 1940; this is selection only, not approval of mapping or playable roster.
+  - [x] 2c-maps. Initial dated-map survey recorded in `docs/HISTORICAL_SOURCES.md` section 9: National Geographic political map published May 1940 (boundaries as of 1 April), Ellis German-dispositions sketch for 10 May, RAF Map No. 109 target map for 10–14/15 May, and the official RAF Map 4 legend/description. Unavailable full-resolution M2/M3 plates and Ellis p. 329 remain optional follow-up references, not blockers. No ownership data or geometry changed.
+  - [ ] 2c-regions. Compare modern Admin-1 units with a consistent gameplay-region scheme. Blocks ownership.
+  - [ ] 2c-exceptions. Verify annexed, occupied, disputed and other exceptional territories. Blocks ownership.
+  - [x] 2c-licence. Reviewed the official CShapes publisher licence. CShapes geometry and derivatives are excluded from distributed game data for now.
+  - [ ] 2c-ownership. Connect province IDs to dated scenario ownership and render faction ownership only after the mapping gates are reviewed.
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state
 - [ ] 4. Unit movement and order drawing
