@@ -1,7 +1,6 @@
 import type { Geography } from "../../geo/geography";
 import type { ProvinceDataset } from "../../geo/provinceGeometry";
 import {
-  advanceSimulationClock,
   setSimulationSpeed,
   SIMULATION_TICK_MS,
   type SimulationSpeed,
@@ -17,7 +16,7 @@ import {
   createSimulationRuntime,
   createWorldState,
 } from "../../sim/runner";
-import { testFormationsState } from "../../data/testFormations";
+import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
 import {
@@ -49,7 +48,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let selectedFormationId = "west-infantry-1";
   let commandMessage = "Select a formation, then give it an order.";
   let runtime = createSimulationRuntime<ExerciseWorld>({
-    formations: testFormationsState,
+    formations: testFormationState,
   });
 
   const formations = () => runtime.world.data.formations.formations;
@@ -210,7 +209,6 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     const { km, pixels } = scaleBar(camera);
     bar.style.width = `${pixels}px`;
     barText.textContent = `${km} km`;
-    refreshCommandPanel();
   };
 
   const update = (next: Camera) => {
@@ -334,6 +332,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
     const hasMovingFormation = formations().some((formation) => formation.order.type === "advance");
     const tickChanged = runtime.world.tick !== lastDrawnTick;
+    if (tickChanged) refreshCommandPanel();
     if (dirty || hasMovingFormation || tickChanged) {
       render();
       dirty = false;
