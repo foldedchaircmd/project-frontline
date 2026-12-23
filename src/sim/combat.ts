@@ -6,16 +6,23 @@ import type { SupplyCommodityReport, SupplyCommodityState } from "./supplyClasse
 export const ATTACK_PREPARATION_TICKS = 4;
 export const ATTACK_PREPARATION_BONUS_PER_TICK = 0.025;
 export const DEFENDER_HOLDING_BONUS = 1.1;
+export const DEFENDER_ENTRENCHMENT_BONUS_MAX = 0.3;
 export const INFANTRY_AMMUNITION_PER_BATTLE_DIVISOR = 150;
 export const MAX_COMBAT_HISTORY = 50;
 
 export type BattleOutcome = "attacker-advantage" | "defender-holds" | "unopposed";
+
+/** Maximum personnel able to fight simultaneously in a terrain sector. */
+export const TERRAIN_FRONTAGE_CAPACITY: Readonly<Record<Terrain, number>> = {
+  plains: 1200, forest: 800, hills: 700, mountains: 450, marsh: 550, urban: 650,
+};
 
 export interface CombatParticipantResult {
   readonly formationId: string;
   readonly factionId: string;
   readonly provinceId: string;
   readonly personnelBefore: number;
+  readonly personnelEngaged: number;
   readonly personnelLosses: number;
   readonly personnelAfter: number;
   readonly organisationBefore: number;
@@ -37,6 +44,13 @@ export interface BattleReport {
   readonly powerRatio: number;
   readonly terrainDefenceMultiplier: number;
   readonly defenderHoldingMultiplier: number;
+  readonly frontageCapacity: number;
+  readonly attackerPersonnelEngaged: number;
+  readonly defenderPersonnelEngaged: number;
+  readonly attackerFrontagePercent: number;
+  readonly defenderFrontagePercent: number;
+  readonly defenderEntrenchmentPercent: number;
+  readonly defenderEntrenchmentMultiplier: number;
   readonly attackerPreparationTicks: number;
   readonly attackerPreparationMultiplier: number;
   readonly attackerFoodCoveragePercent: number;
@@ -67,6 +81,7 @@ export interface CombatParticipantInput {
   readonly ammunitionCoveragePercent: number;
   readonly ammunitionReserveUnits: number;
   readonly preparationTicks?: number;
+  readonly entrenchmentPercent?: number;
 }
 
 export interface ResolveBattleInput {
@@ -108,29 +123,67 @@ function compareFormationIds(left: CombatParticipantInput, right: CombatParticip
 function preparationMultiplier(ticks: number): number {
   return 1 + ticks * ATTACK_PREPARATION_BONUS_PER_TICK;
 }
-function participantPower(input: CombatParticipantInput): number {
-  const { formation } = input;
-  return formation.personnel *
-    (0.45 + formation.organisation * 0.0055) *
+function participantEntrenchment(input: CombatParticipantInput): number {
+  return input.entrenchmentPercent ?? input.formation.entrenchmentPercent ?? 0;
+}
+function allocateFrontage(inputs: readonly CombatParticipantInput[], capacity: number): ReadonlyMap<string, number> {
+  const sorted = [...inputs].sort(compareFormationIds);
+  const total = sorted.reduce((sum, input) => sum + input.formation.personnel, 0);
+  const engaged = Math.min(total, capacity);
+  if (total <= capacity || total === 0) {
+    return new Map(sorted.map((input) => [input.formation.id, input.formation.personnel]));
+  }
+  const allocations = sorted.map((input) => {
+    const exact = input.formation.personnel * engaged / total;
+    return { id: input.formation.id, amount: Math.floor(exact), remainder: exact - Math.floor(exact) };
+  });
+  let remaining = engaged - allocations.reduce((sum, item) => sum + item.amount, 0);
+  for (const item of [...allocations].sort((a, b) =>
+    b.remainder - a.remainder || a.id.localeCompare(b.id),
+  )) {
+    if (remaining <= 0) break;
+    const target = allocations.find((entry) => entry.id === item.id);
+    if (target) target.amount += 1;
+    remaining -= 1;
+  }
+  return new Map(allocations.map((entry) => [entry.id, entry.amount]));
+}
+function participantPower(input: CombatParticipantInput, engagedPersonnel: number): number {
+  const entrenchmentMultiplier = 1 + participantEntrenchment(input) / 100 * DEFENDER_ENTRENCHMENT_BONUS_MAX;
+  return engagedPersonnel *
+    (0.45 + input.formation.organisation * 0.0055) *
     (0.5 + input.readinessPercent * 0.005) *
     (0.5 + input.foodCoveragePercent * 0.005) *
     (0.5 + input.ammunitionCoveragePercent * 0.005) *
-    preparationMultiplier(input.preparationTicks ?? 0);
+    preparationMultiplier(input.preparationTicks ?? 0) *
+    entrenchmentMultiplier;
 }
 function groupPower(
   inputs: readonly CombatParticipantInput[],
+  frontage: ReadonlyMap<string, number>,
   terrainMultiplier: number,
   holdingMultiplier = 1,
 ): number {
-  const base = inputs.reduce((sum, input) => sum + participantPower(input), 0);
+  const base = inputs.reduce((sum, input) =>
+    sum + participantPower(input, frontage.get(input.formation.id) ?? 0), 0);
   return Math.round(base * terrainMultiplier * holdingMultiplier);
 }
 function groupAverage(
   inputs: readonly CombatParticipantInput[],
   select: (input: CombatParticipantInput) => number,
+  emptyValue = 100,
 ): number {
-  if (inputs.length === 0) return 100;
+  if (inputs.length === 0) return emptyValue;
   return Math.round(inputs.reduce((sum, input) => sum + select(input), 0) / inputs.length);
+}
+function totalPersonnel(inputs: readonly CombatParticipantInput[]): number {
+  return inputs.reduce((sum, input) => sum + input.formation.personnel, 0);
+}
+function totalEngaged(frontage: ReadonlyMap<string, number>): number {
+  return [...frontage.values()].reduce((sum, value) => sum + value, 0);
+}
+function frontagePercent(engaged: number, total: number): number {
+  return total <= 0 ? 0 : Math.floor(engaged * 100 / total);
 }
 function groupOrganisation(inputs: readonly CombatParticipantInput[]): number {
   if (inputs.length === 0) return 100;
@@ -140,34 +193,37 @@ function groupPreparationTicks(inputs: readonly CombatParticipantInput[]): numbe
   if (inputs.length === 0) return 0;
   return Math.round(inputs.reduce((sum, input) => sum + (input.preparationTicks ?? 0), 0) / inputs.length);
 }
-function ammunitionForBattle(input: CombatParticipantInput): number {
+function ammunitionForBattle(input: CombatParticipantInput, engagedPersonnel: number): number {
   return Math.min(
     input.ammunitionReserveUnits,
-    Math.ceil(input.formation.personnel / INFANTRY_AMMUNITION_PER_BATTLE_DIVISOR),
+    Math.ceil(engagedPersonnel / INFANTRY_AMMUNITION_PER_BATTLE_DIVISOR),
   );
 }
 
 function casualtiesForGroup(
   inputs: readonly CombatParticipantInput[],
+  frontage: ReadonlyMap<string, number>,
   lossPercent: number,
   expendAmmunition: boolean,
 ): CombatParticipantResult[] {
   return [...inputs].sort(compareFormationIds).map((input) => {
-    const calculatedLosses = Math.round(input.formation.personnel * lossPercent);
-    const losses = input.formation.personnel > 0 && lossPercent > 0
+    const personnelEngaged = frontage.get(input.formation.id) ?? 0;
+    const calculatedLosses = Math.round(personnelEngaged * lossPercent);
+    const losses = personnelEngaged > 0 && lossPercent > 0
       ? Math.min(input.formation.personnel, Math.max(1, calculatedLosses))
       : 0;
-    const organisationLoss = Math.round(5 + lossPercent * 55);
+    const organisationLoss = personnelEngaged > 0 ? Math.round(5 + lossPercent * 55) : 0;
     return {
       formationId: input.formation.id,
       factionId: input.formation.factionId,
       provinceId: input.formation.provinceId,
       personnelBefore: input.formation.personnel,
+      personnelEngaged,
       personnelLosses: losses,
       personnelAfter: input.formation.personnel - losses,
       organisationBefore: input.formation.organisation,
       organisationAfter: Math.max(0, input.formation.organisation - organisationLoss),
-      ammunitionExpended: expendAmmunition ? ammunitionForBattle(input) : 0,
+      ammunitionExpended: expendAmmunition ? ammunitionForBattle(input, personnelEngaged) : 0,
     };
   });
 }
@@ -192,6 +248,7 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     requirePercent(participant.foodCoveragePercent, "Participant food coverage");
     requirePercent(participant.ammunitionCoveragePercent, "Participant ammunition coverage");
     requireWhole(participant.ammunitionReserveUnits, "Participant ammunition reserve");
+    requirePercent(participant.entrenchmentPercent ?? participant.formation.entrenchmentPercent ?? 0, "Participant entrenchment");
     requireWhole(participant.preparationTicks ?? 0, "Attack preparation ticks");
     if ((participant.preparationTicks ?? 0) > ATTACK_PREPARATION_TICKS) {
       throw new RangeError("Attack preparation cannot exceed the configured preparation threshold.");
@@ -203,14 +260,26 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   }
 
   const terrainDefenceMultiplier = TERRAIN_DEFENCE[input.terrain];
+  const frontageCapacity = TERRAIN_FRONTAGE_CAPACITY[input.terrain];
+  const attackerFrontage = allocateFrontage(attackers, frontageCapacity);
+  const defenderFrontage = allocateFrontage(defenders, frontageCapacity);
+  const attackerPersonnelEngaged = totalEngaged(attackerFrontage);
+  const defenderPersonnelEngaged = totalEngaged(defenderFrontage);
+  const attackerFrontagePercent = frontagePercent(attackerPersonnelEngaged, totalPersonnel(attackers));
+  const defenderFrontagePercent = frontagePercent(defenderPersonnelEngaged, totalPersonnel(defenders));
+  const defenderEntrenchmentPercent = groupAverage(defenders, participantEntrenchment, 0);
+  const defenderEntrenchmentMultiplier =
+    1 + defenderEntrenchmentPercent / 100 * DEFENDER_ENTRENCHMENT_BONUS_MAX;
   const defenderHoldingMultiplier = defenders.length > 0 &&
     defenders.every((item) => item.formation.order.type === "hold")
     ? DEFENDER_HOLDING_BONUS
     : 1;
   const attackerPreparationTicks = groupPreparationTicks(attackers);
   const attackerPreparationMultiplier = preparationMultiplier(attackerPreparationTicks);
-  const attackerPower = groupPower(attackers, 1);
-  const defenderPower = groupPower(defenders, terrainDefenceMultiplier, defenderHoldingMultiplier);
+  const attackerPower = groupPower(attackers, attackerFrontage, 1);
+  const defenderPower = groupPower(
+    defenders, defenderFrontage, terrainDefenceMultiplier, defenderHoldingMultiplier,
+  );
   const powerRatio = defenderPower <= 0
     ? Number.MAX_SAFE_INTEGER
     : attackerPower / defenderPower;
@@ -231,8 +300,12 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     }
   }
 
-  const attackerResults = casualtiesForGroup(attackers, attackerLossPercent, outcome !== "unopposed");
-  const defenderResults = casualtiesForGroup(defenders, defenderLossPercent, outcome !== "unopposed");
+  const attackerResults = casualtiesForGroup(
+    attackers, attackerFrontage, attackerLossPercent, outcome !== "unopposed",
+  );
+  const defenderResults = casualtiesForGroup(
+    defenders, defenderFrontage, defenderLossPercent, outcome !== "unopposed",
+  );
   const participants = [...attackerResults, ...defenderResults];
   const attackerLosses = attackerResults.reduce((sum, result) => sum + result.personnelLosses, 0);
   const defenderLosses = defenderResults.reduce((sum, result) => sum + result.personnelLosses, 0);
@@ -251,6 +324,18 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
   );
   const causes: string[] = [];
 
+  if (attackerFrontagePercent < 100) {
+    causes.push("Only " + attackerFrontagePercent +
+      "% of attacking personnel could engage at once because of the " + input.terrain + " frontage.");
+  }
+  if (defenderFrontagePercent < 100) {
+    causes.push("Only " + defenderFrontagePercent +
+      "% of defending personnel could engage at once because of the " + input.terrain + " frontage.");
+  }
+  if (defenderEntrenchmentPercent > 0) {
+    causes.push("Defenders gained a " + Math.round((defenderEntrenchmentMultiplier - 1) * 100) +
+      "% defence bonus from " + defenderEntrenchmentPercent + "% entrenchment.");
+  }
   if (terrainDefenceMultiplier > 1.05) {
     causes.push("Defenders gained a " + Math.round((terrainDefenceMultiplier - 1) * 100) +
       "% terrain defence advantage from " + input.terrain + ".");
@@ -298,6 +383,13 @@ export function resolveBattle(input: ResolveBattleInput): BattleReport {
     powerRatio: Number.isFinite(powerRatio) ? Number(powerRatio.toFixed(3)) : Number.MAX_SAFE_INTEGER,
     terrainDefenceMultiplier,
     defenderHoldingMultiplier,
+    frontageCapacity,
+    attackerPersonnelEngaged,
+    defenderPersonnelEngaged,
+    attackerFrontagePercent,
+    defenderFrontagePercent,
+    defenderEntrenchmentPercent,
+    defenderEntrenchmentMultiplier,
     attackerPreparationTicks,
     attackerPreparationMultiplier,
     attackerFoodCoveragePercent,
@@ -466,6 +558,7 @@ export function stepCombat(
           ammunitionCoveragePercent: classReport?.byCommodity.ammunition.coveragePercent ?? 0,
           ammunitionReserveUnits: commodityNode?.stock.ammunition ?? 0,
           preparationTicks: formation.order.type === "attack" ? formation.order.preparationTicks : 0,
+          entrenchmentPercent: formation.entrenchmentPercent ?? 0,
         };
       });
 
