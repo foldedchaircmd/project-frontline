@@ -29,7 +29,7 @@
 
 ## Verification
 
-The original PR CI passed 39 tests and the production build before these corrections. Those results do not verify this update. New CI must be checked separately.
+GitHub Actions run 51326939741 passed on commit 917721f94914ad79bf7de5485f5a5edc57d6f09d: 7 test files / 40 tests, production build, and npm audit (0 vulnerabilities).
 No local test/build or rendered browser session was run from this GitHub-only environment. Desktop/mobile visual inspection remains outstanding.
 
 ## Limitations
