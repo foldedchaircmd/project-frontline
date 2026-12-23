@@ -29,7 +29,7 @@
   - [x] 5d. Replenish city/depot supply stocks from autonomous city and industrial output; provide player actions to build and relocate forward depots and repair structural route damage using engineering points.
   - [ ] 5e. Extend logistics into distinct supply classes and protected operational movement.
     - [x] 5e-a. Track food, ammunition and fuel independently; give infantry, motorized, armour and artillery distinct demand profiles; make food and required fuel affect movement while ammunition coverage is exposed for combat.
-    - [ ] 5e-b. Add convoy escort, route security, enemy raids and shipment losses with clear interdiction/ambush feedback.
+    - [x] 5e-b. Add route escort/security that reduces deterministic convoy raid risk; log and remove raided cargo from general and food/ammunition/fuel shipments, with visible map and incident feedback.
     - [ ] 5e-c. Execute fallback and retreat orders against legal routes, available reserves and unit readiness.
 - [ ] 6. Combat and feedback
 - [ ] 7. Enemy operational AI

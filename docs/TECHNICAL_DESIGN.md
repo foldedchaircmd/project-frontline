@@ -140,3 +140,14 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - The selected formation panel shows separate food, ammunition and fuel delivery/requirement percentages. Commodity convoys have distinct small map markers so their cargo type can be recognised on the synthetic logistics overlay.
 - Demand coefficients, depot stock targets, city class production, source stock, route capacity and distance are synthetic balance data. No unit-specific historical consumption claims are being made.
 - Active convoy security, route escort, ambush/raiding and shipment losses are not implemented in this subtask. Supply-aware fallback execution is also still pending; a fallback plan remains a contingency record and does not yet issue a retreat.
+
+
+### Convoy escort, route security and deterministic raids (Task 5e-b)
+
+- \`SupplyEdge.securityPercent\` represents the player's assigned route escort/security strength from 0–100. Routes default to 0% security. \`setSupplyEdgeSecurity\` changes this value immutably for a selected friendly route.
+- Structural damage and enemy interdiction still determine usable route throughput. Escort does not restore throughput. It reduces raid risk using \`floor(interdictionPercent * (100 - securityPercent) / 100)\`; a fully secured route has zero raid risk but remains impassable if interdiction has reduced capacity to zero.
+- Each in-transit general or commodity shipment identifies its currently traversed road/rail edge from route edge travel ticks. Raid resolution uses a deterministic FNV-1a roll derived from shipment ID, active edge ID and simulation tick. The same shipment/route/tick always produces the same roll; no render-frame randomness is used.
+- A successful raid removes one quarter of the remaining cargo (rounded up, with at least one unit lost). The remaining shipment continues; an empty shipment is destroyed. Arrival delivers only the surviving cargo.
+- General supply and food/ammunition/fuel cargo each record a \`SupplyRaidEvent\` containing tick, shipment, cargo kind, edge, risk, lost units and remaining units. Recent event histories are capped at 500 entries per supply state.
+- The map route layer distinguishes secured links from ordinary or disrupted links. Logistics controls let the player set route escort strength at 0%, 25%, 50%, 75% or 100% for friendly routes. The panel displays current raid risk and the latest cargo-loss incident.
+- This is an abstract route-security allocation, not yet an actual escort formation or convoy unit on the map. No escort manpower, vehicle or fuel cost is charged. Enemy AI does not yet create interdiction/ambush pressure dynamically; tests and future combat systems can apply interdiction through the existing edge-condition API. Active tactical combat or interception of escorts is not implemented.

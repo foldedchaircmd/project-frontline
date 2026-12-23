@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning, city production/depot works and three distinct supply classes. Latest code head `a96707574c7ec9bac43fa73daa257ad1e342930d` passed Actions run #51383207547.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, linked fallback/withdrawal planning, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest implementation head `2ebac1deec023713440c593d0e9bb547b1523ad6` passed Actions run #51385399943.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -42,6 +42,9 @@
 - New `src/sim/supplyClasses.ts`: separate food, ammunition and fuel stockpiles at each supply node; class-specific city production, depot reserve targets, shipments and delivery reports.
 - Infantry, motorized, armour and artillery demand profiles are explicit. The current playable test formations remain infantry. Food and required fuel govern movement coverage; food affects readiness; ammunition coverage is captured for later combat effects.
 - General-store and commodity convoys share route capacity. Commodity shipments receive distinct map marker colours and selected-formation food/ammunition/fuel readouts.
+- Route escort/security is set independently on each friendly road/rail link (0–100%). It reduces deterministic raid risk but never restores route throughput lost to interdiction.
+- Convoy raids use a stable shipment/edge/tick hash. A successful raid removes 25% of remaining cargo (rounded up); surviving cargo continues to destination. General and food/ammunition/fuel incidents are logged with tick, route, cargo and units lost.
+- Logistics UI exposes route security selection, security strength, displayed raid risk and latest cargo-loss incident; the map marks secured routes distinctly.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership. The supply fixture has 11 infrastructure nodes; one rear province (`p10`) is intentionally left unoccupied and can be used to build a forward depot.
 
 ### Not implemented yet
@@ -49,12 +52,18 @@
 - Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
 - Fallback creation does not execute a retreat or change ownership. Supply-aware retreat/route execution remains future work.
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
-- There is no convoy escort/raiding, active route security or shipment losses. Supply-aware fallback execution remains future work. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
+- Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Supply-aware fallback execution remains future work. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
 - Combat, AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
-- Objective: Task 5e-a — separate food, ammunition and fuel into independent stores, demand profiles, convoys and delivery effects; share transport capacity with the general-store system.
+- Objective: Task 5e-b — add route escort/security and deterministic convoy raiding for general and class-specific cargo.
+- Updated `src/sim/supply.ts` with per-edge security, raid-risk calculation, deterministic shipment/edge/tick rolls, active-leg lookup and bounded cargo loss. General convoys record raid events and deliver only surviving cargo.
+- Updated `src/sim/supplyClasses.ts` so food, ammunition and fuel shipments use the same raid calculation and event format; cargo losses are applied before delivery.
+- Updated `src/ui/map/mapView.ts`, `src/ui/map/supplyLayer.ts`, `src/ui/renderMapScreen.ts` and `src/styles.css` with per-route 0–100% escort/security controls, raid-risk labels, secured-route rendering and latest incident feedback.
+- Tests cover risk reduction, unchanged interdiction throughput, stable deterministic rolls, general and commodity cargo losses, full escort protection and the UI controls.
+- GitHub Actions passed 16 test files / 150 tests, production build, province-data regeneration and dependency audit (0 vulnerabilities). No historical or map geography data changed.
+- Earlier Task 5e-a work remains below for continuity:
 - Extended `src/sim/supply.ts` with city source stock production, industrial engineering-point generation, automatic depot restock targets, cargo delivery into forward depot source stock, legal depot-site discovery, depot construction/relocation and paid route repair.
 - Relocation preserves the former site's incident road/rail connections by leaving a junction behind, and it is blocked while convoys still reference the depot.
 - Updated `src/ui/map/mapView.ts`, `src/ui/renderMapScreen.ts` and `src/styles.css` with engineering-point readout, forward-depot construction, depot relocation and damaged-route repair controls.
@@ -79,9 +88,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51383207547 passed on Task 5e-a code head `a96707574c7ec9bac43fa73daa257ad1e342930d`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51383207547
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (16 test files / 143 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
-- Earlier Task 5e-a runs corrected the expected multi-leg convoy travel time and a readonly inventory mutation. The final run above passed.
+- GitHub Actions Project checks run #51385399943 passed on Task 5e-b implementation head `2ebac1deec023713440c593d0e9bb547b1523ad6`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51385399943
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (16 test files / 150 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- An earlier Task 5e-b run caught a missing test import after the escort test additions; the import was restored on the verified implementation head above.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
@@ -99,10 +108,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: separate food/ammunition/fuel convoy markers, selected-unit class coverage, engineering works controls and existing operation controls.
-2. Continue Task 5e-b: add convoy escort and route security; introduce enemy interdiction/raids with deterministic shipment losses and clear operational feedback.
-3. Then implement Task 5e-c: execute linked fallback paths as supply-aware retreat orders that validate route legality, local stock, food and required fuel, and formation readiness.
+1. Review the live browser at desktop and smaller window sizes: route escort selector and risk labels, secured route rendering, latest raid feedback, class convoy markers and depot works controls.
+2. Continue Task 5e-c: execute linked fallback paths as supply-aware retreat orders that validate route legality, local stock, food and required fuel, and formation readiness.
+3. After retreat orders work, begin Task 6 combat feedback: make ammunition coverage affect combat effectiveness and explain battle results through supply, terrain and unit readiness.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 5e-a now has independent food, ammunition and fuel inventories, class-specific demand and shared road/rail capacity. Next add convoy escort/route security and deterministic enemy raids, then execute fallback retreats using real route availability, class reserves and readiness. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 5e-b now provides per-route escort/security, deterministic convoy raids, surviving-cargo delivery and incident feedback. Next implement supply-aware fallback retreat execution using legal paths, local food/fuel reserves and formation readiness. Keep PRs #4 and #5 untouched; do not merge or force-push.
