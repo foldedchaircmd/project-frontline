@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest occupation implementation plus documentation head `9513cd8e7d1d208efd94de3d75465f347d29c9be` passed Actions run #51394880324.
+- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest frontage/entrenchment implementation head `1515a324a1fd1bcb9acda5b8364ee3f9639c5583` passed Actions run #51397158246.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -57,12 +57,20 @@
 - Fallback execution now issues retreat orders and releases assignments from the defensive front. It does not resolve rearguard combat, hostile crossings or ownership changes; retreats pause at intermediate sectors that lack supply access.
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
-- First deterministic combat and after-action feedback are implemented. Province control is now a mutable simulation overlay separate from immutable geography; only a completed explicit occupation order transfers control.
+- First deterministic combat, frontage and entrenchment, and after-action feedback are implemented. Province control is a mutable simulation overlay separate from immutable geography; only a completed explicit occupation order transfers control.
 - The first combat calculation is still an abstract infantry model; frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
 - AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
+- Objective: Task 6c-a — limit simultaneous fighting by terrain frontage and let supplied formations dig in while holding.
+- Added terrain frontage capacities (plains 1,200; forest 800; hills 700; mountains 650; marsh 550; urban 650), deterministic proportional allocation with stable ID tie-breaking, and after-action fields for engaged personnel/frontage.
+- Casualties and ammunition expenditure now use engaged personnel only; troops beyond sector frontage remain uncommitted rather than adding unbounded combat power.
+- Added optional formation entrenchment, which accumulates by two percentage points per fixed tick while holding with adequate supply coverage/readiness, caps at 100%, and clears when an advance, attack or retreat order is issued.
+- Entrenchment adds up to 30% defender combat power and is ignored for attackers. The map shows the selected formation's dig-in percentage and after-action frontage/defender-entrenchment figures.
+- Added tests for entrenchment supply gates, clearing on movement, mountain frontage, proportionally allocated multi-formation frontage, engaged-only ammunition expenditure and no attacker entrenchment bonus.
+- GitHub Actions passed 19 test files / 181 tests, province-data regeneration (no diff), production build and dependency audit (0 vulnerabilities). No historical data or province ownership changed.
+- Earlier Task 6b occupation and Task 6a combat work remain below for continuity.
 - Objective: Task 6b — introduce an explicit supply-gated occupation phase and mutable province controller overlay without mutating geographic data.
 - Added `src/sim/occupation.ts` with a separate controller map, current-controller Theatre view, explicit occupation orders, progress records and bounded completion/cancellation events.
 - Occupation can only begin after a matching unopposed battle report with no living defenders. The occupying formation must still be alive, stationary and holding adjacent to the cleared sector, with adequate general/class supply coverage, readiness and local food/fuel reserve.
@@ -122,9 +130,9 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51394880324 passed on occupation implementation and documentation head `9513cd8e7d1d208efd94de3d75465f347d29c9be`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51394880324
-- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (19 test files / 175 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
-- Earlier occupation CI runs exposed a target-city test fixture that did not actually contain a source and inferred narrow TypeScript object types in transition loops; the final fixture/state annotations were corrected before the successful run above.
+- GitHub Actions Project checks run #51397158246 passed on frontage/entrenchment implementation head `1515a324a1fd1bcb9acda5b8364ee3f9639c5583`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51397158246
+- The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (19 test files / 181 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
+- An earlier frontage test exposed a balance interaction where mountain frontage erased the terrain defence advantage; mountain capacity was adjusted before the successful run above.
 - Task 5e-c implementation verification remains recorded below.
 - Documentation/handoff commit `0277c834a5241c4cb4e70de1bb10e7abcf417168` also passed run #51388232308: 17 test files / 158 tests, production build, province-data regeneration check and dependency audit (0 vulnerabilities): https://github.com/foldedchaircmd/project-frontline/actions/runs/51388232308
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
@@ -146,10 +154,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Review the live browser at desktop and smaller window sizes: battle/occupation controls, four-tick preparation and occupation, controller transfer after completion, retreat execution, escort/security controls and logistics panel.
-2. Continue Task 6c in small steps: add defensible entrenchment and terrain-dependent frontage first, then artillery/reserves/combined arms and flanking. Keep occupation as a separate phase and never equate a battle result with a control transfer.
-3. Extend supply access through empty intermediate retreat sectors and define surrender/prisoner, garrison and occupation recovery rules before larger historical scenarios.
+1. Review the live browser at desktop and smaller window sizes: selected-unit entrenchment readout, terrain frontage and after-action report, battle/occupation controls, retreat execution and logistics panel.
+2. Continue Task 6c-b: add artillery support and reserves with meaningful supply/ammunition costs, then combined arms and doctrine effects. Keep occupation as a separate phase.
+3. Continue with flanking/encirclement and supply-aware rearguard behaviour; define surrender/prisoner, garrison and occupation recovery rules before larger historical scenarios.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles and ammunition expenditure; Task 6b now separates mutable province control from immutable geography and requires an explicit four-tick, supply-gated occupation after a cleared sector. Begin Task 6c with defensible entrenchment and terrain-dependent frontage, then extend to artillery, reserves, combined arms and flanking. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles; Task 6b has explicit supply-gated occupation separate from immutable geography; Task 6c-a now has terrain-dependent frontage and supplied entrenchment. Continue with artillery, reserves and combined arms, then flanking/encirclement and supply-aware rearguard. Keep PRs #4 and #5 untouched; do not merge or force-push.

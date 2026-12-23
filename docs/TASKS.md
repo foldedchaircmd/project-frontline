@@ -35,6 +35,9 @@
   - [x] 6a. Add deterministic adjacent attack preparation and first-pass battle resolution using personnel, organisation, readiness, separate food/ammunition coverage, preparation, holding posture and target terrain; apply casualties, organisation losses and local ammunition expenditure; show an after-action report with concrete causes.
   - [x] 6b. Add mutable province control as an overlay separate from immutable geographic data; require a cleared/unopposed battle report, no living defenders, a stationary surviving formation, adequate supply/readiness and an explicit four-tick occupation order before transferring control.
   - [ ] 6c. Deepen combat with frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement and supply-aware rearguard actions.
+    - [x] 6c-a. Add terrain-dependent frontage capacity with deterministic proportional allocation; calculate casualties and ammunition only for personnel able to engage. Add supply-supported entrenchment that builds while holding and improves defender power; clear it on movement/attack/retreat.
+    - [ ] 6c-b. Add artillery support, reserves and combined-arms effects.
+    - [ ] 6c-c. Add flanking, encirclement, rearguard and operational consequences.
 - [ ] 7. Enemy operational AI
 - [ ] 8. City and population loop
 - [ ] 9. Historical scenario content

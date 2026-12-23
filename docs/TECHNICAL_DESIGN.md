@@ -194,3 +194,15 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - The map exposes a \`Begin occupation\` control and reports available targets, progress or the latest completion/cancellation. The command layer now uses the current controller overlay for movement/attack target legality, operational planning, fallback execution and depot-site eligibility; geography and province identity remain static.
 - Combat casualties round to at least one loss for any positive loss percentage when personnel remain, preventing a one-person defending remnant from becoming permanently impossible to eliminate due to rounding.
 - This is a first occupation model, not a complete political/administrative system. Surrender, prisoner handling, garrison requirements, civilian reaction, resistance, infrastructure sabotage, contested occupations, counterattacks during occupation and occupation recovery/repair are future work. All tick durations and supply thresholds remain synthetic gameplay settings.
+
+
+### Terrain frontage and entrenchment (Task 6c-a)
+
+- Combat applies a terrain-specific maximum number of personnel able to engage at once. Prototype capacities are plains 1,200; forest 800; hills 700; mountains 650; marsh 550; urban 650. These are balancing abstractions, not historical frontage measurements.
+- Where a group exceeds frontage, positions are allocated proportionally by formation personnel. Fractional remainders use stable formation-ID ordering, so the first displayed regiment does not receive arbitrary priority.
+- Battle reports show terrain frontage capacity, committed personnel per side and the percentage of each force that could engage. Casualties and ammunition expenditure are calculated from engaged personnel; personnel held outside frontage are not treated as if they all fought simultaneously.
+- Terrain defence remains a separate multiplier. Mountain frontage is set at 650 so the sector remains narrow while the explicit terrain defence benefit remains meaningful.
+- A stationary formation gains 2 entrenchment percentage points per fixed tick while it has at least 50% general-supply coverage and at least 25% supply readiness. Entrenchment caps at 100%. A supply shortfall pauses digging-in progress.
+- Advance, attack and retreat orders clear entrenchment. A formation must be holding to build it. The selected-unit panel displays current entrenchment.
+- Entrenchment applies only to defenders. It adds up to 30% defensive combat power at 100% entrenchment; the after-action report identifies the defender's dig-in percentage and resulting cause. An attacker cannot carry a defensive entrenchment bonus into an assault.
+- This remains a first operational abstraction: no separate trench construction levels, engineer units, fortifications, wire, bunkers, artillery preparation, frontage assignment UI or regiment rotation through reserves are implemented yet.
