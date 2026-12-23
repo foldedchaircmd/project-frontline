@@ -110,7 +110,7 @@ function drawProvincePath(
   ctx.strokeStyle = colour;
   ctx.globalAlpha = preview ? 0.78 : 0.92;
   ctx.lineWidth = preview ? 2 : 2.6;
-  ctx.setLineDash(kind === "offensive-axis" ? [7, 5] : []);
+  ctx.setLineDash(kind === "offensive-axis" ? [7, 5] : kind === "fallback-line" ? [3, 4] : []);
   ctx.beginPath();
   points.forEach((point, index) => {
     if (index === 0) ctx.moveTo(point.x, point.y);
@@ -133,7 +133,13 @@ function drawProvincePath(
   } else {
     const end = points[points.length - 1]!;
     ctx.fillStyle = colour;
-    ctx.fillRect(Math.round(end.x - 5), Math.round(end.y - 5), 10, 10);
+    if (kind === "fallback-line") {
+      ctx.fillRect(Math.round(end.x - 5), Math.round(end.y - 5), 10, 10);
+      ctx.fillStyle = "#e4d6b0";
+      ctx.fillRect(Math.round(end.x - 2), Math.round(end.y - 2), 4, 4);
+    } else {
+      ctx.fillRect(Math.round(end.x - 5), Math.round(end.y - 5), 10, 10);
+    }
   }
   ctx.restore();
 }
@@ -150,6 +156,14 @@ export function drawOperationPlans(
   previewFactionId: string | null,
 ): void {
   for (const plan of plans) {
+    if (plan.kind === "fallback-line") {
+      for (const link of plan.withdrawalLinks) {
+        drawProvincePath(
+          ctx, link.provincePathIds, "fallback-line", plan.factionId,
+          positions, camera, size, ratio, false,
+        );
+      }
+    }
     drawProvincePath(
       ctx, plan.provincePathIds, plan.kind, plan.factionId,
       positions, camera, size, ratio, false,

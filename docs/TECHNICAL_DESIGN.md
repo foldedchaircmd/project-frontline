@@ -60,19 +60,21 @@
 - Advance currently means movement to one adjacent, reciprocally connected **friendly-held** province. Hostile territory is rejected until attack orders and combat resolution exist; an advance order must not silently occupy an enemy province.
 - One province-to-province move takes four fixed simulation ticks as an initial gameplay abstraction. This duration is not a historical time claim and should be balanced with the future game calendar.
 - Formations are processed in stable ID order while their roster/display order is preserved.
-- `src/data/testFormations.ts` contains two explicitly synthetic opposing test formations. It is fixture data and is not loaded into the app or a historical scenario.
-- `src/ui/map/mapView.ts` connects the synthetic test formations to the browser map, live clock and world-step runner. Players can select either test formation and issue Hold or adjacent friendly Advance orders.
+- `src/data/testFormations.ts` contains three explicitly synthetic formations (two Western and one Eastern). It is fixture data and is not loaded into a historical scenario.
+- `src/ui/map/mapView.ts` connects the synthetic formations to the browser map, live clock and world-step runner. Players can select a formation and issue Hold or adjacent friendly Advance orders.
 - `src/ui/map/infantryLayer.ts` draws tiny chunky pixel figures in screen space. A two-frame marching cycle is driven by simulation time; stationary formations show a small sandbag cue. These marks are presentation only and do not implement entrenchment.
 - `src/data/testMapPositions.ts` gives the synthetic test provinces temporary longitude/latitude presentation anchors over the existing physical Europe atlas. Anchors are deliberately fictional: they are not actual province centroids, historical deployments or changes to political/geographic data.
 - Map click selection uses a small hit radius while pointer drags continue to pan. Pixel rendering uses integer-sized rectangles and disables image smoothing.
 - This is a developer command exercise on the existing strategic atlas, not a separate tiny battlefield or the final game map.
 
-### Initial operational plans
-- `src/sim/operationPlan.ts` stores validated `defensive-line` and `offensive-axis` plans with explicit formation-to-sector assignments and an ordered province route.
-- All assigned formations must belong to the same faction, currently occupy friendly provinces on the route, and hold distinct sectors. Assignments are sorted by route index for deterministic presentation; a formation cannot belong to two confirmed operations at once.
-- Defensive lines may traverse only friendly-held, reciprocally adjacent provinces. Offensive axes may traverse friendly provinces and must terminate at the first hostile province; supporting formations may be assigned along the friendly approach but not at the hostile endpoint.
-- The player chooses a plan type, starts the drag on the selected formation marker, releases to preview, then assigns eligible regiments already occupying distinct friendly route sectors before confirmation. Individual formations can be detached without deleting the remaining plan.
-- These are planning records only. Confirming an offensive axis does not move a formation, start combat or transfer ownership. Automatic movement/reassignment, fallback lines, withdrawal links and plan execution remain unimplemented.
+### Operational plans and fallback lines
+- `src/sim/operationPlan.ts` stores validated `defensive-line`, `offensive-axis` and `fallback-line` plans. Defensive and offensive plans hold explicit formation-to-sector assignments; a fallback plan instead references one existing defensive line and stores per-formation withdrawal links.
+- Main-front assignments remain authoritative. A fallback line does not assign the same regiment to a second operation or remove it from the front. Each linked regiment must still be stationary in the province recorded on its parent defensive line (Hold order, no movement progress) when the fallback plan is confirmed.
+- Fallback routes use only friendly-held, reciprocally adjacent provinces. The first route province is the selected front regiment's current sector; subsequent route provinces are rear-sector candidates. Each selected regiment is linked to a distinct rear sector.
+- For every source-to-target pair, the domain layer finds a shortest reciprocal friendly-territory path by breadth-first search. Neighbour IDs are traversed in lexical order to resolve equal-length paths deterministically. A deterministic bipartite matching allocates unique rear sectors and can move an earlier choice if a later regiment has fewer reachable choices.
+- Only one fallback line may be linked to a defensive front. Removing a regiment from the main front also removes its withdrawal link; cancelling the parent front removes the linked fallback plan. Detaching a fallback link alone leaves the main-front assignment intact.
+- The player selects a defensive front, drags a friendly fallback line from a stationed formation marker, then chooses which regiments on that front receive withdrawal links. The map renders the fallback line and each individual withdrawal path.
+- These are contingency records only. Confirming a fallback plan does not move or retreat a regiment, change ownership, resolve combat or account for supply. A later execution order must use supply-aware movement and explicit retreat/command rules.
 
 ## Design constraints
 

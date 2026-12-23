@@ -54,7 +54,12 @@ export function renderMapScreen(): string {
           <div class="plan-kind-controls">
             <button type="button" data-plan-kind="defensive-line" aria-pressed="false">Defensive line</button>
             <button type="button" data-plan-kind="offensive-axis" aria-pressed="false">Offensive axis</button>
+            <button type="button" data-plan-kind="fallback-line" aria-pressed="false">Fallback line</button>
           </div>
+          <label class="fallback-parent" data-fallback-parent-wrap hidden for="fallback-parent">
+            FALLBACK FOR
+            <select id="fallback-parent" data-fallback-parent></select>
+          </label>
           <p class="plan-instruction" data-plan-instruction>
             Choose a plan type. Drag from the selected formation marker to trace adjacent provinces.
           </p>

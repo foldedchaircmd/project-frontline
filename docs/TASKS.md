@@ -17,10 +17,10 @@
   - [x] 4a. Define initial infantry formations and hold/advance orders using the synthetic test theatre; validate stable IDs, faction ownership and legal destinations.
   - [x] 4b. Execute one-province formation movement over reciprocal friendly-province adjacency through four fixed simulation ticks; hostile territory requires future combat resolution.
   - [x] 4c. Select test formations from the map/command strip; issue Hold and adjacent friendly Advance orders, with a live order/status readout.
-  - [ ] 4d. Complete operational command drawing: multi-formation defensive fronts, fallback lines, offensive axes/objectives and clear formation allocation.
+  - [x] 4d. Complete operational command drawing: multi-formation defensive fronts, fallback lines, offensive axes/objectives and clear formation allocation.
     - [x] 4d-a. Drag from one selected formation to preview and confirm a province-adjacent defensive line or offensive axis; store the validated plan in simulation state. Defensive plans stay friendly; offensive axes stop at the first hostile province and do not execute an attack.
     - [x] 4d-b. Assign multiple same-faction formations to a defensive front or offensive axis, allocate each to a distinct friendly route sector in deterministic order, and detach a formation without deleting the remaining plan.
-    - [ ] 4d-c. Add fallback-line planning and reassignment/withdrawal links.
+    - [x] 4d-c. Link a fallback line to one defensive front, create deterministic per-regiment friendly withdrawal paths to distinct rear sectors, and preserve main-front assignments until a later retreat command executes.
   - [x] 4e. Add first original tiny chunky pixel infantry figures with two-step marching animation and a small sandbag holding cue, driven by formation orders. Visual review and additional defend/entrench art states remain open.
 - [ ] 5. Supply and logistics
 - [ ] 6. Combat and feedback

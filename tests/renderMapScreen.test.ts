@@ -10,6 +10,8 @@ describe("renderMapScreen", () => {
     expect(markup).toContain('data-zoom="fit"');
     expect(markup).toContain('data-plan-kind="defensive-line"');
     expect(markup).toContain('data-plan-kind="offensive-axis"');
+    expect(markup).toContain('data-plan-kind="fallback-line"');
+    expect(markup).toContain('data-fallback-parent');
     expect(markup).toContain('data-confirm-plan');
     expect(markup).toContain('data-plan-assignments');
     expect(markup).toContain('data-select-formation="west-infantry-2"');

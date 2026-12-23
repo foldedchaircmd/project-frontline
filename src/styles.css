@@ -129,7 +129,7 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   padding-top: 8px;
   border-top: 1px solid rgba(58,45,30,0.55);
 }
-.plan-kind-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+.plan-kind-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
 .plan-kind-controls button, .plan-actions button {
   min-height: 31px;
   border: 1px solid rgba(58,45,30,0.65);
@@ -246,3 +246,23 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   cursor: pointer;
 }
 .plan-roster-row button:hover { background: #d3c193; }
+
+.fallback-parent {
+  display: grid;
+  gap: 4px;
+  margin-top: 7px;
+  font-size: 0.62rem;
+  letter-spacing: 0.09em;
+}
+.fallback-parent[hidden] { display: none; }
+.fallback-parent select {
+  width: 100%;
+  min-height: 29px;
+  padding: 3px 6px;
+  border: 1px solid rgba(58,45,30,0.55);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 0.72rem;
+  letter-spacing: normal;
+}

@@ -32,6 +32,23 @@ describe("operation map snapping", () => {
     )).toBe("p07");
   });
 
+  it("snaps fallback lines through friendly rear sectors only", () => {
+    const target = provinceScreenPoint("p10", testMapPositions, camera, size);
+    const enemy = provinceScreenPoint("p07", testMapPositions, camera, size);
+    expect(target).toBeDefined();
+    expect(enemy).toBeDefined();
+    if (!target || !enemy) return;
+
+    expect(findNearestAppendableProvince(
+      target.x, target.y, testTheatre, testMapPositions,
+      camera, size, "west", "fallback-line", ["p06"], 2,
+    )).toBe("p10");
+    expect(findNearestAppendableProvince(
+      enemy.x, enemy.y, testTheatre, testMapPositions,
+      camera, size, "west", "fallback-line", ["p06"], 2,
+    )).toBeUndefined();
+  });
+
   it("does not offer an enemy province to a defensive line", () => {
     const target = provinceScreenPoint("p07", testMapPositions, camera, size);
     expect(target).toBeDefined();

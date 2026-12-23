@@ -62,6 +62,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let planToolKind: OperationPlanKind | null = null;
   let draftProvincePath: string[] | null = null;
   let selectedPlanFormationIds: string[] = [];
+  let fallbackParentPlanId: string | null = null;
   let drawingPlanPointerId: number | null = null;
   let runtime = createSimulationRuntime<ExerciseWorld>({
     formations: testFormationState,
@@ -98,6 +99,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const confirmPlanButton = root.querySelector<HTMLButtonElement>("[data-confirm-plan]");
   const operationListElement = root.querySelector<HTMLOListElement>("[data-operation-list]");
   const planAssignmentListElement = root.querySelector<HTMLElement>("[data-plan-assignments]");
+  const fallbackParentSelect = root.querySelector<HTMLSelectElement>("[data-fallback-parent]");
+  const fallbackParentWrap = root.querySelector<HTMLElement>("[data-fallback-parent-wrap]");
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
@@ -159,6 +162,37 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     root.querySelectorAll<HTMLButtonElement>("[data-plan-kind]").forEach((button) => {
       button.setAttribute("aria-pressed", button.dataset.planKind === planToolKind ? "true" : "false");
     });
+    const eligibleFallbackPlans = runtime.world.data.operations.plans.filter((plan) =>
+      plan.kind === "defensive-line" &&
+      !runtime.world.data.operations.plans.some((candidate) =>
+        candidate.kind === "fallback-line" && candidate.fallbackForPlanId === plan.id,
+      ),
+    );
+    if (fallbackParentSelect) {
+      const previous = fallbackParentPlanId;
+      fallbackParentSelect.replaceChildren();
+      const placeholder = document.createElement("option");
+      placeholder.value = "";
+      placeholder.textContent = "Choose defensive front";
+      fallbackParentSelect.append(placeholder);
+      for (const plan of eligibleFallbackPlans) {
+        const option = document.createElement("option");
+        option.value = plan.id;
+        const names = plan.provincePathIds.map((id) =>
+          testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
+        );
+        option.textContent = `${plan.id} · ${names.join(" → ")}`;
+        fallbackParentSelect.append(option);
+      }
+      fallbackParentSelect.value = previous && eligibleFallbackPlans.some((plan) => plan.id === previous)
+        ? previous
+        : "";
+      fallbackParentSelect.disabled = eligibleFallbackPlans.length === 0;
+      if (fallbackParentPlanId && fallbackParentSelect.value !== fallbackParentPlanId) {
+        fallbackParentPlanId = null;
+      }
+    }
+    if (fallbackParentWrap) fallbackParentWrap.hidden = planToolKind !== "fallback-line";
 
     const draftEndpointId = draftProvincePath?.[draftProvincePath.length - 1];
     const draftEndpoint = draftEndpointId
@@ -167,24 +201,54 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     const offensiveEndpointReady = planToolKind !== "offensive-axis" ||
       Boolean(formation && draftEndpoint && draftEndpoint.ownerId !== formation.factionId);
     const anchorStillAtStart = Boolean(formation && draftProvincePath?.[0] === formation.provinceId);
-    const reservedFormationIds = new Set(runtime.world.data.operations.plans.flatMap((plan) =>
-      plan.formationAssignments.map((assignment) => assignment.formationId),
-    ));
     const assignedUnits = selectedPlanFormationIds.map((id) =>
       formations().find((unit) => unit.id === id),
     );
-    const assignedSectors = assignedUnits.map((unit) => unit?.provinceId);
-    const assignmentsValid = Boolean(formation && draftProvincePath &&
-      assignedUnits.length > 0 &&
-      assignedUnits.every((unit) => Boolean(
-        unit && unit.factionId === formation.factionId &&
-        draftProvincePath!.includes(unit.provinceId) &&
-        testTheatre.provinces.some((province) =>
-          province.id === unit.provinceId && province.ownerId === formation.factionId,
-        ) &&
-        !reservedFormationIds.has(unit.id),
-      )) &&
-      new Set(assignedSectors).size === assignedSectors.length);
+    let assignmentsValid = false;
+    if (formation && planToolKind === "fallback-line") {
+      const parent = runtime.world.data.operations.plans.find((plan) =>
+        plan.id === fallbackParentPlanId && plan.kind === "defensive-line",
+      );
+      const parentAssignments = new Map(parent?.formationAssignments.map((assignment) =>
+        [assignment.formationId, assignment],
+      ) ?? []);
+      const alreadyLinked = runtime.world.data.operations.plans.some((plan) =>
+        plan.kind === "fallback-line" && plan.fallbackForPlanId === fallbackParentPlanId,
+      );
+      const frontSectors = new Set(parent?.formationAssignments.map((assignment) => assignment.provinceId) ?? []);
+      const availableRearSectors = draftProvincePath?.slice(1).filter((provinceId) => !frontSectors.has(provinceId)).length ?? 0;
+      assignmentsValid = Boolean(parent && parent.factionId === formation.factionId &&
+        !alreadyLinked && selectedPlanFormationIds.includes(formation.id) &&
+        assignedUnits.length > 0 &&
+        assignedUnits.every((unit) => {
+          if (!unit || unit.factionId !== formation.factionId) return false;
+          const assignment = parentAssignments.get(unit.id);
+          return Boolean(
+            assignment &&
+            assignment.provinceId === unit.provinceId &&
+            unit.order.type === "hold" &&
+            unit.movementProgressTicks === 0,
+          );
+        }) &&
+        selectedPlanFormationIds.length <= availableRearSectors);
+    } else if (formation && draftProvincePath && planToolKind) {
+      const reservedFormationIds = new Set(runtime.world.data.operations.plans.flatMap((plan) =>
+        plan.formationAssignments.map((assignment) => assignment.formationId),
+      ));
+      const assignedSectors = assignedUnits.map((unit) => unit?.provinceId);
+      assignmentsValid = Boolean(
+        assignedUnits.length > 0 &&
+        assignedUnits.every((unit) => Boolean(
+          unit && unit.factionId === formation.factionId &&
+          draftProvincePath!.includes(unit.provinceId) &&
+          testTheatre.provinces.some((province) =>
+            province.id === unit.provinceId && province.ownerId === formation.factionId,
+          ) &&
+          !reservedFormationIds.has(unit.id),
+        )) &&
+        new Set(assignedSectors).size === assignedSectors.length,
+      );
+    }
     const planReady = Boolean(planToolKind && draftProvincePath && draftProvincePath.length >= 2 &&
       drawingPlanPointerId === null && offensiveEndpointReady && anchorStillAtStart && assignmentsValid);
     if (confirmPlanButton) confirmPlanButton.disabled = !planReady;
@@ -192,9 +256,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       if (!planToolKind) {
         planInstructionElement.textContent = "Choose a plan type. Drag from the selected formation marker to trace adjacent provinces.";
       } else if (drawingPlanPointerId !== null) {
-        planInstructionElement.textContent = `Drawing ${planToolKind === "defensive-line" ? "defensive line" : "offensive axis"} · ${draftProvincePath?.length ?? 1} sectors`;
+        const label = planToolKind === "defensive-line" ? "defensive line"
+          : planToolKind === "offensive-axis" ? "offensive axis" : "fallback withdrawal line";
+        planInstructionElement.textContent = `Drawing ${label} · ${draftProvincePath?.length ?? 1} sectors`;
       } else if (planReady) {
-        planInstructionElement.textContent = `${selectedPlanFormationIds.length} regiment(s) assigned · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+        const label = planToolKind === "fallback-line" ? "withdrawal link(s)" : "regiment(s) assigned";
+        planInstructionElement.textContent = `${selectedPlanFormationIds.length} ${label} · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+      } else if (planToolKind === "fallback-line") {
+        planInstructionElement.textContent = "Trace a friendly fallback line behind the selected front. Each regiment will receive a distinct reachable rear sector.";
       } else if (planToolKind === "offensive-axis" && draftProvincePath && draftProvincePath.length >= 2) {
         planInstructionElement.textContent = "Continue to the first hostile province; an offensive axis cannot end in friendly territory.";
       } else {
@@ -207,33 +276,55 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const anchor = selectedFormation();
       if (planToolKind && draftProvincePath && anchor) {
         planAssignmentListElement.hidden = false;
+        const fallbackParent = planToolKind === "fallback-line"
+          ? runtime.world.data.operations.plans.find((plan) =>
+              plan.id === fallbackParentPlanId && plan.kind === "defensive-line",
+            )
+          : undefined;
         const heading = document.createElement("p");
         heading.className = "plan-assignment-heading";
-        heading.textContent = "ASSIGN REGIMENTS TO OCCUPIED SECTORS";
+        heading.textContent = planToolKind === "fallback-line"
+          ? "SELECT REGIMENTS FROM THE MAIN FRONT"
+          : "ASSIGN REGIMENTS TO OCCUPIED SECTORS";
         planAssignmentListElement.append(heading);
 
         const routeOrder = new Map(draftProvincePath.map((provinceId, index) => [provinceId, index]));
-        const friendlyRoute = new Set(draftProvincePath.filter((provinceId) =>
-          testTheatre.provinces.some((province) => province.id === provinceId && province.ownerId === anchor.factionId),
-        ));
+        let roster: ReturnType<typeof formations>;
+        if (planToolKind === "fallback-line" && fallbackParent) {
+          roster = fallbackParent.formationAssignments
+            .map((assignment) => formations().find((unit) => unit.id === assignment.formationId))
+            .filter((unit): unit is NonNullable<typeof unit> => unit !== undefined);
+        } else {
+          const friendlyRoute = new Set(draftProvincePath.filter((provinceId) =>
+            testTheatre.provinces.some((province) => province.id === provinceId && province.ownerId === anchor.factionId),
+          ));
+          roster = formations()
+            .filter((unit) => unit.factionId === anchor.factionId && friendlyRoute.has(unit.provinceId))
+            .sort((left, right) =>
+              (routeOrder.get(left.provinceId) ?? 0) - (routeOrder.get(right.provinceId) ?? 0) ||
+              left.id.localeCompare(right.id),
+            );
+        }
+        if (planToolKind !== "fallback-line") {
+          roster = [
+            ...roster.filter((unit) => unit.id === anchor.id),
+            ...roster.filter((unit) => unit.id !== anchor.id),
+          ];
+        }
+        const occupiedSectors = new Set<string>();
+        const parentAssignments = new Map(fallbackParent?.formationAssignments.map((assignment) =>
+          [assignment.formationId, assignment],
+        ) ?? []);
         const reserved = new Set(runtime.world.data.operations.plans.flatMap((plan) =>
           plan.formationAssignments.map((assignment) => assignment.formationId),
         ));
-        const candidates = formations()
-          .filter((unit) => unit.factionId === anchor.factionId && friendlyRoute.has(unit.provinceId))
-          .sort((left, right) =>
-            (routeOrder.get(left.provinceId) ?? 0) - (routeOrder.get(right.provinceId) ?? 0) ||
-            left.id.localeCompare(right.id),
-          );
-        const roster = [
-          ...candidates.filter((unit) => unit.id === anchor.id),
-          ...candidates.filter((unit) => unit.id !== anchor.id),
-        ];
-        const occupiedSectors = new Set<string>();
         for (const unit of roster) {
           const checked = selectedPlanFormationIds.includes(unit.id);
-          const sectorAlreadyUsed = occupiedSectors.has(unit.provinceId);
-          if (checked && !sectorAlreadyUsed) occupiedSectors.add(unit.provinceId);
+          const sourceProvinceId = planToolKind === "fallback-line"
+            ? parentAssignments.get(unit.id)?.provinceId ?? unit.provinceId
+            : unit.provinceId;
+          const sectorAlreadyUsed = occupiedSectors.has(sourceProvinceId);
+          if (checked && !sectorAlreadyUsed) occupiedSectors.add(sourceProvinceId);
 
           const label = document.createElement("label");
           label.className = "plan-assignment";
@@ -246,27 +337,40 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
             checkbox.type = "checkbox";
             checkbox.dataset.planFormationId = unit.id;
             checkbox.checked = checked;
-            checkbox.disabled = reserved.has(unit.id) || (!checked && sectorAlreadyUsed);
+            checkbox.disabled = planToolKind === "fallback-line"
+              ? !checked && (sourceProvinceId !== unit.provinceId || unit.order.type !== "hold" || unit.movementProgressTicks !== 0)
+              : reserved.has(unit.id) || (!checked && sectorAlreadyUsed);
             label.append(checkbox);
           }
-          const provinceName = testTheatre.provinces.find((province) => province.id === unit.provinceId)?.name ?? unit.provinceId;
+          const provinceName = testTheatre.provinces.find((province) => province.id === sourceProvinceId)?.name ?? sourceProvinceId;
           const name = document.createElement("span");
-          name.textContent = `${unit.id} · ${provinceName}`;
+          name.textContent = planToolKind === "fallback-line"
+            ? `${unit.id} · FROM ${provinceName}`
+            : `${unit.id} · ${provinceName}`;
           label.append(name);
           planAssignmentListElement.append(label);
         }
         if (roster.length <= 1) {
           const note = document.createElement("p");
           note.className = "plan-assignment-note";
-          note.textContent = "No other friendly formation currently occupies a sector on this route.";
+          note.textContent = planToolKind === "fallback-line"
+            ? "This front has no additional assigned regiments."
+            : "No other friendly formation currently occupies a sector on this route.";
           planAssignmentListElement.append(note);
         }
-        const unavailable = selectedPlanFormationIds.filter((id) => !roster.some((unit) => unit.id === id));
-        if (unavailable.length > 0) {
+        if (planToolKind === "fallback-line") {
           const note = document.createElement("p");
           note.className = "plan-assignment-note";
-          note.textContent = `Moved off route: ${unavailable.join(", ")}. Redraw the route before confirming.`;
+          note.textContent = "The main-front assignment is retained. Confirming records withdrawal paths; it does not move the regiment.";
           planAssignmentListElement.append(note);
+        } else {
+          const unavailable = selectedPlanFormationIds.filter((id) => !roster.some((unit) => unit.id === id));
+          if (unavailable.length > 0) {
+            const note = document.createElement("p");
+            note.className = "plan-assignment-note";
+            note.textContent = `Moved off route: ${unavailable.join(", ")}. Redraw the route before confirming.`;
+            planAssignmentListElement.append(note);
+          }
         }
       } else {
         planAssignmentListElement.hidden = true;
@@ -279,19 +383,39 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         const pathNames = plan.provincePathIds.map((id) =>
           testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
         );
-        const prefix = plan.kind === "defensive-line" ? "DEFENCE" : "AXIS";
+        const prefix = plan.kind === "defensive-line" ? "DEFENCE"
+          : plan.kind === "offensive-axis" ? "AXIS" : `FALLBACK · FOR ${plan.fallbackForPlanId ?? "FRONT"}`;
         const heading = document.createElement("span");
         heading.className = "operation-list-heading";
         heading.textContent = `${prefix} · ${pathNames.join(" → ")}`;
         item.append(heading);
         const roster = document.createElement("div");
         roster.className = "plan-roster";
-        for (const assignment of plan.formationAssignments) {
+        const rows = plan.kind === "fallback-line"
+          ? plan.withdrawalLinks.map((link) => ({
+              formationId: link.formationId,
+              fromProvinceId: link.fromProvinceId,
+              toProvinceId: link.toProvinceId,
+              routeProvinceIds: link.provincePathIds,
+            }))
+          : plan.formationAssignments.map((assignment) => ({
+              formationId: assignment.formationId,
+              fromProvinceId: assignment.provinceId,
+              toProvinceId: assignment.provinceId,
+              routeProvinceIds: [] as readonly string[],
+            }));
+        for (const assignment of rows) {
           const row = document.createElement("div");
           row.className = "plan-roster-row";
           const unit = document.createElement("span");
-          const provinceName = testTheatre.provinces.find((province) => province.id === assignment.provinceId)?.name ?? assignment.provinceId;
-          unit.textContent = `${assignment.formationId} · ${provinceName}`;
+          const fromName = testTheatre.provinces.find((province) => province.id === assignment.fromProvinceId)?.name ?? assignment.fromProvinceId;
+          const toName = testTheatre.provinces.find((province) => province.id === assignment.toProvinceId)?.name ?? assignment.toProvinceId;
+          unit.textContent = plan.kind === "fallback-line"
+            ? `${assignment.formationId} · ${fromName} → ${toName}`
+            : `${assignment.formationId} · ${fromName}`;
+          if (plan.kind === "fallback-line") {
+            unit.title = assignment.routeProvinceIds.join(" → ");
+          }
           const remove = document.createElement("button");
           remove.type = "button";
           remove.dataset.removeOperationPlan = plan.id;
@@ -316,6 +440,36 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     if (simTickElement) simTickElement.textContent = `TICK ${String(runtime.clock.tick).padStart(5, "0")}`;
     if (commandMessageElement) commandMessageElement.textContent = commandMessage;
   };
+
+  fallbackParentSelect?.addEventListener("change", () => {
+    fallbackParentPlanId = fallbackParentSelect.value || null;
+    const parent = runtime.world.data.operations.plans.find((plan) =>
+      plan.id === fallbackParentPlanId && plan.kind === "defensive-line",
+    );
+    const eligibleAssignments = parent
+      ? parent.formationAssignments.filter((assignment) =>
+          formations().some((unit) =>
+            unit.id === assignment.formationId &&
+            unit.factionId === parent.factionId &&
+            unit.provinceId === assignment.provinceId &&
+            unit.order.type === "hold" &&
+            unit.movementProgressTicks === 0,
+          ),
+        )
+      : [];
+    const firstAssignment = eligibleAssignments[0];
+    if (!parent || !firstAssignment) {
+      selectedPlanFormationIds = [];
+      commandMessage = "That front has no regiments holding their assigned sectors.";
+      refreshCommandPanel();
+      return;
+    }
+    selectedFormationId = firstAssignment.formationId;
+    selectedPlanFormationIds = eligibleAssignments.map((assignment) => assignment.formationId);
+    draftProvincePath = null;
+    refreshCommandPanel();
+    dirty = true;
+  });
 
   planAssignmentListElement?.addEventListener("change", (event) => {
     const target = event.target;
@@ -361,6 +515,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     planToolKind = null;
     draftProvincePath = null;
     selectedPlanFormationIds = [];
+    fallbackParentPlanId = null;
     drawingPlanPointerId = null;
     canvas.style.cursor = "grab";
     commandMessage = "Formation selected.";
@@ -372,6 +527,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     planToolKind = null;
     draftProvincePath = null;
     selectedPlanFormationIds = [];
+    fallbackParentPlanId = null;
     drawingPlanPointerId = null;
     canvas.style.cursor = "grab";
     commandMessage = "Plan cancelled.";
@@ -382,15 +538,49 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   root.querySelectorAll<HTMLButtonElement>("[data-plan-kind]").forEach((button) => {
     button.addEventListener("click", () => {
       const kind = button.dataset.planKind;
-      if (kind !== "defensive-line" && kind !== "offensive-axis") return;
+      if (kind !== "defensive-line" && kind !== "offensive-axis" && kind !== "fallback-line") return;
       planToolKind = kind;
-      selectedPlanFormationIds = selectedFormationId ? [selectedFormationId] : [];
+      fallbackParentPlanId = null;
+      if (kind === "fallback-line") {
+        const eligible = runtime.world.data.operations.plans.filter((plan) =>
+          plan.kind === "defensive-line" &&
+          !runtime.world.data.operations.plans.some((candidate) =>
+            candidate.kind === "fallback-line" && candidate.fallbackForPlanId === plan.id,
+          ),
+        );
+        const parent = eligible[0];
+        const eligibleAssignments = parent
+          ? parent.formationAssignments.filter((assignment) =>
+              formations().some((unit) =>
+                unit.id === assignment.formationId &&
+                unit.factionId === parent.factionId &&
+                unit.provinceId === assignment.provinceId &&
+                unit.order.type === "hold" &&
+                unit.movementProgressTicks === 0,
+              ),
+            )
+          : [];
+        const anchorAssignment = eligibleAssignments[0];
+        if (!parent || !anchorAssignment) {
+          planToolKind = null;
+          commandMessage = "Create a defensive line with regiments holding their assigned sectors before planning its fallback.";
+          refreshCommandPanel();
+          return;
+        }
+        fallbackParentPlanId = parent.id;
+        selectedFormationId = anchorAssignment.formationId;
+        selectedPlanFormationIds = eligibleAssignments.map((assignment) => assignment.formationId);
+      } else {
+        selectedPlanFormationIds = selectedFormationId ? [selectedFormationId] : [];
+      }
       canvas.style.cursor = "crosshair";
       draftProvincePath = null;
       drawingPlanPointerId = null;
       commandMessage = kind === "defensive-line"
         ? "Draw a defensive line through friendly sectors."
-        : "Draw an offensive axis to the first enemy sector.";
+        : kind === "offensive-axis"
+          ? "Draw an offensive axis to the first enemy sector."
+          : "Draw a friendly withdrawal route behind the selected defensive front.";
       refreshCommandPanel();
       dirty = true;
     });
@@ -414,6 +604,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           formationIds: selectedPlanFormationIds,
           provincePathIds: draftProvincePath,
           createdAtTick: runtime.world.tick,
+          fallbackForPlanId: planToolKind === "fallback-line" ? fallbackParentPlanId ?? undefined : undefined,
         },
       );
       runtime = {
@@ -426,10 +617,13 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const assignedCount = selectedPlanFormationIds.length;
       commandMessage = planToolKind === "defensive-line"
         ? `Defensive line assigned to ${assignedCount} regiment(s). They remain under direct command.`
-        : `Offensive axis assigned to ${assignedCount} regiment(s). No attack has been launched.`;
+        : planToolKind === "offensive-axis"
+          ? `Offensive axis assigned to ${assignedCount} regiment(s). No attack has been launched.`
+          : `Fallback line linked to ${assignedCount} regiment(s). Main-front assignments are retained; no movement is issued.`;
       planToolKind = null;
       draftProvincePath = null;
       selectedPlanFormationIds = [];
+      fallbackParentPlanId = null;
       drawingPlanPointerId = null;
       canvas.style.cursor = "grab";
       refreshCommandPanel();
@@ -575,7 +769,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       draggedPointers.add(event.pointerId);
       drawingPlanPointerId = event.pointerId;
       draftProvincePath = [formation.provinceId];
-      selectedPlanFormationIds = [formation.id];
+      if (planToolKind !== "fallback-line") selectedPlanFormationIds = [formation.id];
       commandMessage = "Trace adjacent province anchors, then release to review.";
       refreshCommandPanel();
       dirty = true;

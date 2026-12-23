@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands and multi-formation operational plans. Code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18` passed Actions run #84; this handoff-only update follows it.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans and linked fallback/withdrawal planning. Task 4d-c implementation is committed; this session's CI verification is pending.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -28,31 +28,39 @@
 - Formation selection from map markers and command strip; live unit readout and clock controls.
 - Drag-drawn defensive lines and offensive axes with legal adjacent-province snapping, preview, confirm and cancel.
 - Multi-formation operation assignments. Each assigned regiment must belong to the same faction, currently occupy a friendly sector on the drawn route, and be the sole assigned regiment in that sector. Assignments sort by route position for deterministic display.
-- A regiment cannot be attached to multiple confirmed plans. Individual detach removes just that regiment; removing the final assignment removes the now-empty plan.
+- A regiment cannot be attached to multiple main operations. Individual detachment updates the plan and its roster.
 - Offensive axes end at the first hostile sector. Supporting formations may be assigned to friendly approach sectors, never the hostile endpoint.
+- Fallback lines linked to one confirmed defensive front. Each selected regiment must still be stationary (Hold, no movement progress) in its recorded main-front sector.
+- Each fallback regiment receives a distinct reachable rear sector and a shortest reciprocal friendly-territory withdrawal path. Equal-length path choices use lexical neighbour order; deterministic matching prevents two regiments sharing a fallback sector.
+- A fallback is a contingency plan, not a second main-front assignment. Removing a regiment from the main line also removes its linked withdrawal path; cancelling the main line removes its fallback plan. Removing a fallback link alone leaves the main-line assignment intact.
+- Fallback plan and per-regiment paths render as a dotted line layer. Confirming a fallback does not move or retreat a formation.
 - Current test UI still uses the 12-province synthetic theatre and fictional presentation anchors over the modern Europe atlas. Anchors are not actual province centroids, historical deployments or ownership.
 
 ### Not implemented yet
 - No dated political ownership, historical deployment, or final playable map/scenario.
 - Confirmed operation plans are records only. They do not execute movement, attacks, hostile occupation, combat or encirclement.
-- Assigned formations must already occupy their route sectors; no automatic concentration, redistribution or reassignment.
-- Fallback lines, withdrawal links, supply, combat, AI, cities/population, policies, economy, production, equipment research, diplomacy and save/load remain unimplemented.
+- Fallback creation does not execute a retreat, change ownership or account for supply. Automatic movement and reassignment remain out of scope until command execution and logistics are implemented.
+- Supply, combat, AI, cities/population, policies, economy, production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
 ## Work completed this session
-- Objective: multi-regiment defensive-front/offensive-axis assignment and distribution across occupied route sectors.
-- Updated `src/sim/operationPlan.ts` with explicit formation-to-sector records, deterministic route-order assignment, same-faction validation, unique sector allocation, cross-plan exclusivity, and individual detachment.
-- Added a second Western synthetic regiment to demonstrate assigning two formations to one route; the Eastern synthetic formation remains separate.
-- Updated `src/ui/map/mapView.ts` to display eligible formations along the route, attach checked regiments to the draft, store assignments on confirmation and detach individual regiments from confirmed plans.
-- Updated `src/ui/renderMapScreen.ts` and `src/styles.css` with a three-unit roster, route assignment controls and per-regiment removal controls.
-- Added tests for multi-formation defensive lines and offensive axes, deterministic sector order, mixed-faction rejection, off-route units, duplicate-sector rejection, active-plan exclusivity, individual detachment and removal of empty plans.
+- Objective: Task 4d-c — fallback-line planning linked to an existing defensive front, with explicit per-regiment withdrawal paths and consistent reassignment/removal rules.
+- Updated `src/sim/operationPlan.ts`:
+  - Adds `fallback-line` plans linked to one existing defensive front.
+  - Requires selected regiments to remain stationary on their assigned source sectors.
+  - Validates a contiguous route of friendly-held reciprocal provinces.
+  - Calculates shortest friendly withdrawal paths with deterministic neighbour tie-breaking.
+  - Uses deterministic unique-sector matching for the rear line.
+  - Preserves the main-front assignment until a later execution order.
+  - Cascades removal of the corresponding fallback link when a regiment leaves the main front; cancelling a front removes its fallback.
+- Updated `src/ui/map/mapView.ts`, `src/ui/renderMapScreen.ts`, `src/ui/map/operationLayer.ts` and `src/styles.css` with fallback selection, parent-front selection, regiment checkboxes, dotted line/withdrawal rendering and per-link removal.
+- Added tests for fallback-link creation, friendly-route constraints, shortest paths, stationary-source validation, unique rear sectors, parent-plan rules, cascading removal and cancellation. Added a map snapping test for fallback routes.
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #84 passed on code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51364044452
-- Run #84 verified dependency installation, province-data regeneration/no-diff (1,357 features), `npm test` (13 test files / 98 tests), `npm run build`, and `npm audit --audit-level=high` (0 vulnerabilities).
-- The preceding run #83 exposed one outdated fixed-roster movement assertion after the third synthetic fixture was added. The assertion was updated to include the second Western formation; run #84 then passed.
-- No browser screenshot/manual visual inspection was available in this GitHub-connected session. Domain validation is covered by tests, but drag interaction and responsive assignment panel still require a real-browser review.
+- GitHub Actions verification for this task is pending. Record the exact run URL, test count, build and audit status after the new PR head completes.
+- The last verified predecessor was run #84 on code head `839e6d70c9c0bcfe3118dfd7ea473d145848cb18`: 13 test files / 98 tests, province-data regeneration/no-diff, production build and dependency audit (0 vulnerabilities).
+- No browser screenshot/manual visual inspection was available in this GitHub-connected session. The drawing, parent selector, responsive assignment panel and line visibility still require a real-browser review.
 - No local `npm ci`, `npm test` or build was run: the user's local checkout was not touched.
 
 ## Decisions and constraints
@@ -69,11 +77,10 @@
 - Multiplayer remains deferred until the single-player core works.
 
 ## Next session — do this first
-1. Visually review the live browser at desktop and smaller window sizes: plan drag initiation, checkbox assignment flow, individual detachment controls, confirmed-plan visibility, and pan/zoom after cancel/confirm.
-2. Complete Task 4d-c: add fallback-line planning and links from a main defensive line to a fallback/withdrawal route, with explicit reassignment rules.
-3. Do not move formations automatically into a planned sector yet. Assigned formations must already occupy their friendly route sectors; order execution needs supply-aware pathing.
-4. Then follow the master roadmap into supply/logistics before combat resolution. Model a real network from depots/cities/ports over roads and rail, with capacity, distance, damage and interdiction effects on readiness and movement.
-5. Keep the current theatre and its map anchors explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
+1. Visually review the live browser at desktop and smaller window sizes: defensive-line and axis drawing, fallback parent selection, withdrawal-link allocation, dotted path rendering, per-link removal and pan/zoom.
+2. Move to Task 5 — supply and logistics. Design a deterministic supply network from depots, cities and ports over roads and rail; model source stock, throughput/capacity, travel distance, damage and interdiction, and expose actual delivered supply to formations.
+3. Connect supply to readiness and movement before implementing combat resolution. Do not make fallback confirmation itself execute retreat; a later command-execution task should consider supply, organisation and route legality.
+4. Keep the current theatre and its map anchors explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head and newest CI, review the multi-regiment assignment flow in a browser, then complete Task 4d-c fallback lines and reassignment/withdrawal links. Keep plan rules in `src/sim/operationPlan.ts`, presentation in `src/ui/map/operationLayer.ts`, add focused tests, run all checks and update HANDOFF.md. After operational lines and fallbacks, move into supply/logistics before combat. Preserve PRs #4 and #5; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify branch head, PR state and newest CI. Review the new linked fallback-line and withdrawal-path implementation, then move into Task 5: a deterministic supply network over roads/rail from depots, cities and ports, with capacity, distance, damage and interdiction. Connect delivered supply to formation readiness and movement before combat. Keep PRs #4 and #5 untouched; do not merge or force-push.
