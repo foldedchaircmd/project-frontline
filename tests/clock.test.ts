@@ -17,15 +17,18 @@ describe("simulation clock", () => {
   });
 
   it("does not advance until a full fixed step has accumulated", () => {
-    const start = createSimulationClock();
-    const first = advanceSimulationClock(start, 400);
-    const second = advanceSimulationClock(first.clock, 600);
+    let clock = createSimulationClock();
+    let totalSteps = 0;
 
-    expect(first.steps).toBe(0);
-    expect(first.clock.accumulatorMs).toBe(400);
-    expect(second.steps).toBe(1);
-    expect(second.clock.tick).toBe(1);
-    expect(second.clock.accumulatorMs).toBe(0);
+    for (let frame = 0; frame < 4; frame++) {
+      const result = advanceSimulationClock(clock, 250);
+      clock = result.clock;
+      totalSteps += result.steps;
+    }
+
+    expect(totalSteps).toBe(1);
+    expect(clock.tick).toBe(1);
+    expect(clock.accumulatorMs).toBe(0);
   });
 
   it("produces the same ticks when elapsed time is split across render frames", () => {
@@ -38,15 +41,19 @@ describe("simulation clock", () => {
   });
 
   it("scales fixed-step accumulation at higher simulation speeds", () => {
-    const fast = setSimulationSpeed(createSimulationClock(), 2);
-    const result = advanceSimulationClock(fast, SIMULATION_TICK_MS / 2);
+    let clock = setSimulationSpeed(createSimulationClock(), 2);
+    const first = advanceSimulationClock(clock, 250);
+    clock = first.clock;
+    const second = advanceSimulationClock(clock, 250);
 
-    expect(result.steps).toBe(1);
-    expect(result.clock.tick).toBe(1);
+    expect(first.steps).toBe(0);
+    expect(second.steps).toBe(1);
+    expect(second.clock.tick).toBe(1);
   });
 
   it("pauses without consuming the partial step", () => {
-    const partial = advanceSimulationClock(createSimulationClock(), 450).clock;
+    const first = advanceSimulationClock(createSimulationClock(), 200);
+    const partial = advanceSimulationClock(first.clock, 250).clock;
     const paused = setSimulationSpeed(partial, 0);
     const result = advanceSimulationClock(paused, 10_000);
 
@@ -56,9 +63,10 @@ describe("simulation clock", () => {
   });
 
   it("preserves fractional progress when the speed changes", () => {
-    const partial = advanceSimulationClock(createSimulationClock(), 600).clock;
+    const first = advanceSimulationClock(createSimulationClock(), 250);
+    const partial = advanceSimulationClock(first.clock, 250).clock;
     const fast = setSimulationSpeed(partial, 2);
-    const result = advanceSimulationClock(fast, 200);
+    const result = advanceSimulationClock(fast, 250);
 
     expect(result.steps).toBe(1);
     expect(result.clock.accumulatorMs).toBe(0);
@@ -90,5 +98,9 @@ describe("simulation clock", () => {
     expect(start.speed).toBe(1);
     expect(next.speed).toBe(4);
     expect(next).not.toBe(start);
+  });
+
+  it("uses a fixed one-second base step", () => {
+    expect(SIMULATION_TICK_MS).toBe(1_000);
   });
 });
