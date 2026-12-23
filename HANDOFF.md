@@ -1,47 +1,95 @@
 # HANDOFF — Project Frontline
 
-## Snapshot
+## Session snapshot
 
 - Date: 2026-12-23
-- Branch: gameplay/provinces
-- Base: main at b0f8a290359dd81bac824f36a19d05c5dc9f0f08
-- Pull request: #3, draft, not merged.
-- Scope: real geographic province boundaries and ownership state foundation.
+- Agent/session: ChatGPT GitHub-connected repository session
+- Repository: `foldedchaircmd/project-frontline`
+- Branch: `main`
+- Latest feature merge: `db1293a85bf281ef82f161bf792262e263fbe5d4` (PR #3)
+- Working tree: GitHub-only session; the user's local checkout was not inspected after the merge. Last reported local state was clean on `gameplay/provinces` at `059210c`.
 
-## Implemented
+## Current project state
 
-- Natural Earth 1:10m Admin-1 v5.1.2, filtered to the map extent plus a 1° margin.
-- 1,357 geographic features: 1,257 Polygon features and 100 MultiPolygon features.
-- 1,572 polygon parts, 1,615 rings and 43 interior holes.
-- 204,775 coordinate positions retained at 0.001° precision.
-- Source SHA-256: 22d0e3ad85eb3e27f17cabf8ba2d50e554fbc27a87796ff891d958185da62fb5.
-- Canvas 2D province boundaries at regional zoom, using the existing Web Mercator projection.
-- Immutable scenario ownership state helpers. No historical ownership is assigned yet.
+### Implemented and confirmed
 
-## Corrections in this update
+- Vite + TypeScript browser application using a Canvas 2D map renderer.
+- Pan and zoom physical map of western and central Europe, sourced from Natural Earth 1:10m.
+- Regional-zoom modern Natural Earth Admin-1 province boundaries.
+- Pinned Natural Earth v5.1.2 source with SHA-256 verification.
+- 1,357 geographic features: 1,257 Polygon and 100 MultiPolygon features; 1,572 polygon parts, 1,615 rings and 43 interior holes.
+- GeoJSON Polygon/MultiPolygon nesting, closed rings and interior holes are validated by tests.
+- Immutable scenario ownership helper functions are present.
+- PR #3 was approved by the project owner for the current map milestone and merged into `main`.
+- README now describes the current province layer and the unimplemented systems accurately.
 
-- Corrected Polygon coordinate nesting. The previous generator added an extra array level to Polygon geometry, so the renderer could not traverse those rings correctly.
-- Expanded tests to inspect real GeoJSON nesting, closed rings, MultiPolygon coverage, interior holes and coordinate validity.
-- Pinned and labelled the source consistently as Natural Earth v5.1.2.
-- Removed the 40 MB raw worldwide GeoJSON from public/. The build script now downloads and checksum-verifies the source in memory; only the regional runtime asset is shipped.
-- Raised the province visibility threshold to keep the whole-map overview uncluttered.
-- Corrected task status: modern boundaries are implemented; historical scenario ownership colours remain pending.
+### Partially implemented
+
+- Province boundaries are visible at regional zoom, but provinces are not selectable or inspectable.
+- Ownership data structures exist, but no dated historical ownership is assigned.
+- The current geographic layer is modern administrative geography, not 1914–1945 political boundaries.
+
+### Not implemented
+
+- Province selection and inspection UI.
+- Historical scenario definitions, historical ownership colours and country start positions.
+- Terrain gameplay data, relief and land cover.
+- Main menu, map selector, scenario setup, Historical/Randomized modes, options and difficulty setting.
+- Simulation time, playable formations, movement, supply, combat, AI, city development and save/load.
+- Multiplayer (intentionally deferred).
+
+## Work completed this session
+
+- Objective: close out the owner-approved geographic province implementation.
+- Marked PR #3 ready for review.
+- Corrected the stale README, which incorrectly said no provinces were displayed.
+- Updated the PR description to record owner approval and the latest verification state.
+- Merged PR #3 into `main` using a merge commit.
+- Merge commit: `db1293a85bf281ef82f161bf792262e263fbe5d4`.
 
 ## Verification
 
-GitHub Actions run 51328244441 passed on commit 2b8eae918c6c75e087930c94c2fe78ff11e1c92e. The workflow verified the pinned Natural Earth SHA-256, regenerated the province asset and confirmed there was no diff, then passed 7 test files / 40 tests, production build, and npm audit (0 vulnerabilities).
-No local test/build or rendered browser session was run from this GitHub-only environment. Desktop/mobile visual inspection remains outstanding.
+- GitHub Actions run #38, on head `2ab579607e5d1e66afe9cbb2c81952beb24ea361`: passed.
+- Province data regeneration and checksum verification: passed.
+- Tests: 7 files / 40 tests passed.
+- Production build: passed.
+- `npm audit --audit-level=high`: 0 vulnerabilities.
+- Latest GitHub main branch was verified to point to merge commit `db1293a`.
+- Map visual approval: supplied by the project owner. This session did not independently capture browser screenshots or run a local browser inspection.
+- Local test/build commands were not run in this GitHub-connected session.
 
-## Limitations
+## Decisions and constraints
 
-- Natural Earth Admin-1 is contemporary administrative geography, not 1914–1945 political geography.
-- Historical ownership requires a dated scenario mapping.
-- Province selection/inspection is not implemented.
-- Shared borders are drawn from both adjacent features; rendered visual weight still needs review.
-- Elevation effects on gameplay remain separate.
+- Product direction: an original, browser-based .io-style strategy game with accessible real-time territorial play and deeper operational warfare systems.
+- Single-player first. Do not build multiplayer now.
+- OpenFront.io is a high-level design reference, not the current codebase or a GitHub parent. Project Frontline is a separate repository and implementation.
+- Planned game setup: Historical mode uses real countries and dated scenario data; Randomized mode generates fictional factions and geography-aware starts with a reproducible seed.
+- Future maps should be data-driven and selectable, but build only the current western/central Europe theatre for now.
+- Difficulty should primarily change AI decision quality and pressure; do not give AI hidden resources or arbitrary combat advantages.
+- The working title Project Frontline is temporary.
+- Modern Natural Earth administrative boundaries must not be presented as historical borders. Historical ownership needs a separately sourced, dated scenario dataset.
+- Avoid generic dashboard styling and AI-sounding copy. Preserve a distinctive, map-led .io game experience.
 
-## Next
+## Next session — do this first
 
-1. Inspect corrected rendering at desktop and mobile sizes.
-2. Define the first historical scenario and its province ownership mapping.
-3. Implement province selection and inspection, then move to simulation time and units.
+1. Implement province selection and inspection (Task 2d); do not expand the geographic dataset.
+2. Acceptance criteria:
+   - Clicking inside a province selects the correct stable province ID.
+   - Polygon, MultiPolygon and interior-hole geometry are handled correctly.
+   - A drag or pinch gesture does not accidentally select a province.
+   - The inspection UI displays the available province name and country metadata.
+   - Terrain and owner are shown only when scenario data exists; otherwise mark them as unassigned/unknown rather than inventing values.
+   - Selection remains correct after pan, zoom and resize; add focused tests for hit-testing and interaction.
+3. Relevant files: `src/ui/map/provinceLayer.ts`, `src/ui/map/mapView.ts`, `src/ui/map/camera.ts`, `src/ui/map/drawMap.ts`, `src/geo/provinceGeometry.ts`, `src/ui/renderMapScreen.ts`, `src/styles.css`, and `tests/`.
+4. Starting commands from the project root:
+   ```powershell
+   npm ci
+   npm test
+   npm run build
+   npm run dev
+   ```
+   Node.js 22.12.0 or newer is required.
+
+## Suggested prompt for the next session
+
+Continue Project Frontline. First read this HANDOFF.md and the project master brief. Verify the current Git state and the claims above. Work only on Task 2d: province selection and inspection. Preserve the existing Canvas 2D architecture, add focused tests for geometry hit-testing and pointer interaction, run the relevant checks, and update HANDOFF.md before stopping. Do not expand geography, implement unrelated menus, or start simulation systems in this task.
