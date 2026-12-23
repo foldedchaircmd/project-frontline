@@ -34,6 +34,15 @@
 - Future time progression should use a fixed simulation tick independent of frame rate.
 - Save data should carry a version number.
 
+### Fixed-step clock (first simulation milestone)
+
+- `src/sim/clock.ts` owns the simulation clock and has no DOM, Canvas or browser-loop dependency.
+- One fixed step is 1,000 ms at 1×. Supported speed values are 0 (paused), 1×, 2× and 4×.
+- Elapsed wall time is accumulated. The clock returns the number of complete fixed steps for a future simulation runner to apply to world state; render frames must never directly mutate simulation entities.
+- A frame delta is capped at 250 ms so returning from a suspended/background tab cannot trigger a large catch-up burst.
+- Fractional progress is preserved across frames, pause/resume and speed changes.
+- The initial simulation state contains a fresh clock. No world-step runner, unit movement, in-game calendar mapping, pause/speed UI or visible gameplay has been implemented yet.
+
 ## Design constraints
 
 - Prefer a compact, legible strategic map and purpose-built interfaces.
