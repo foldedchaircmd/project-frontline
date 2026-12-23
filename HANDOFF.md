@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, executable supply-aware fallback withdrawals, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest code head `e568f97a337884881dc10b0ab56db648066402e5` passed Actions run #51387687106.
+- PR #6: open draft against `main`; this branch contains the simulation clock, infantry commands, multi-regiment plans, executable supply-aware fallback withdrawals, city production/depot works, three distinct supply classes and deterministic convoy security/raids. Latest documentation head `0277c834a5241c4cb4e70de1bb10e7abcf417168` passed Actions run #51388232308; retreat implementation head `e568f97a337884881dc10b0ab56db648066402e5` passed run #51387687106.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -98,6 +98,7 @@
 
 ## Verification
 - GitHub Actions Project checks run #51387687106 passed on Task 5e-c implementation head `e568f97a337884881dc10b0ab56db648066402e5`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51387687106
+- Documentation/handoff commit `0277c834a5241c4cb4e70de1bb10e7abcf417168` also passed run #51388232308: 17 test files / 158 tests, production build, province-data regeneration check and dependency audit (0 vulnerabilities): https://github.com/foldedchaircmd/project-frontline/actions/runs/51388232308
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (17 test files / 158 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
 - The first retreat CI run caught a missing renderer-test import; it was corrected before the successful run above.
 - No browser screenshot/manual visual inspection was available in this GitHub-connected session. Existing operation UI and the new supply overlay/readouts still require a real-browser review.
