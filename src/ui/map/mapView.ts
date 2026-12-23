@@ -16,6 +16,12 @@ import {
   createSimulationRuntime,
   createWorldState,
 } from "../../sim/runner";
+import {
+  createOperationState,
+  issueOperationPlan,
+  type OperationPlanKind,
+} from "../../sim/operationPlan";
+import type { OperationState } from "../../sim/operationPlan";
 import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
@@ -23,11 +29,16 @@ import {
   drawInfantryFormations,
   hitTestInfantryFormation,
 } from "./infantryLayer";
+import {
+  drawOperationPlans,
+  findNearestAppendableProvince,
+} from "./operationLayer";
 import { fitCamera, panBy, zoomAt, clampCamera, type Camera, type Size } from "./camera";
 import { buildPaths, drawMap, scaleBar, FONT } from "./drawMap";
 
 interface ExerciseWorld {
   readonly formations: FormationState;
+  readonly operations: OperationState;
 }
 
 export function startMapView(root: HTMLElement, geography: Geography, provinceDataset: ProvinceDataset): void {
@@ -47,8 +58,12 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let lastDrawnTick = -1;
   let selectedFormationId = "west-infantry-1";
   let commandMessage = "Select a formation, then give it an order.";
+  let planToolKind: OperationPlanKind | null = null;
+  let draftProvincePath: string[] | null = null;
+  let drawingPlanPointerId: number | null = null;
   let runtime = createSimulationRuntime<ExerciseWorld>({
     formations: testFormationState,
+    operations: createOperationState(),
   });
 
   const formations = () => runtime.world.data.formations.formations;
@@ -56,6 +71,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     formations().find((formation) => formation.id === selectedFormationId);
 
   const stepWorld = (world: ExerciseWorld): ExerciseWorld => ({
+    ...world,
     formations: stepInfantryFormations(world.formations, testTheatre),
   });
 
@@ -76,6 +92,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const holdButton = root.querySelector<HTMLButtonElement>("[data-hold]");
   const commandMessageElement = root.querySelector<HTMLElement>("[data-command-message]");
   const simTickElement = root.querySelector<HTMLElement>("[data-sim-tick]");
+  const planInstructionElement = root.querySelector<HTMLElement>("[data-plan-instruction]");
+  const confirmPlanButton = root.querySelector<HTMLButtonElement>("[data-confirm-plan]");
+  const operationListElement = root.querySelector<HTMLOListElement>("[data-operation-list]");
 
   const refreshCommandPanel = () => {
     const formation = selectedFormation();
@@ -134,6 +153,45 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     root.querySelectorAll<HTMLButtonElement>("[data-speed]").forEach((button) => {
       button.setAttribute("aria-pressed", Number(button.dataset.speed) === runtime.clock.speed ? "true" : "false");
     });
+    root.querySelectorAll<HTMLButtonElement>("[data-plan-kind]").forEach((button) => {
+      button.setAttribute("aria-pressed", button.dataset.planKind === planToolKind ? "true" : "false");
+    });
+
+    const planReady = Boolean(planToolKind && draftProvincePath && draftProvincePath.length >= 2 &&
+      drawingPlanPointerId === null);
+    if (confirmPlanButton) confirmPlanButton.disabled = !planReady;
+    if (planInstructionElement) {
+      if (!planToolKind) {
+        planInstructionElement.textContent = "Choose a plan type. Drag from the selected formation marker to trace adjacent provinces.";
+      } else if (drawingPlanPointerId !== null) {
+        planInstructionElement.textContent = `Drawing ${planToolKind === "defensive-line" ? "defensive line" : "offensive axis"} · ${draftProvincePath?.length ?? 1} sectors`;
+      } else if (planReady) {
+        planInstructionElement.textContent = `Preview ready · ${draftProvincePath?.map((id) => testTheatre.provinces.find((item) => item.id === id)?.name ?? id).join(" → ")}`;
+      } else {
+        planInstructionElement.textContent = "Start the drag on the selected formation marker, then follow adjacent province anchors.";
+      }
+    }
+
+    if (operationListElement) {
+      const items = runtime.world.data.operations.plans.map((plan) => {
+        const item = document.createElement("li");
+        const formation = runtime.world.data.formations.formations.find((unit) => unit.id === plan.formationId);
+        const pathNames = plan.provincePathIds.map((id) =>
+          testTheatre.provinces.find((province) => province.id === id)?.name ?? id,
+        );
+        const prefix = plan.kind === "defensive-line" ? "DEFENCE" : "AXIS";
+        item.textContent = `${prefix} · ${formation?.id ?? plan.formationId} · ${pathNames.join(" → ")}`;
+        return item;
+      });
+      if (items.length === 0) {
+        const empty = document.createElement("li");
+        empty.textContent = "No confirmed plans.";
+        empty.className = "empty-plan";
+        items.push(empty);
+      }
+      operationListElement.replaceChildren(...items);
+    }
+
     if (simTickElement) simTickElement.textContent = `TICK ${String(runtime.clock.tick).padStart(5, "0")}`;
     if (commandMessageElement) commandMessageElement.textContent = commandMessage;
   };
@@ -141,10 +199,77 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const selectFormation = (formationId: string) => {
     if (!formations().some((formation) => formation.id === formationId)) return;
     selectedFormationId = formationId;
+    planToolKind = null;
+    draftProvincePath = null;
+    drawingPlanPointerId = null;
     commandMessage = "Formation selected.";
     refreshCommandPanel();
     dirty = true;
   };
+
+  const cancelPlanDraft = () => {
+    planToolKind = null;
+    draftProvincePath = null;
+    drawingPlanPointerId = null;
+    commandMessage = "Plan cancelled.";
+    refreshCommandPanel();
+    dirty = true;
+  };
+
+  root.querySelectorAll<HTMLButtonElement>("[data-plan-kind]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const kind = button.dataset.planKind;
+      if (kind !== "defensive-line" && kind !== "offensive-axis") return;
+      planToolKind = kind;
+      draftProvincePath = null;
+      drawingPlanPointerId = null;
+      commandMessage = kind === "defensive-line"
+        ? "Draw a defensive line through friendly sectors."
+        : "Draw an offensive axis to the first enemy sector.";
+      refreshCommandPanel();
+      dirty = true;
+    });
+  });
+
+  root.querySelector<HTMLButtonElement>("[data-cancel-plan]")?.addEventListener("click", cancelPlanDraft);
+
+  confirmPlanButton?.addEventListener("click", () => {
+    const formation = selectedFormation();
+    if (!formation || !planToolKind || !draftProvincePath || draftProvincePath.length < 2 ||
+        drawingPlanPointerId !== null) return;
+
+    try {
+      const operations = issueOperationPlan(
+        runtime.world.data.operations,
+        testTheatre,
+        runtime.world.data.formations,
+        {
+          kind: planToolKind,
+          formationId: formation.id,
+          provincePathIds: draftProvincePath,
+          createdAtTick: runtime.world.tick,
+        },
+      );
+      runtime = {
+        ...runtime,
+        world: createWorldState(
+          { ...runtime.world.data, operations },
+          runtime.world.tick,
+        ),
+      };
+      commandMessage = planToolKind === "defensive-line"
+        ? "Defensive line recorded. Formation remains under player command."
+        : "Offensive axis recorded. No attack has been launched.";
+      planToolKind = null;
+      draftProvincePath = null;
+      drawingPlanPointerId = null;
+      refreshCommandPanel();
+      dirty = true;
+    } catch (error) {
+      commandMessage = error instanceof Error ? error.message : "Plan could not be confirmed.";
+      refreshCommandPanel();
+    }
+  });
 
   root.querySelectorAll<HTMLButtonElement>("[data-select-formation]").forEach((button) => {
     button.addEventListener("click", () => {
@@ -196,6 +321,17 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const render = () => {
     if (!camera) return;
     drawMap(ctx, map, camera, size, ratio);
+    drawOperationPlans(
+      ctx,
+      runtime.world.data.operations.plans,
+      testMapPositions,
+      camera,
+      size,
+      ratio,
+      draftProvincePath,
+      planToolKind,
+      selectedFormation()?.factionId ?? null,
+    );
     drawInfantryFormations(
       ctx,
       formations(),
@@ -250,6 +386,32 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const pointerStarts = new Map<number, { x: number; y: number }>();
   const draggedPointers = new Set<number>();
   canvas.addEventListener("pointerdown", (event) => {
+    if (planToolKind) {
+      const formation = selectedFormation();
+      const hit = formation && camera
+        ? hitTestInfantryFormation(
+            event.offsetX, event.offsetY, [formation], testMapPositions,
+            camera, size, runtime.clock.accumulatorMs / SIMULATION_TICK_MS, 28,
+          )
+        : undefined;
+      if (!formation || hit !== selectedFormationId) {
+        commandMessage = "Begin the drag on the selected formation marker.";
+        refreshCommandPanel();
+        return;
+      }
+      canvas.setPointerCapture(event.pointerId);
+      const point = { x: event.offsetX, y: event.offsetY };
+      pointers.set(event.pointerId, point);
+      pointerStarts.set(event.pointerId, point);
+      draggedPointers.add(event.pointerId);
+      drawingPlanPointerId = event.pointerId;
+      draftProvincePath = [formation.provinceId];
+      commandMessage = "Trace adjacent province anchors, then release to review.";
+      refreshCommandPanel();
+      dirty = true;
+      return;
+    }
+
     canvas.setPointerCapture(event.pointerId);
     const point = { x: event.offsetX, y: event.offsetY };
     pointers.set(event.pointerId, point);
@@ -257,6 +419,29 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     draggedPointers.delete(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
+    if (drawingPlanPointerId === event.pointerId && planToolKind && draftProvincePath) {
+      const formation = selectedFormation();
+      if (!formation) return;
+      const nextProvinceId = findNearestAppendableProvince(
+        event.offsetX,
+        event.offsetY,
+        testTheatre,
+        testMapPositions,
+        camera!,
+        size,
+        formation.factionId,
+        planToolKind,
+        draftProvincePath,
+      );
+      if (nextProvinceId && nextProvinceId !== draftProvincePath[draftProvincePath.length - 1]) {
+        draftProvincePath = [...draftProvincePath, nextProvinceId];
+        commandMessage = `Route includes ${draftProvincePath.length} sectors.`;
+        refreshCommandPanel();
+        dirty = true;
+      }
+      return;
+    }
+
     const before = pointers.get(event.pointerId);
     if (!before) return;
     const now = { x: event.offsetX, y: event.offsetY };
@@ -279,6 +464,19 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   });
 
   canvas.addEventListener("pointerup", (event) => {
+    if (drawingPlanPointerId === event.pointerId) {
+      drawingPlanPointerId = null;
+      pointers.delete(event.pointerId);
+      pointerStarts.delete(event.pointerId);
+      draggedPointers.delete(event.pointerId);
+      commandMessage = (draftProvincePath?.length ?? 0) >= 2
+        ? "Route preview ready. Confirm to save this plan, or cancel."
+        : "No adjacent province was added. Try again or cancel.";
+      refreshCommandPanel();
+      dirty = true;
+      return;
+    }
+
     if (!draggedPointers.has(event.pointerId) && pointers.size === 1 && camera) {
       const formationId = hitTestInfantryFormation(
         event.offsetX,
@@ -296,6 +494,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     draggedPointers.delete(event.pointerId);
   });
   canvas.addEventListener("pointercancel", (event) => {
+    if (drawingPlanPointerId === event.pointerId) {
+      cancelPlanDraft();
+    }
     pointers.delete(event.pointerId);
     pointerStarts.delete(event.pointerId);
     draggedPointers.delete(event.pointerId);
@@ -313,6 +514,11 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       "-": () => zoom(1 / 1.4),
       "0": () => update(fitCamera(bounds, size)),
     };
+    if (event.key === "Escape" && planToolKind) {
+      event.preventDefault();
+      cancelPlanDraft();
+      return;
+    }
     const action = actions[event.key];
     if (action && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
