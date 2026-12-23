@@ -1,15 +1,40 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createElevationSampler, elevationAt, installTerrainGrid, type TerrainMetadata } from "../src/geo/terrain";
+import {
+  createElevationSampler,
+  elevationAt,
+  installTerrainGrid,
+  slopeAt,
+  type TerrainMetadata,
+} from "../src/geo/terrain";
 
 const metadata: TerrainMetadata = {
-  schemaVersion: 1, source: "Copernicus DEM GLO-90", product: "synthetic-test-grid",
-  sourceUrl: "https://example.invalid/source.tif", licenceUrl: "https://example.invalid/licence",
-  attribution: "Synthetic test data.", modelType: "Digital Surface Model", verticalDatum: "EGM2008",
-  crs: "EPSG:4326", width: 3, height: 3,
-  bounds: { west: 0, south: 0, east: 2, north: 2 },
-  pixelCenterWest: 0, pixelCenterNorth: 2, pixelSizeLongitude: 1, pixelSizeLatitude: 1,
-  heightFile: "height.int16le", hillshadeFile: "hillshade.png", noDataValue: -32768,
-  units: "m", storage: "signed Int16 little-endian", sourceNoData: null, sourcePixelInterpretation: "Point",
+  schemaVersion: 1,
+  source: "Copernicus DEM GLO-90",
+  product: "synthetic-test-grid",
+  sourceUrl: "https://example.invalid/source.tif",
+  licenceUrl: "https://example.invalid/licence",
+  attribution: "Synthetic test data.",
+  modelType: "Digital Surface Model",
+  verticalDatum: "EGM2008",
+  crs: "EPSG:4326",
+  width: 3,
+  height: 3,
+  bounds: { west: -0.5, south: -0.5, east: 2.5, north: 2.5 },
+  pixelCenterWest: 0,
+  pixelCenterNorth: 2,
+  pixelSizeLongitude: 1,
+  pixelSizeLatitude: 1,
+  heightFile: "height.int16le",
+  hillshadeFile: "hillshade.png",
+  hillshadeProjection: "EPSG:3857",
+  hillshadeWidth: 3,
+  hillshadeHeight: 3,
+  hillshadeBounds: [0, 0, 2, 2],
+  noDataValue: -32768,
+  units: "m",
+  storage: "signed Int16 little-endian",
+  sourceNoData: null,
+  sourcePixelInterpretation: "Point",
 };
 
 describe("terrain elevation grid", () => {
@@ -37,15 +62,15 @@ describe("terrain elevation grid", () => {
 
   it("clamps the half-cell tile fringe to the nearest pixel centre", () => {
     const sampler = createElevationSampler(metadata, new Int16Array([11, 22, 33, 44, 55, 66, 77, 88, 99]));
-    expect(sampler(2, 0)).toBe(11);
-    expect(sampler(2, 0.49)).toBe(11);
+    expect(sampler(2, -0.49)).toBe(11);
+    expect(sampler(2.49, 0)).toBe(11);
     expect(sampler(1.51, 0)).toBe(11);
   });
 
   it("returns null outside coverage and for invalid coordinates", () => {
     const sampler = createElevationSampler(metadata, new Int16Array(9).fill(1));
-    expect(sampler(2.01, 1)).toBeNull();
-    expect(sampler(1, -0.01)).toBeNull();
+    expect(sampler(2.51, 1)).toBeNull();
+    expect(sampler(1, -0.51)).toBeNull();
     expect(sampler(Number.NaN, 1)).toBeNull();
     expect(sampler(1, Number.POSITIVE_INFINITY)).toBeNull();
   });
@@ -80,7 +105,7 @@ describe("terrain elevation grid", () => {
   });
 
   it("returns null when a central slope sample falls outside coverage", () => {
-    expect(slopeAt(1, 0)).toBeNull();
+    expect(slopeAt(1, -0.5)).toBeNull();
   });
 
   it("rejects metadata/sample dimension mismatches", () => {
