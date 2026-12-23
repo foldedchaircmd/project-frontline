@@ -11,8 +11,8 @@
   - [ ] 2d. Click a province to see name, terrain and owner.
 - [ ] 3. Time and simulation state
   - [x] 3a. Fixed-step clock with pause and 1×/2×/4× speeds, elapsed-time accumulation and bounded frame catch-up.
-  - [ ] 3b. Deterministic simulation runner that applies each clock step to versioned world state.
-  - [ ] 3c. In-game calendar/time scale and player-facing pause/speed controls.
+  - [x] 3b. Versioned world state and deterministic fixed-step runner; every completed clock step invokes one pure world update.
+  - [ ] 3c. In-game calendar/time scale and player-facing pause/speed controls, connected to the simulation runtime.
 - [ ] 4. Unit movement and order drawing
 - [ ] 5. Supply and logistics
 - [ ] 6. Combat and feedback
