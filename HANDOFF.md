@@ -5,7 +5,7 @@
 - Agent/session: ChatGPT GitHub-connected implementation session
 - Repository: `foldedchaircmd/project-frontline`
 - Branch: `gameplay/simulation-clock`
-- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest occupation implementation/test head `e88cffa970814700971d1781cd22aee0e4e588b0` passed Actions run #51394292716.
+- PR #6: open draft against `main`; this branch contains simulation clock, infantry operations, executable supply-aware fallback withdrawals, the complete first logistics loop and first deterministic combat/after-action reports. Latest occupation implementation plus documentation head `9513cd8e7d1d208efd94de3d75465f347d29c9be` passed Actions run #51394880324.
 - PR #4: open draft against `main`, faction/scenario data contract; not merged (head `932e2e5a0d89aec0cdafe2c78f46ac4a4ac52134`).
 - PR #5: open draft against `gameplay/faction-scenario-foundation`, historical decision/source documentation; not merged (head `1fb3967e7da2ac5cdc777b6549e2d70b6b89f092`).
 - PR #6 remains based directly on `main` at `243bb7bb84ad0950b63ee12ec34470aabc7ba1de`; it is intentionally separate from PRs #4 and #5. Do not merge or overwrite them.
@@ -122,7 +122,7 @@
 - Updated README, technical design and task tracker. No geography, historical ownership or historical deployment data changed.
 
 ## Verification
-- GitHub Actions Project checks run #51394292716 passed on occupation implementation/test head `e88cffa970814700971d1781cd22aee0e4e588b0`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51394292716
+- GitHub Actions Project checks run #51394880324 passed on occupation implementation and documentation head `9513cd8e7d1d208efd94de3d75465f347d29c9be`: https://github.com/foldedchaircmd/project-frontline/actions/runs/51394880324
 - The run completed dependency installation, province-data regeneration verification (no generated diff), `npm test` (19 test files / 175 tests), `npm run build` and `npm audit --audit-level=high` (0 vulnerabilities).
 - Earlier occupation CI runs exposed a target-city test fixture that did not actually contain a source and inferred narrow TypeScript object types in transition loops; the final fixture/state annotations were corrected before the successful run above.
 - Task 5e-c implementation verification remains recorded below.
@@ -147,9 +147,9 @@
 
 ## Next session — do this first
 1. Review the live browser at desktop and smaller window sizes: battle/occupation controls, four-tick preparation and occupation, controller transfer after completion, retreat execution, escort/security controls and logistics panel.
-2. Continue Task 6c: deepen combat with frontage, entrenchment, artillery, reserves and combined arms; keep occupation as a separate phase and do not equate a battle result with control transfer.
+2. Continue Task 6c in small steps: add defensible entrenchment and terrain-dependent frontage first, then artillery/reserves/combined arms and flanking. Keep occupation as a separate phase and never equate a battle result with a control transfer.
 3. Extend supply access through empty intermediate retreat sectors and define surrender/prisoner, garrison and occupation recovery rules before larger historical scenarios.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
 ## Suggested prompt for the next session
-Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles and ammunition expenditure; Task 6b now separates mutable province control from immutable geography and requires an explicit four-tick, supply-gated occupation after a cleared sector. Continue with Task 6c frontage, entrenchment, artillery, reserves and combined arms, then supply-aware rearguard and occupation recovery. Keep PRs #4 and #5 untouched; do not merge or force-push.
+Continue Project Frontline from live PR #6. Verify the branch head, PR state and newest CI. Task 6a has deterministic battles and ammunition expenditure; Task 6b now separates mutable province control from immutable geography and requires an explicit four-tick, supply-gated occupation after a cleared sector. Begin Task 6c with defensible entrenchment and terrain-dependent frontage, then extend to artillery, reserves, combined arms and flanking. Keep PRs #4 and #5 untouched; do not merge or force-push.
