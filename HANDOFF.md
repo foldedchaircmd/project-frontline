@@ -30,6 +30,7 @@
 ## Verification
 
 GitHub Actions run 51326939741 passed on commit 917721f94914ad79bf7de5485f5a5edc57d6f09d: 7 test files / 40 tests, production build, and npm audit (0 vulnerabilities).
+A deterministic province data-generation check has now been added to CI. The next run must verify the pinned source checksum and confirm that regenerating the committed GeoJSON produces no diff.
 No local test/build or rendered browser session was run from this GitHub-only environment. Desktop/mobile visual inspection remains outstanding.
 
 ## Limitations

@@ -24,6 +24,10 @@ jobs:
         run: rm -f package-lock.json && npm install --package-lock-only --ignore-scripts
       - name: Install locked dependencies
         run: npm ci
+      - name: Verify province data generation
+        run: |
+          node scripts/build-provinces.mjs
+          git diff --exit-code -- public/geo/provinces/provinces.json
       - name: Run tests
         run: npm test
       - name: Build production bundle
