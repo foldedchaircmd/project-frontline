@@ -47,7 +47,10 @@ export function getFormationMapPosition(
   const origin = positions[formation.provinceId];
   if (!origin || formation.order.type === "hold") return origin;
 
-  const destination = positions[formation.order.destinationProvinceId];
+  const destinationProvinceId = formation.order.type === "advance"
+    ? formation.order.destinationProvinceId
+    : formation.order.provincePathIds[formation.order.currentPathIndex + 1];
+  const destination = destinationProvinceId ? positions[destinationProvinceId] : undefined;
   if (!destination) return origin;
 
   const progress = Math.min(
@@ -137,7 +140,7 @@ function drawFormation(
 
   if (formation.order.type === "hold") drawSandbags(ctx, x, y + 5);
 
-  const frame = formation.order.type === "advance" ? animationFrame : 0;
+  const frame = formation.order.type === "hold" ? 0 : animationFrame;
   drawSoldier(ctx, x - 10, y - 7, factionColour, frame);
   drawSoldier(ctx, x - 2, y - 8, factionColour, frame);
   drawSoldier(ctx, x + 6, y - 7, factionColour, frame);
@@ -176,9 +179,12 @@ export function drawInfantryFormations(
     );
     if (!point) continue;
 
-    if (formation.order.type === "advance") {
+    if (formation.order.type !== "hold") {
       const origin = positions[formation.provinceId];
-      const destination = positions[formation.order.destinationProvinceId];
+      const destinationProvinceId = formation.order.type === "advance"
+        ? formation.order.destinationProvinceId
+        : formation.order.provincePathIds[formation.order.currentPathIndex + 1];
+      const destination = destinationProvinceId ? positions[destinationProvinceId] : undefined;
       if (origin && destination) {
         const [fromX, fromY] = project(origin.longitude, origin.latitude);
         const [toX, toY] = project(destination.longitude, destination.latitude);
@@ -187,10 +193,12 @@ export function drawInfantryFormations(
         ctx.beginPath();
         ctx.moveTo(fromX * camera.scale + originX, fromY * camera.scale + originY);
         ctx.lineTo(toX * camera.scale + originX, toY * camera.scale + originY);
-        ctx.strokeStyle = FACTION_COLOURS[formation.factionId] ?? "#59605a";
-        ctx.globalAlpha = 0.38;
+        ctx.strokeStyle = formation.order.type === "retreat"
+          ? "#806c50"
+          : FACTION_COLOURS[formation.factionId] ?? "#59605a";
+        ctx.globalAlpha = formation.order.type === "retreat" ? 0.62 : 0.38;
         ctx.lineWidth = 1;
-        ctx.setLineDash([3, 4]);
+        ctx.setLineDash(formation.order.type === "retreat" ? [2, 3] : [3, 4]);
         ctx.stroke();
         ctx.setLineDash([]);
         ctx.globalAlpha = 1;

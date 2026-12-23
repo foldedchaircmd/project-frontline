@@ -68,3 +68,32 @@ describe("test formation map positions", () => {
       .toThrow("Partial tick");
   });
 });
+
+
+describe("retreat formation rendering", () => {
+  it("interpolates a retreating formation toward its next stored fallback sector", () => {
+    const unit: InfantryFormation = {
+      id: "retreating",
+      factionId: "west",
+      unitType: INFANTRY_UNIT_TYPE,
+      provinceId: "p06",
+      personnel: 900,
+      maximumPersonnel: 900,
+      organisation: 80,
+      order: {
+        type: "retreat",
+        fallbackPlanId: "operation-2",
+        provincePathIds: ["p06", "p10", "p09"],
+        currentPathIndex: 0,
+      },
+      movementProgressTicks: 2,
+    };
+    const position = getFormationMapPosition(unit, testMapPositions, 0.5);
+    const origin = testMapPositions.p06;
+    const destination = testMapPositions.p10;
+    expect(position).toEqual({
+      longitude: origin.longitude + (destination.longitude - origin.longitude) * 0.625,
+      latitude: origin.latitude + (destination.latitude - origin.latitude) * 0.625,
+    });
+  });
+});

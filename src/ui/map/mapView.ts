@@ -23,6 +23,7 @@ import {
   type OperationPlanKind,
 } from "../../sim/operationPlan";
 import type { OperationState } from "../../sim/operationPlan";
+import { issueFallbackRetreats } from "../../sim/retreat";
 import { testFormationState } from "../../data/testFormations";
 import { testMapPositions } from "../../data/testMapPositions";
 import { testTheatre } from "../../data/testTheatre";
@@ -194,7 +195,9 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       if (orderState) {
         orderState.textContent = currentOrder.type === "advance"
           ? `ADVANCING · ${testTheatre.provinces.find((item) => item.id === currentOrder.destinationProvinceId)?.name ?? "unknown sector"}`
-          : `HOLDING · ${province?.name ?? "unknown sector"}`;
+          : currentOrder.type === "retreat"
+            ? `WITHDRAWING · ${testTheatre.provinces.find((item) => item.id === currentOrder.provincePathIds[currentOrder.currentPathIndex + 1])?.name ?? "next sector"}`
+            : `HOLDING · ${province?.name ?? "unknown sector"}`;
       }
 
       if (targetSelect) {
@@ -720,6 +723,15 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
           roster.append(row);
         }
         item.append(roster);
+        if (plan.kind === "fallback-line") {
+          const execute = document.createElement("button");
+          execute.type = "button";
+          execute.dataset.executeFallbackPlan = plan.id;
+          execute.textContent = "Execute withdrawal";
+          execute.disabled = plan.withdrawalLinks.length === 0;
+          execute.title = "Withdraw every linked regiment if its route, reserves and readiness are valid.";
+          item.append(execute);
+        }
         return item;
       });
       if (items.length === 0) {
@@ -782,8 +794,36 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
   operationListElement?.addEventListener("click", (event) => {
     const target = event.target;
-    if (!(target instanceof HTMLButtonElement) ||
-        !target.dataset.removeOperationPlan || !target.dataset.removePlanFormation) return;
+    if (!(target instanceof HTMLButtonElement)) return;
+    if (target.dataset.executeFallbackPlan) {
+      try {
+        const result = issueFallbackRetreats(
+          runtime.world.data.formations,
+          testTheatre,
+          runtime.world.data.operations,
+          runtime.world.data.supply,
+          runtime.world.data.supplyClasses,
+          target.dataset.executeFallbackPlan,
+        );
+        runtime = {
+          ...runtime,
+          world: createWorldState({
+            ...runtime.world.data,
+            formations: result.formations,
+            operations: result.operations,
+          }, runtime.world.tick),
+        };
+        commandMessage = "Withdrawal ordered for " + result.formationIds.length +
+          " regiment(s). Main-front assignments released; movement follows the validated rear route.";
+        refreshCommandPanel();
+        dirty = true;
+      } catch (error) {
+        commandMessage = error instanceof Error ? error.message : "Withdrawal could not be executed.";
+        refreshCommandPanel();
+      }
+      return;
+    }
+    if (!target.dataset.removeOperationPlan || !target.dataset.removePlanFormation) return;
     try {
       const operations = removeFormationFromOperationPlan(
         runtime.world.data.operations,
@@ -1338,7 +1378,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       runtime = advanceSimulation(runtime, elapsed, stepWorld).runtime;
     }
 
-    const hasMovingFormation = formations().some((formation) => formation.order.type === "advance");
+    const hasMovingFormation = formations().some((formation) => formation.order.type !== "hold");
     const tickChanged = runtime.world.tick !== lastDrawnTick;
     if (tickChanged) refreshCommandPanel();
     if (dirty || hasMovingFormation || tickChanged) {
