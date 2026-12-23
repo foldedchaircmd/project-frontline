@@ -4,9 +4,9 @@ An original, historically grounded strategy game inspired by accessible, browser
 
 ## Current state
 
-The app shows a pan-and-zoom physical map of western and central Europe, built from Natural Earth 1:10m data, with a regional-zoom layer of modern Natural Earth Admin-1 boundaries. A fixed-step simulation clock now exists in the domain layer, with pause and 1×/2×/4× speed states. The initial simulation state owns this clock.
+The app shows a pan-and-zoom physical map of western and central Europe, built from Natural Earth 1:10m data, with a regional-zoom layer of modern Natural Earth Admin-1 boundaries. A fixed-step simulation clock and deterministic, versioned world-step runner now exist in the domain layer. The clock supports pause and 1×/2×/4× speed states; the runner applies one pure world update for each completed tick.
 
-This is still a foundation, not a playable game: the app does not yet run a world simulation or display formations, movement orders, combat, supply, city development or AI. No dated historical ownership is assigned. The 12-province test theatre remains invented fixture data, not historical scenario content.
+This is still an engine foundation, not a playable game: the app does not yet connect the runner to a live world or display formations, movement orders, combat, supply, city development or AI. No dated historical ownership is assigned. The 12-province test theatre remains invented fixture data, not historical scenario content.
 
 ## Requirements
 
