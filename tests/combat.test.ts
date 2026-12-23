@@ -324,7 +324,7 @@ describe("attack preparation and battle application", () => {
       attackerFormationIds: [attacker.id],
       defenderFormationIds: [defender.id],
       attackerArtilleryFormationIds: [artillery.id],
-      outcome: "defender-holds",
+      outcome: "attacker-advantage",
     });
     expect(battle?.attackerLosses).toBeGreaterThan(0);
     expect(battle?.defenderLosses).toBeGreaterThan(0);
