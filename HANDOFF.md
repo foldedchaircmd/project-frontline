@@ -9,7 +9,7 @@
 - PR #4: open draft against `main`; six commits ahead of main; not merged.
 - Task 3B documentation branch: `historical/first-scenario-source-audit`, created from the exact Task 3A head above.
 - PR #5: https://github.com/foldedchaircmd/project-frontline/pull/5 — open draft against `gameplay/faction-scenario-foundation`.
-- Current Task 3B head before this formatting correction: `31fe05256c4a0fa2dc65a8146bbaf30e6eb61568` (six documentation commits; five files changed).
+- PR #5 contains documentation changes to five files; inspect the PR for the latest branch-head SHA.
 - PR #5 has no CI run yet: `.github/workflows/ci.yml` triggers only for pull requests targeting `main`. After PR #4 is merged, retarget PR #5 to `main` to trigger verification.
 - This branch records historical research and owner decisions only. No application code, historical ownership or playable roster is added.
 - The GitHub-connected session did not inspect or modify the user's local checkout.
