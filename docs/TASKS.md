@@ -1,0 +1,18 @@
+# Tasks
+
+- [x] 1. Repository audit and foundation documents
+- [ ] 2. Map and scenario foundation
+  - [ ] 2a. Scaffold Vite + TypeScript + Vitest. Done when `npm run build` and `npm test` pass.
+  - [ ] 2b. About 12 test provinces with terrain, owner and adjacency. Done when a test confirms adjacency is symmetric, IDs are unique and every province is reachable.
+  - [ ] 2c. Draw the provinces, coloured by owner. Done when borders and cities are readable at 1366×768.
+  - [ ] 2d. Click a province to see name, terrain and owner.
+- [ ] 3. Time and simulation state
+- [ ] 4. Unit movement and order drawing
+- [ ] 5. Supply and logistics
+- [ ] 6. Combat and feedback
+- [ ] 7. Enemy operational AI
+- [ ] 8. City and population loop
+- [ ] 9. Historical scenario content
+- [ ] 10. Diplomacy and agreements
+- [ ] 11. Polish, save/load, performance, accessibility
+- [ ] 12. Investigate multiplayer
