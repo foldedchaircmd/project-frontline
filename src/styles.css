@@ -144,6 +144,7 @@ canvas:focus-visible { outline: 3px solid #7d2a20; outline-offset: -3px; }
   border-color: var(--ink);
   box-shadow: inset 0 -2px 0 var(--ink);
 }
+.plan-kind-controls button:hover, .plan-actions button:not(:disabled):hover { background: #d3c193; }
 .plan-instruction { min-height: 2.5em; margin: 7px 0; font-size: 0.72rem; line-height: 1.35; opacity: 0.82; }
 .plan-actions { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 6px; }
 .plan-actions [data-confirm-plan] { background: #c5b487; }
