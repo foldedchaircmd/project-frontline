@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { testMapPositions } from "../src/data/testMapPositions";
 import { testTheatre } from "../src/data/testTheatre";
 import { testFormationState } from "../src/data/testFormations";
+import { INFANTRY_UNIT_TYPE, type InfantryFormation } from "../src/sim/formation";
 import { getFormationMapPosition } from "../src/ui/map/infantryLayer";
 
 describe("test formation map positions", () => {
