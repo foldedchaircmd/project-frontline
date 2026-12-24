@@ -158,7 +158,7 @@ export function createLowCountriesWorld(): FrontlineWorld {
       personnel: 3200,
       organization: 82,
       readiness: 90,
-      currentProvinceId: "BEL-3480", // Antwerp
+      currentProvinceId: "BEL-3480",
       order: { type: "hold" },
     },
     {
@@ -169,7 +169,18 @@ export function createLowCountriesWorld(): FrontlineWorld {
       personnel: 3000,
       organization: 78,
       readiness: 88,
-      currentProvinceId: "NLD-3483", // Noord-Brabant
+      currentProvinceId: "NLD-3483",
+      order: { type: "hold" },
+    },
+    {
+      id: "lux-1-infantry",
+      name: "1st Luxembourg Infantry Regiment",
+      nationId: "luxembourg",
+      branch: "infantry",
+      personnel: 900,
+      organization: 72,
+      readiness: 85,
+      currentProvinceId: "LUX-908",
       order: { type: "hold" },
     },
   ]);

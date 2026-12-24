@@ -11,6 +11,7 @@ const dataset = rawDataset as unknown as ProvinceDataset;
 export const LOW_COUNTRIES_NATIONS = [
   { id: "belgium", name: "Belgium", countryCode: "BEL" },
   { id: "netherlands", name: "Netherlands", countryCode: "NLD" },
+  { id: "luxembourg", name: "Luxembourg", countryCode: "LUX" },
 ] as const;
 
 const nationByCountryCode = new Map<string, string>(
@@ -34,8 +35,8 @@ export const LOW_COUNTRIES_PROVINCES: readonly ProvinceDefinition[] =
   }));
 
 /**
- * A deliberately small geography proving the data/model pipeline. These are
- * present-day Natural Earth Admin-1 boundaries, not a 1940 political map.
+ * The full 26-region Low Countries prototype. Boundaries are present-day,
+ * not the historical political borders of 1940.
  */
 export const LOW_COUNTRIES_SCENARIO: FrontlineScenario = {
   id: "low-countries-admin1-prototype",

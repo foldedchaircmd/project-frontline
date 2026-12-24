@@ -64,6 +64,7 @@ export class MapRenderer {
   // Stored layer data for context-restore re-creation.
   private storedLayers: MapLayer[] = [];
   private storedLayerImages: Map<string, ImageBitmap> = new Map();
+  private storedFrontlineOverlay: ImageBitmap | null = null;
   // Layer state that survives context loss (GPU textures do not).
   private layerVisibility = new Map<string, boolean>();
   private layerAlpha = new Map<string, number>();
@@ -210,18 +211,20 @@ export class MapRenderer {
   };
 
   private restoreMapLayers(): void {
-    if (this.storedLayers.length === 0 || this.storedLayerImages.size === 0) {
-      return;
+    if (this.storedLayers.length > 0 && this.storedLayerImages.size > 0) {
+      this.renderer?.setMapLayers(this.storedLayers, this.storedLayerImages);
+      for (const [id, vis] of this.layerVisibility) {
+        this.renderer?.setLayerVisible(id, vis);
+      }
+      for (const [id, alpha] of this.layerAlpha) {
+        this.renderer?.setLayerAlpha(id, alpha);
+      }
+      for (const [id, mask] of this.layerDestroyedMasks) {
+        this.renderer?.setLayerDestroyedMask(id, mask);
+      }
     }
-    this.renderer?.setMapLayers(this.storedLayers, this.storedLayerImages);
-    for (const [id, vis] of this.layerVisibility) {
-      this.renderer?.setLayerVisible(id, vis);
-    }
-    for (const [id, alpha] of this.layerAlpha) {
-      this.renderer?.setLayerAlpha(id, alpha);
-    }
-    for (const [id, mask] of this.layerDestroyedMasks) {
-      this.renderer?.setLayerDestroyedMask(id, mask);
+    if (this.storedFrontlineOverlay) {
+      this.renderer?.setFrontlineOverlay(this.storedFrontlineOverlay);
     }
   }
 
@@ -414,6 +417,14 @@ export class MapRenderer {
   /** Set the small-player glow set (1 byte per owner smallID), or null = off. */
   updateSmallPlayerGlow(set: Uint8Array | null): void {
     this.renderer?.updateSmallPlayerGlow(set);
+  }
+
+  // ---- Frontline overlay ----
+
+  /** Retains and uploads the Frontline strategic overlay across context loss. */
+  setFrontlineOverlay(image: ImageBitmap | null): void {
+    this.storedFrontlineOverlay = image;
+    this.renderer?.setFrontlineOverlay(image);
   }
 
   // ---- Map layers ----

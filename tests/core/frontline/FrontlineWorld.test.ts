@@ -6,28 +6,32 @@ import {
   provinceAt,
   setProvinceController,
 } from "@frontline/core/index";
+import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import { describe, expect, it } from "vitest";
 
 describe("Project Frontline Low Countries geography", () => {
-  it("loads twelve real Admin-1 provinces with Natural Earth provenance", () => {
+  it("loads all twenty-six present-day Benelux Admin-1 regions", () => {
     const world = createLowCountriesWorld();
-    expect(world.provinces).toHaveLength(12);
+    expect(world.provinces).toHaveLength(26);
     expect(world.provinces.every((province) => province.geometry)).toBe(true);
-    expect(world.provinces.map((province) => province.id)).toContain(
-      "BEL-3480",
-    );
-    expect(world.provinces.map((province) => province.id)).toContain(
-      "NLD-3483",
-    );
+    expect(world.provinces.map((province) => province.id)).toContain("BEL-3480");
+    expect(world.provinces.map((province) => province.id)).toContain("NLD-3483");
+    expect(world.provinces.map((province) => province.id)).toContain("LUX-908");
+    expect(world.nations.map((nation) => nation.id)).toEqual([
+      "belgium",
+      "netherlands",
+      "luxembourg",
+    ]);
   });
 
-  it("locates Antwerp and Breda in their respective province polygons", () => {
+  it("locates Antwerp, Breda and Luxembourg City in their respective regions", () => {
     const world = createLowCountriesWorld();
     expect(provinceAt(world.provinces, 4.4025, 51.2194)?.id).toBe("BEL-3480");
     expect(provinceAt(world.provinces, 4.477, 51.571)?.id).toBe("NLD-3483");
+    expect(provinceAt(world.provinces, 6.1296, 49.6116)?.id).toBe("LUX-908");
   });
 
-  it("derives a real Belgian-Dutch frontier from shared polygon edges", () => {
+  it("derives the Belgian-Dutch border from shared polygon segments", () => {
     const world = createLowCountriesWorld();
     expect(
       frontLineContacts(world).some(
@@ -36,6 +40,29 @@ describe("Project Frontline Low Countries geography", () => {
           contact.neighbourProvinceId === "NLD-3483",
       ),
     ).toBe(true);
+  });
+
+  it("projects the regional anchors into the OpenFront Benelux map", () => {
+    const anchors = [
+      { lon: 5.7972, lat: 53.0886, x: 1046, y: 265 },
+      { lon: 6.6177, lat: 52.8614, x: 1308, y: 380 },
+      { lon: 5.9373, lat: 52.0635, x: 1044, y: 555 },
+      { lon: 5.1896, lat: 51.5594, x: 812, y: 772 },
+      { lon: 4.2184, lat: 51.0333, x: 615, y: 930 },
+      { lon: 4.9847, lat: 50.3137, x: 762, y: 1038 },
+      { lon: 6.0718, lat: 49.7667, x: 1052, y: 1173 },
+    ];
+    for (const anchor of anchors) {
+      const projected = projectBeneluxCoordinate(
+        anchor.lon,
+        anchor.lat,
+        1604,
+        1444,
+      );
+      expect(
+        Math.hypot(projected.x - anchor.x, projected.y - anchor.y),
+      ).toBeLessThan(60);
+    }
   });
 });
 
@@ -49,7 +76,7 @@ describe("Frontline control and regimental movement", () => {
     expect(world.controllerByProvince["BEL-3480"]).toBe("belgium");
   });
 
-  it("moves an independent regiment along a friendly provincial route over fixed ticks", () => {
+  it("moves an independent regiment through a friendly province route", () => {
     const world = createLowCountriesWorld();
     const result = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
     expect(result.ok).toBe(true);
@@ -72,7 +99,7 @@ describe("Frontline control and regimental movement", () => {
     expect(regiment?.order).toEqual({ type: "hold" });
   });
 
-  it("rejects an order into enemy-controlled territory", () => {
+  it("rejects movement into enemy-held territory", () => {
     const result = issueMoveOrder(
       createLowCountriesWorld(),
       "nld-1-infantry",
@@ -81,7 +108,7 @@ describe("Frontline control and regimental movement", () => {
     expect(result).toEqual({ ok: false, error: "destination-not-friendly" });
   });
 
-  it("cancels the next movement step if control changes before arrival", () => {
+  it("stops a march when the next province is captured", () => {
     const world = createLowCountriesWorld();
     const result = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
     if (!result.ok) throw new Error(result.error);
@@ -96,7 +123,7 @@ describe("Frontline control and regimental movement", () => {
     expect(regiment?.order).toEqual({ type: "hold" });
   });
 
-  it("produces identical results for the same world and tick", () => {
+  it("is deterministic for the same world and tick", () => {
     const world = createLowCountriesWorld();
     const result = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
     if (!result.ok) throw new Error(result.error);
