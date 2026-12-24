@@ -1,3 +1,4 @@
+import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import {
   advanceFrontlineTick,
   createLowCountriesWorld,
@@ -6,7 +7,6 @@ import {
   provinceAt,
   setProvinceController,
 } from "@frontline/core/index";
-import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import { describe, expect, it } from "vitest";
 
 describe("Project Frontline Low Countries geography", () => {
@@ -14,8 +14,12 @@ describe("Project Frontline Low Countries geography", () => {
     const world = createLowCountriesWorld();
     expect(world.provinces).toHaveLength(26);
     expect(world.provinces.every((province) => province.geometry)).toBe(true);
-    expect(world.provinces.map((province) => province.id)).toContain("BEL-3480");
-    expect(world.provinces.map((province) => province.id)).toContain("NLD-3483");
+    expect(world.provinces.map((province) => province.id)).toContain(
+      "BEL-3480",
+    );
+    expect(world.provinces.map((province) => province.id)).toContain(
+      "NLD-3483",
+    );
     expect(world.provinces.map((province) => province.id)).toContain("LUX-908");
     expect(world.nations.map((nation) => nation.id)).toEqual([
       "belgium",

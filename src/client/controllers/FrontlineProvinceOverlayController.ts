@@ -1,6 +1,6 @@
-import { GameMapType } from "@openfront/engine-api/game/GameTypes";
-import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
+import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
+import { GameMapType } from "@openfront/engine-api/game/GameTypes";
 import type { Controller } from "../Controller";
 import { MapRenderer } from "../render/gl";
 import { GameView } from "../view";
@@ -109,7 +109,9 @@ export class FrontlineProvinceOverlayController implements Controller {
       context.stroke();
 
       const hasInternationalBorder = province.neighbourIds.some((id) => {
-        const neighbour = LOW_COUNTRIES_PROVINCES.find((item) => item.id === id);
+        const neighbour = LOW_COUNTRIES_PROVINCES.find(
+          (item) => item.id === id,
+        );
         return (
           neighbour !== undefined &&
           neighbour.countryCode !== province.countryCode
@@ -122,9 +124,30 @@ export class FrontlineProvinceOverlayController implements Controller {
       }
     }
 
-    drawRegimentMarker(context, 4.4025, 51.2194, canvas.width, canvas.height, "#a45d4f");
-    drawRegimentMarker(context, 4.477, 51.571, canvas.width, canvas.height, "#6288a0");
-    drawRegimentMarker(context, 6.1296, 49.6116, canvas.width, canvas.height, "#b6a16b");
+    drawRegimentMarker(
+      context,
+      4.4025,
+      51.2194,
+      canvas.width,
+      canvas.height,
+      "#a45d4f",
+    );
+    drawRegimentMarker(
+      context,
+      4.477,
+      51.571,
+      canvas.width,
+      canvas.height,
+      "#6288a0",
+    );
+    drawRegimentMarker(
+      context,
+      6.1296,
+      49.6116,
+      canvas.width,
+      canvas.height,
+      "#b6a16b",
+    );
 
     void createImageBitmap(canvas)
       .then((image) => {
@@ -136,7 +159,10 @@ export class FrontlineProvinceOverlayController implements Controller {
         this.view.setFrontlineOverlay(image);
       })
       .catch((error: unknown) => {
-        console.warn("[Frontline] Province overlay could not be created:", error);
+        console.warn(
+          "[Frontline] Province overlay could not be created:",
+          error,
+        );
       });
 
     return () => {
