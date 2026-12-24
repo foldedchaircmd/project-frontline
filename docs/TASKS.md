@@ -54,3 +54,13 @@
 - [ ] 10. Diplomacy and agreements
 - [ ] 11. Polish, save/load, performance, accessibility
 - [ ] 12. Investigate multiplayer
+
+
+## Phase 1: real geography
+- [x] Replace the exercise's synthetic map positions with a 12-province Low Countries / western Germany geography slice.
+- [x] Derive province adjacency and interior map positions from Natural Earth Admin-1 polygons.
+- [x] Render faction tint, national borders, a control-derived frontline, province names and supply-node labels.
+- [x] Render formation and convoy movement along province-pair routes.
+- [ ] Owner browser review at desktop and smaller window sizes.
+- [ ] Trace idle-army starvation (food and ammunition) through production, stock, dispatch, route, travel, delivery and consumption.
+- [ ] Add neighbouring French provinces and extract `stepWorld` from `mapView.ts`.

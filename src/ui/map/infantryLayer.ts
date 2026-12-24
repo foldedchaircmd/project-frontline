@@ -3,6 +3,18 @@ import { TICKS_PER_PROVINCE_ADVANCE } from "../../sim/formation";
 import { project, type Camera, type Size } from "./camera";
 import type { TestMapPosition } from "../../data/testMapPositions";
 
+export function pointAlong(path: readonly (readonly [number, number])[], progress: number): TestMapPosition {
+  const lengths = path.slice(1).map((to, i) => Math.hypot(to[0] - path[i]![0], to[1] - path[i]![1]));
+  let remaining = progress * lengths.reduce((sum, length) => sum + length, 0);
+  let leg = 0;
+  while (leg < lengths.length - 1 && remaining > lengths[leg]!) remaining -= lengths[leg++]!;
+  const t = lengths[leg] ? remaining / lengths[leg]! : 0;
+  const [from, to] = [path[leg]!, path[leg + 1]!];
+  return { longitude: from[0] + (to[0] - from[0]) * t, latitude: from[1] + (to[1] - from[1]) * t };
+}
+
+export type MarchRoutes = Readonly<Record<string, readonly (readonly [number, number])[]>>;
+
 export interface ScreenPoint {
   readonly x: number;
   readonly y: number;
@@ -39,6 +51,7 @@ export function getFormationMapPosition(
   formation: InfantryFormation,
   positions: Readonly<Record<string, TestMapPosition>>,
   partialTick = 0,
+  routes?: MarchRoutes,
 ): TestMapPosition | undefined {
   if (!Number.isFinite(partialTick) || partialTick < 0 || partialTick >= 1) {
     throw new RangeError("Partial tick must be in the range 0 (inclusive) to 1 (exclusive).");
@@ -58,10 +71,10 @@ export function getFormationMapPosition(
     (formation.movementProgressTicks + partialTick) / TICKS_PER_PROVINCE_ADVANCE,
   );
 
-  return {
-    longitude: origin.longitude + (destination.longitude - origin.longitude) * progress,
-    latitude: origin.latitude + (destination.latitude - origin.latitude) * progress,
-  };
+  const path = routes?.[`${formation.provinceId}>${destinationProvinceId}`] ?? [
+    [origin.longitude, origin.latitude] as const, [destination.longitude, destination.latitude] as const,
+  ];
+  return pointAlong(path, progress);
 }
 
 export function getFormationScreenPosition(
@@ -70,8 +83,9 @@ export function getFormationScreenPosition(
   camera: Camera,
   size: Size,
   partialTick = 0,
+  routes?: MarchRoutes,
 ): ScreenPoint | undefined {
-  const position = getFormationMapPosition(formation, positions, partialTick);
+  const position = getFormationMapPosition(formation, positions, partialTick, routes);
   if (!position) return undefined;
 
   const [worldX, worldY] = project(position.longitude, position.latitude);
@@ -79,7 +93,7 @@ export function getFormationScreenPosition(
   const originY = size.height / 2 - camera.y * camera.scale;
 
   return {
-    x: worldX * camera.scale + originX,
+    x: worldX * camera.scale + originX + (formation.unitType === "artillery" ? 44 : 0),
     y: worldY * camera.scale + originY,
   };
 }
@@ -189,6 +203,7 @@ export function drawInfantryFormations(
   selectedFormationId: string | null,
   partialTick: number,
   simulationTimeTicks: number,
+  routes?: MarchRoutes,
 ): void {
   ctx.save();
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
@@ -197,7 +212,7 @@ export function drawInfantryFormations(
   const animationFrame = Math.floor(simulationTimeTicks * 2) % 2;
   for (const formation of formations) {
     const point = getFormationScreenPosition(
-      formation, positions, camera, size, partialTick,
+      formation, positions, camera, size, partialTick, routes,
     );
     if (!point) continue;
 
@@ -216,6 +231,10 @@ export function drawInfantryFormations(
         const originY = size.height / 2 - camera.y * camera.scale;
         ctx.beginPath();
         ctx.moveTo(fromX * camera.scale + originX, fromY * camera.scale + originY);
+        for (const [lon, lat] of routes?.[`${formation.provinceId}>${destinationProvinceId}`]?.slice(1, -1) ?? []) {
+          const [x, y] = project(lon, lat);
+          ctx.lineTo(x * camera.scale + originX, y * camera.scale + originY);
+        }
         ctx.lineTo(toX * camera.scale + originX, toY * camera.scale + originY);
         ctx.strokeStyle = formation.order.type === "retreat"
           ? "#806c50"
@@ -255,15 +274,17 @@ export function hitTestInfantryFormation(
   size: Size,
   partialTick = 0,
   radius = 20,
+  routes?: MarchRoutes,
 ): string | undefined {
   let closestId: string | undefined;
   let closestDistance = radius;
 
   for (const formation of formations) {
     const point = getFormationScreenPosition(
-      formation, positions, camera, size, partialTick,
+      formation, positions, camera, size, partialTick, routes,
     );
     if (!point) continue;
+    const distance = Math.hypot(point.x - x, point.y - y);
     const distance = Math.hypot(point.x - x, point.y - y);
     if (distance <= closestDistance) {
       closestDistance = distance;

@@ -1,5 +1,15 @@
 # HANDOFF — Project Frontline
 
+## Latest: Phase 1 real geography (2026-12-24)
+
+The command exercise now uses a 12-province Low Countries / western Germany theatre derived from the repository's Natural Earth Admin-1 geometry. Adjacency is derived from shared border segments; map anchors, route paths, ownership tint, country borders, a control-derived frontline, province labels and hub labels are rendered from the same province set. Formation and convoy movement use province-pair march paths. Ownership is invented exercise data; boundaries are modern, not a historical 1940 scenario. France is not yet included.
+
+Claude reports local verification: 21 test files / 192 tests, production build and province-data regeneration without a diff passed. GitHub Actions and owner browser review remain pending until this change is pushed. Headless loading was checked, but no manual browser play test was performed.
+
+Known incomplete work: idle-army starvation is not fixed (the early headless observation was 66% food and 0% ammunition by tick 7); the supply pipeline still needs a full production-to-consumption trace. `stepWorld` remains inside `src/ui/map/mapView.ts`.
+
+---
+
 ## Session snapshot
 - Date: 2026-12-24
 - Agent/session: ChatGPT GitHub-connected implementation session

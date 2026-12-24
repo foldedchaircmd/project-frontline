@@ -1,5 +1,6 @@
 import type { SupplyState, SupplyShipment } from "../../sim/supply";
 import type { SupplyCommodityShipment } from "../../sim/supplyClasses";
+import { pointAlong, type MarchRoutes } from "./infantryLayer";
 import type { TestMapPosition } from "../../data/testMapPositions";
 import { project, type Camera, type Size } from "./camera";
 
@@ -27,6 +28,7 @@ export function getSupplyShipmentMapPosition(
   supply: SupplyState,
   positions: Readonly<Record<string, TestMapPosition>>,
   partialTick = 0,
+  routes?: MarchRoutes,
 ): TestMapPosition | undefined {
   if (!Number.isFinite(partialTick) || partialTick < 0 || partialTick >= 1) {
     throw new RangeError("Partial tick must be from 0 (inclusive) to 1 (exclusive).");
@@ -44,10 +46,8 @@ export function getSupplyShipmentMapPosition(
     if (!edge || !from || !to) return undefined;
     if (elapsed <= edge.travelTicks) {
       const progress = Math.max(0, Math.min(1, elapsed / edge.travelTicks));
-      return {
-        longitude: from.longitude + (to.longitude - from.longitude) * progress,
-        latitude: from.latitude + (to.latitude - from.latitude) * progress,
-      };
+      return pointAlong(routes?.[`${fromNode!.provinceId}>${toNode!.provinceId}`]
+        ?? [[from.longitude, from.latitude], [to.longitude, to.latitude]], progress);
     }
     elapsed -= edge.travelTicks;
   }
@@ -66,6 +66,7 @@ export function drawSupplyNetwork(
   ratio: number,
   partialTick: number,
   commodityShipments: readonly SupplyCommodityShipment[] = [],
+  routes?: MarchRoutes,
 ): void {
   const nodes = new Map(supply.nodes.map((node) => [node.id, node]));
   ctx.save();
@@ -83,6 +84,10 @@ export function drawSupplyNetwork(
     const secured = (edge.securityPercent ?? 0) > 0;
     ctx.beginPath();
     ctx.moveTo(start.x, start.y);
+    for (const [longitude, latitude] of routes?.[`${fromNode!.provinceId}>${toNode!.provinceId}`]?.slice(1, -1) ?? []) {
+      const via = screenPoint({ longitude, latitude }, camera, size);
+      ctx.lineTo(via.x, via.y);
+    }
     ctx.lineTo(end.x, end.y);
     ctx.strokeStyle = disrupted
       ? secured ? "rgba(130,100,47,0.82)" : "rgba(133,62,43,0.62)"
@@ -96,7 +101,7 @@ export function drawSupplyNetwork(
   }
 
   for (const shipment of supply.shipments) {
-    const position = getSupplyShipmentMapPosition(shipment, supply, positions, partialTick);
+    const position = getSupplyShipmentMapPosition(shipment, supply, positions, partialTick, routes);
     if (!position) continue;
     const point = screenPoint(position, camera, size);
     const x = Math.round(point.x);
@@ -105,8 +110,8 @@ export function drawSupplyNetwork(
     ctx.fillRect(x - 4, y - 4, 8, 8);
     ctx.fillStyle = "#ead7a8";
     ctx.fillRect(x - 1, y - 1, 3, 3);
-    ctx.strokeStyle = "#392d20";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = shipment.factionId === "east" ? "#526a79" : "#8a4b3d";
+    ctx.lineWidth = 2;
     ctx.strokeRect(x - 4.5, y - 4.5, 9, 9);
   }
 
@@ -116,15 +121,15 @@ export function drawSupplyNetwork(
     fuel: "#506c7a",
   } as const;
   for (const shipment of commodityShipments) {
-    const position = getSupplyShipmentMapPosition(shipment, supply, positions, partialTick);
+    const position = getSupplyShipmentMapPosition(shipment, supply, positions, partialTick, routes);
     if (!position) continue;
     const point = screenPoint(position, camera, size);
     const x = Math.round(point.x);
     const y = Math.round(point.y);
     ctx.fillStyle = commodityColors[shipment.commodity];
     ctx.fillRect(x - 3, y - 3, 6, 6);
-    ctx.strokeStyle = "#392d20";
-    ctx.lineWidth = 1;
+    ctx.strokeStyle = shipment.factionId === "east" ? "#526a79" : "#8a4b3d";
+    ctx.lineWidth = 2;
     ctx.strokeRect(x - 3.5, y - 3.5, 7, 7);
   }
 

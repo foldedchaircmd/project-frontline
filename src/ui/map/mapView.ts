@@ -35,11 +35,6 @@ import {
   stepOccupation,
   type ProvinceControlState,
 } from "../../sim/occupation";
-import { testArtilleryFormation, testFormationState } from "../../data/testFormations";
-import { testMapPositions } from "../../data/testMapPositions";
-import { testTheatre } from "../../data/testTheatre";
-import { testSupplyState } from "../../data/testSupplyNetwork";
-import { testSupplyCommodityState } from "../../data/testSupplyCommodities";
 import {
   buildForwardDepot,
   FORWARD_DEPOT_BUILD_COST,
@@ -61,6 +56,8 @@ import {
   stepSupplyCommodities,
   type SupplyCommodityState,
 } from "../../sim/supplyClasses";
+import { createLowCountries } from "../../data/lowCountries";
+import { drawTheatre } from "./theatreLayer";
 import { drawSupplyNetwork } from "./supplyLayer";
 import {
   drawInfantryFormations,
@@ -70,8 +67,18 @@ import {
   drawOperationPlans,
   findNearestAppendableProvince,
 } from "./operationLayer";
-import { fitCamera, panBy, zoomAt, clampCamera, type Camera, type Size } from "./camera";
+import { fitCamera, project, panBy, zoomAt, clampCamera, type Camera, type Size } from "./camera";
 import { buildPaths, drawMap, scaleBar, FONT } from "./drawMap";
+
+/** Contains every theatre marker, leaving room for labels and the command panel. */
+function frameTheatre(markers: readonly { longitude: number; latitude: number }[], size: Size): Camera {
+  const points = markers.map((m) => project(m.longitude, m.latitude));
+  const xs = points.map(([x]) => x), ys = points.map(([, y]) => y);
+  const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const panel = size.width > 900 ? 330 : 0;
+  const scale = Math.min((size.width - panel) * 0.8 / (right - left), size.height * 0.75 / (bottom - top));
+  return { x: (left + right) / 2 + panel / 2 / scale, y: (top + bottom) / 2, scale };
+}
 
 interface ExerciseWorld {
   readonly formations: FormationState;
@@ -91,6 +98,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
 
   const map = buildPaths(ctx, geography, provinceDataset);
   const { bounds } = geography;
+  const lowCountries = createLowCountries(provinceDataset);
   let size: Size = { width: 1, height: 1 };
   let camera: Camera | null = null;
   let ratio = 1;
@@ -104,24 +112,21 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   let selectedPlanFormationIds: string[] = [];
   let fallbackParentPlanId: string | null = null;
   let drawingPlanPointerId: number | null = null;
-  const exerciseFormationState = createFormationState(testTheatre, [
-    ...testFormationState.formations,
-    testArtilleryFormation,
-  ]);
+  const exerciseFormationState = createFormationState(lowCountries.theatre, lowCountries.formations);
   let runtime = createSimulationRuntime<ExerciseWorld>({
     formations: exerciseFormationState,
     operations: createOperationState(),
-    supply: testSupplyState,
-    supplyClasses: testSupplyCommodityState,
+    supply: lowCountries.supply,
+    supplyClasses: lowCountries.supplyClasses,
     combat: createCombatState(),
-    occupation: createProvinceControlState(testTheatre),
+    occupation: createProvinceControlState(lowCountries.theatre),
   });
 
   const formations = () => runtime.world.data.formations.formations;
   const selectedFormation = () =>
     formations().find((formation) => formation.id === selectedFormationId);
   const currentTheatre = () =>
-    getControlledTheatre(testTheatre, runtime.world.data.occupation);
+    getControlledTheatre(lowCountries.theatre, runtime.world.data.occupation);
 
   const stepWorld = (world: ExerciseWorld, nextTick: number): ExerciseWorld => {
     const classFormationInputs = world.formations.formations.map((formation) => ({
@@ -147,7 +152,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       supply.reports,
       supplyClasses.reports,
     );
-    const theatre = getControlledTheatre(testTheatre, world.occupation);
+    const theatre = getControlledTheatre(lowCountries.theatre, world.occupation);
     const movedFormations = stepInfantryFormations(
       world.formations,
       theatre,
@@ -163,7 +168,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     );
     const occupationStep = stepOccupation(
       world.occupation,
-      testTheatre,
+      lowCountries.theatre,
       combatStep.formations,
       supply,
       combatStep.supplyClasses,
@@ -238,7 +243,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     const entrenchment = root.querySelector<HTMLElement>("[data-entrenchment]");
 
     if (formation) {
-      const faction = testTheatre.factions.find((item) => item.id === formation.factionId);
+      const faction = lowCountries.theatre.factions.find((item) => item.id === formation.factionId);
       const province = theatre.provinces.find((item) => item.id === formation.provinceId);
       const currentOrder = formation.order;
       const occupationOrder = runtime.world.data.occupation.orders.find((order) =>
@@ -1163,7 +1168,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
       };
       commandMessage = "Forward depot established in " +
-        (testTheatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId) +
+        (lowCountries.theatre.provinces.find((item) => item.id === provinceId)?.name ?? provinceId) +
         ". Road connection laid; city stocks will replenish its reserve automatically.";
       refreshCommandPanel();
       dirty = true;
@@ -1193,7 +1198,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         world: createWorldState({ ...runtime.world.data, supply }, runtime.world.tick),
       };
       commandMessage = depotNodeId + " relocated to " +
-        (testTheatre.provinces.find((item) => item.id === destinationProvinceId)?.name ?? destinationProvinceId) +
+        (lowCountries.theatre.provinces.find((item) => item.id === destinationProvinceId)?.name ?? destinationProvinceId) +
         ". Existing links were retained at its former site.";
       refreshCommandPanel();
       dirty = true;
@@ -1325,7 +1330,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         targetProvinceId,
       ));
       commandMessage = "Assault ordered against " +
-        (testTheatre.provinces.find((item) => item.id === targetProvinceId)?.name ?? targetProvinceId) +
+        (lowCountries.theatre.provinces.find((item) => item.id === targetProvinceId)?.name ?? targetProvinceId) +
         ". Preparation takes four fixed ticks; ammunition, organisation, readiness and terrain shape the result.";
       refreshCommandPanel();
     } catch (error) {
@@ -1345,7 +1350,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         formation.id,
         destinationId,
       ));
-      commandMessage = `Advance ordered: ${testTheatre.provinces.find((item) => item.id === destinationId)?.name ?? destinationId}.`;
+      commandMessage = `Advance ordered: ${lowCountries.theatre.provinces.find((item) => item.id === destinationId)?.name ?? destinationId}.`;
       refreshCommandPanel();
     } catch (error) {
       commandMessage = error instanceof Error ? error.message : "Order could not be issued.";
@@ -1356,20 +1361,25 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
   const render = () => {
     if (!camera) return;
     drawMap(ctx, map, camera, size, ratio);
+    drawTheatre(
+      ctx, lowCountries.provinces, lowCountries.borders, currentTheatre(), runtime.world.data.supply,
+      lowCountries.positions, camera, size, ratio,
+    );
     drawSupplyNetwork(
       ctx,
       runtime.world.data.supply,
-      testMapPositions,
+      lowCountries.positions,
       camera,
       size,
       ratio,
       runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
       runtime.world.data.supplyClasses.shipments,
+      lowCountries.routes,
     );
     drawOperationPlans(
       ctx,
       runtime.world.data.operations.plans,
-      testMapPositions,
+      lowCountries.positions,
       camera,
       size,
       ratio,
@@ -1380,13 +1390,14 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     drawInfantryFormations(
       ctx,
       formations(),
-      testMapPositions,
+      lowCountries.positions,
       camera,
       size,
       ratio,
       selectedFormationId,
       runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
       runtime.clock.tick + runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
+      lowCountries.routes,
     );
     const { km, pixels } = scaleBar(camera);
     bar.style.width = `${pixels}px`;
@@ -1402,7 +1413,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
     ratio = window.devicePixelRatio || 1;
     canvas.width = Math.round(size.width * ratio);
     canvas.height = Math.round(size.height * ratio);
-    update(camera ? clampCamera(camera, bounds, size) : fitCamera(bounds, size));
+    // Open on the theatre; the whole-map limits still apply to later pan and zoom.
+    update(clampCamera(camera ?? frameTheatre(Object.values(lowCountries.positions), size), bounds, size));
   };
   const zoom = (factor: number, px = size.width / 2, py = size.height / 2) => {
     if (camera) update(zoomAt(camera, factor, px, py, bounds, size));
@@ -1435,8 +1447,8 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
       const formation = selectedFormation();
       const hit = formation && camera
         ? hitTestInfantryFormation(
-            event.offsetX, event.offsetY, [formation], testMapPositions,
-            camera, size, runtime.clock.accumulatorMs / SIMULATION_TICK_MS, 28,
+            event.offsetX, event.offsetY, [formation], lowCountries.positions,
+            camera, size, runtime.clock.accumulatorMs / SIMULATION_TICK_MS, 28, lowCountries.routes,
           )
         : undefined;
       if (!formation || hit !== selectedFormationId) {
@@ -1472,7 +1484,7 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         event.offsetX,
         event.offsetY,
         currentTheatre(),
-        testMapPositions,
+        lowCountries.positions,
         camera!,
         size,
         formation.factionId,
@@ -1528,10 +1540,12 @@ export function startMapView(root: HTMLElement, geography: Geography, provinceDa
         event.offsetX,
         event.offsetY,
         formations(),
-        testMapPositions,
+        lowCountries.positions,
         camera,
         size,
         runtime.clock.accumulatorMs / SIMULATION_TICK_MS,
+        20,
+        lowCountries.routes,
       );
       if (formationId) selectFormation(formationId);
     }

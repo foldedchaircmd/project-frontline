@@ -224,3 +224,12 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Cancelling a line, or removing its last frontline formation (including by executing a withdrawal), also releases its reserves.
 - Assignment is validated when made only. It does not move, supply or commit the formation, combat does not read it, and later orders or territory changes do not release it.
 - Artillery is excluded for now: a holding battery already gives support fire by range, and reserve status for it needs its own rule.
+
+
+## Low Countries geography slice
+
+`src/data/lowCountries.ts` maps the 12 existing exercise fixture slots to Natural Earth Admin-1 provinces in Belgium, the Netherlands and Germany. Ownership is invented scenario state (Belgium and the Netherlands assigned to the western side; Germany to the eastern side); the geometry is modern and is not presented as 1940 political geography. The immutable Natural Earth polygons remain separate from the mutable province-control overlay.
+
+`src/geo/theatreGeometry.ts` derives adjacency from shared polygon border segments, finds interior marker points using a point-in-polygon test and builds deterministic province-pair march paths. The map renderer draws ownership tint, country boundaries, control boundaries, province labels and supply-node labels. Formation and convoy markers interpolate along the corresponding province-pair route. The first theatre has 12 provinces and does not yet include France.
+
+The current supply fixture has not been rebalanced or corrected by this geography change. Food and ammunition starvation remain open; investigate production, initial stocks, dispatch, route capacity, travel, delivery and consumption before changing rates.
