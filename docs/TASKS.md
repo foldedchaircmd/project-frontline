@@ -39,7 +39,7 @@
     - [ ] 6c-b. Add artillery support, reserves and combined-arms effects.
       - [x] 6c-b-a. Add selectable field-artillery formations with range-limited, supply-gated support fire and local ammunition expenditure in prepared battles.
       - [ ] 6c-b-b. Add reserve assignments, rotation into frontage and committed-reserve handling.
-        - [x] 6c-b-b-a. Assign and release infantry reserves on a defensive line in simulation state, with faction, territory, land-route and conflict validation. Verified locally (189 tests, build); GitHub Actions not yet run.
+        - [x] 6c-b-b-a. Assign and release infantry reserves on a defensive line in simulation state, with faction, territory, land-route and conflict validation. Verified by GitHub Actions run #51496070704 (20 files / 189 tests, province-data check, build, 0 vulnerabilities).
         - [ ] 6c-b-b-b. Add assign/release controls and a reserve roster to the operations panel; keep orders and reserve status consistent.
         - [ ] 6c-b-b-c. Deploy and commit a reserve: fixed-tick movement, no contribution before arrival.
         - [ ] 6c-b-b-d. Reinforce a threatened front sector within terrain frontage.

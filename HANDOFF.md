@@ -175,8 +175,7 @@ Continue Project Frontline from live PR #6. Verify the branch head, PR state and
 - Verification: Actions run #51401259132 passed on implementation head `6a911f7e2d089a655dff0624674158b2821a55c6`: 19 test files / 182 tests passed; province-data regeneration produced no diff; `npm run build` passed (TypeScript and Vite); dependency audit found 0 vulnerabilities.
 - The first CI run identified an outdated expected battle result after artillery support shifted the outcome; that assertion was corrected. The next build identified a hand-authored occupation report fixture missing the new optional artillery fields; the fixture was updated. The final full workflow passed.
 - Not performed: browser-based manual/visual review. The map marker and panel changes are covered by tests, but visual readability at normal window sizes remains to be checked in a browser.
-- Latest code task completed: 6c-b-a. Next: continue 6c-b-b reserve assignments/rotation, then 6c-b-c broader combined-arms coordination.
-
+- Latest code task completed: 6c-b-b-a. Next: 6c-b-b-b reserve controls, then deployment and rotation.
 
 ## Latest session addendum — Task 6c-b-b-a
 
@@ -184,6 +183,6 @@ Continue Project Frontline from live PR #6. Verify the branch head, PR state and
 - Base: `f6c8305caecf920648a1767f680fba531826c533` on `gameplay/simulation-clock` (PR #6, open draft; CI run #51401469316 passed on that head).
 - Implemented: infantry reserve assignment and release on defensive lines (`src/sim/reserve.ts`, `src/sim/operationPlan.ts`, `tests/reserve.test.ts`). Rules are in `docs/TECHNICAL_DESIGN.md`.
 - Verified locally on Node 22.24.0: 20 test files / 189 tests pass (baseline 19 / 182), `npm run build` passes, province data regenerates without a diff, `npm audit --audit-level=high` reports 0 vulnerabilities.
-- Not pushed by this session: the GitHub connector returned 403 on write. The change was delivered as a patch, so GitHub Actions has not run on it. No browser check.
+- Published to PR #6 in commit `3c13fba2f1e3a56b5e348de1003f6dcc747626ed`. GitHub Actions run #51496070704 passed: 20 test files / 189 tests, province-data regeneration (no diff), production build and dependency audit (0 vulnerabilities). No browser check.
 - Limits: no UI, so reserves cannot be created in the browser. No movement, commitment, rotation or reserve-specific supply cost. Orders issued to a reserve do not release it.
 - Next single objective: 6c-b-b-b. Add assign/release controls and a reserve roster in `src/ui/map/mapView.ts`; use `getAssignedFormationIds` for the plan checkboxes, and release or block reserve status when a reserve is given an order.

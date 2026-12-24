@@ -216,7 +216,6 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Fired battery IDs, support power and ammunition expenditure are recorded separately in the after-action report. Shells are deducted from the battery's local commodity node. Each battery can support at most one battle per simulation tick; deterministic target and formation ordering decides which eligible engagement receives it.
 - Values and thresholds are first-pass gameplay abstractions, not historical firing rates, ammunition tables or empirically calibrated combat equations. The demo battery and map anchors are synthetic.
 
-
 ### Reserve assignments (Task 6c-b-b-a)
 
 - A defensive line may carry `reserveAssignments` (formation ID, station province, tick), separate from `formationAssignments`. The field is absent when empty, so existing plans keep their shape and world-state version 1 is unchanged.
