@@ -165,6 +165,7 @@ export class GPURenderer {
 
   // Map-layer passes keyed by layer id, drawn between terrain and territory.
   private mapLayerPasses: Map<string, MapLayerPass> = new Map();
+  private frontlineOverlayPass: MapLayerPass | null = null;
   /** R8UI terrain-bytes texture shared by all layer passes. */
   private terrainBytesTex: WebGLTexture | null = null;
   /** Stored layer definitions for context-restore re-creation. */
@@ -1365,6 +1366,7 @@ export class GPURenderer {
       layerPass.draw(cam);
     }
     if (pe.territory) this.territoryPass.draw(cam);
+    if (!this.altView) this.frontlineOverlayPass?.draw(cam);
   }
 
   private renderOverlays(cam: Float32Array, zoom: number): void {
@@ -1431,6 +1433,21 @@ export class GPURenderer {
    * start (and again after context restore).  Layers are drawn in array order
    * between the terrain and territory passes.
    */
+  setFrontlineOverlay(image: ImageBitmap | null): void {
+    this.frontlineOverlayPass?.dispose();
+    this.frontlineOverlayPass = null;
+    if (image === null || !this.terrainBytesTex) return;
+    this.frontlineOverlayPass = new MapLayerPass(
+      this.gl,
+      this.terrainBytesTex,
+      image,
+      this.mapW,
+      this.mapH,
+      0,
+      false,
+    );
+  }
+
   setMapLayers(layers: MapLayer[], images: Map<string, ImageBitmap>): void {
     // Dispose any previous layer passes.
     for (const p of this.mapLayerPasses.values()) p.dispose();
