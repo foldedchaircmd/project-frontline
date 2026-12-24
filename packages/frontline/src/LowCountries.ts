@@ -6,7 +6,7 @@ import type {
   ProvinceDefinition,
 } from "./Province";
 
-const dataset = rawDataset as ProvinceDataset;
+const dataset = rawDataset as unknown as ProvinceDataset;
 
 export const LOW_COUNTRIES_NATIONS = [
   { id: "belgium", name: "Belgium", countryCode: "BEL" },
