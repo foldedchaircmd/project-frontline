@@ -13,7 +13,7 @@
     "multiPolygonFeatureCount": 2,
     "ringCount": 15,
     "holeCount": 1,
-    "coordinateCount": 2166
+    "coordinateCount": 2135
   },
   "provenance": {
     "dataset": "Natural Earth 1:10m Admin-1 States, Provinces",
