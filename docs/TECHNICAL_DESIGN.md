@@ -215,3 +215,13 @@ Processing needed: DEM tiles to contours, hillshade and slope; land cover resamp
 - Support power is deterministic, derived from battery personnel, readiness, ammunition coverage and available rounds, and capped at 25% of the supported side's direct-line power. It does not consume infantry frontage or take direct infantry casualties in this first pass.
 - Fired battery IDs, support power and ammunition expenditure are recorded separately in the after-action report. Shells are deducted from the battery's local commodity node. Each battery can support at most one battle per simulation tick; deterministic target and formation ordering decides which eligible engagement receives it.
 - Values and thresholds are first-pass gameplay abstractions, not historical firing rates, ammunition tables or empirically calibrated combat equations. The demo battery and map anchors are synthetic.
+
+
+### Reserve assignments (Task 6c-b-b-a)
+
+- A defensive line may carry `reserveAssignments` (formation ID, station province, tick), separate from `formationAssignments`. The field is absent when empty, so existing plans keep their shape and world-state version 1 is unchanged.
+- `assignReserve` in `src/sim/reserve.ts` accepts holding, stationary infantry of the line's faction, in friendly territory off the line's route, with a reciprocal friendly land route to at least one route province. "Behind the line" is not otherwise tested; a flank province qualifies.
+- `getAssignedFormationIds` covers both rosters, so a formation holds at most one frontline or reserve assignment. Reserves cannot join a fallback line, which only links frontline regiments.
+- Cancelling a line, or removing its last frontline formation (including by executing a withdrawal), also releases its reserves.
+- Assignment is validated when made only. It does not move, supply or commit the formation, combat does not read it, and later orders or territory changes do not release it.
+- Artillery is excluded for now: a holding battery already gives support fire by range, and reserve status for it needs its own rule.

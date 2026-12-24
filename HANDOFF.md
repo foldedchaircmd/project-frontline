@@ -58,7 +58,7 @@
 - City/industry output and engineering points remain fixed-tick abstractions; no detailed industrial economy, production buildings, construction queue, civilian workforce, depot vulnerability or historical road/rail network is implemented.
 - Route security is an abstract edge allocation, not physical escort formations; it has no manpower, vehicle or fuel cost. Enemy AI does not yet create interdiction or raids dynamically. Retreat combat/rearguard actions and supply provision in empty intermediate provinces remain unimplemented. Test roads, route geometry, capacities, demand coefficients and production rates remain synthetic.
 - First deterministic combat, frontage and entrenchment, and after-action feedback are implemented. Province control is a mutable simulation overlay separate from immutable geography; only a completed explicit occupation order transfers control.
-- Combat remains an abstract first-pass model. Terrain frontage, entrenchment and supply-gated field-artillery support are implemented. Reserve assignments/rotation, broader combined-arms coordination, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
+- Combat remains an abstract first-pass model. Terrain frontage, entrenchment and supply-gated field-artillery support are implemented. Reserve assignment state exists for defensive lines (6c-b-b-a); reserve controls, deployment and rotation, broader combined-arms coordination, flanking, encirclement, battle-triggered retreats/rearguards and enemy operational decisions remain unimplemented.
 - AI, cities/population, policies, economy/industry production, equipment research, diplomacy and save/load remain unimplemented.
 - The current command exercise is not the final playable game or the final intended map scale.
 
@@ -155,7 +155,7 @@
 
 ## Next session — do this first
 1. Review the live browser at desktop and smaller window sizes: selected-unit entrenchment readout, terrain frontage and after-action report, battle/occupation controls, retreat execution and logistics panel.
-2. Continue Task 6c-b: add artillery support and reserves with meaningful supply/ammunition costs, then combined arms and doctrine effects. Keep occupation as a separate phase.
+2. Continue with Task 6c-b-b-b (reserve controls, see the latest addendum). Keep occupation as a separate phase.
 3. Continue with flanking/encirclement and supply-aware rearguard behaviour; define surrender/prisoner, garrison and occupation recovery rules before larger historical scenarios.
 4. Keep the current theatre, map anchors and supply network explicitly synthetic. Preserve PRs #4 and #5; do not merge or force-push.
 
@@ -176,3 +176,14 @@ Continue Project Frontline from live PR #6. Verify the branch head, PR state and
 - The first CI run identified an outdated expected battle result after artillery support shifted the outcome; that assertion was corrected. The next build identified a hand-authored occupation report fixture missing the new optional artillery fields; the fixture was updated. The final full workflow passed.
 - Not performed: browser-based manual/visual review. The map marker and panel changes are covered by tests, but visual readability at normal window sizes remains to be checked in a browser.
 - Latest code task completed: 6c-b-a. Next: continue 6c-b-b reserve assignments/rotation, then 6c-b-c broader combined-arms coordination.
+
+
+## Latest session addendum — Task 6c-b-b-a
+
+- Date: 2026-12-24
+- Base: `f6c8305caecf920648a1767f680fba531826c533` on `gameplay/simulation-clock` (PR #6, open draft; CI run #51401469316 passed on that head).
+- Implemented: infantry reserve assignment and release on defensive lines (`src/sim/reserve.ts`, `src/sim/operationPlan.ts`, `tests/reserve.test.ts`). Rules are in `docs/TECHNICAL_DESIGN.md`.
+- Verified locally on Node 22.24.0: 20 test files / 189 tests pass (baseline 19 / 182), `npm run build` passes, province data regenerates without a diff, `npm audit --audit-level=high` reports 0 vulnerabilities.
+- Not pushed by this session: the GitHub connector returned 403 on write. The change was delivered as a patch, so GitHub Actions has not run on it. No browser check.
+- Limits: no UI, so reserves cannot be created in the browser. No movement, commitment, rotation or reserve-specific supply cost. Orders issued to a reserve do not release it.
+- Next single objective: 6c-b-b-b. Add assign/release controls and a reserve roster in `src/ui/map/mapView.ts`; use `getAssignedFormationIds` for the plan checkboxes, and release or block reserve status when a reserve is given an order.

@@ -19,12 +19,21 @@ export interface WithdrawalLink {
   readonly provincePathIds: readonly string[];
 }
 
+export interface ReserveAssignment {
+  readonly formationId: string;
+  /** Friendly province off the front route where the formation held when assigned. */
+  readonly provinceId: string;
+  readonly assignedAtTick: number;
+}
+
 export interface OperationPlan {
   readonly id: string;
   readonly kind: OperationPlanKind;
   readonly factionId: string;
   readonly formationAssignments: readonly FormationSectorAssignment[];
   readonly withdrawalLinks: readonly WithdrawalLink[];
+  /** Defensive lines only. Never counted as frontline assignments; absent when empty. */
+  readonly reserveAssignments?: readonly ReserveAssignment[];
   /** Set only for a fallback line linked to one defensive front. */
   readonly fallbackForPlanId: string | null;
   /** Ordered province route. Defensive/fallback lines stay friendly; offensive axes end at the first hostile province. */
@@ -56,6 +65,13 @@ interface WithdrawalOption {
 
 export function createOperationState(): OperationState {
   return { plans: [], nextSequence: 1 };
+}
+
+/** Every formation that already holds a frontline or reserve assignment. */
+export function getAssignedFormationIds(state: OperationState): ReadonlySet<string> {
+  return new Set(state.plans.flatMap((plan) =>
+    [...plan.formationAssignments, ...(plan.reserveAssignments ?? [])].map((item) => item.formationId),
+  ));
 }
 
 function provinceById(theatre: Theatre, provinceId: string) {
@@ -334,9 +350,7 @@ export function issueOperationPlan(
 
   const routeIndex = new Map(input.provincePathIds.map((provinceId, index) => [provinceId, index]));
   const occupiedSectors = new Set<string>();
-  const alreadyAssigned = new Set(
-    state.plans.flatMap((plan) => plan.formationAssignments.map((item) => item.formationId)),
-  );
+  const alreadyAssigned = getAssignedFormationIds(state);
   const formationAssignments = assignedFormations.map((formation) => {
     if (formation.factionId !== anchor.factionId) {
       throw new Error("All formations assigned to an operation must belong to the same faction.");
