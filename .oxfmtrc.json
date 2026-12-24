@@ -3,17 +3,8 @@
   "printWidth": 80,
   "sortImports": {
     "groups": [
-      [
-        "builtin",
-        "external",
-        "internal",
-        "subpath"
-      ],
-      [
-        "parent",
-        "sibling",
-        "index"
-      ]
+      ["builtin", "external", "internal", "subpath"],
+      ["parent", "sibling", "index"]
     ],
     "newlinesBetween": false,
     "partitionByNewline": true,
@@ -23,8 +14,5 @@
     "order": "asc"
   },
   "sortPackageJson": false,
-  "ignorePatterns": [
-    "docs/frontline-legacy/**",
-    "packages/frontline/data/**"
-  ]
+  "ignorePatterns": ["docs/frontline-legacy/**", "packages/frontline/data/**"]
 }

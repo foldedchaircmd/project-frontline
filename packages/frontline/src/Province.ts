@@ -1,7 +1,4 @@
-export type ProvincePosition = readonly [
-  longitude: number,
-  latitude: number,
-];
+export type ProvincePosition = readonly [longitude: number, latitude: number];
 export type ProvinceRing = readonly ProvincePosition[];
 export type ProvincePolygon = readonly ProvinceRing[];
 

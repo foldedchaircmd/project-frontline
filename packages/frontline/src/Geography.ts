@@ -85,7 +85,7 @@ function pointInRing(
     const [currentX, currentY] = ring[current]!;
     const [previousX, previousY] = ring[previous]!;
     const crosses =
-      (currentY > latitude) !== (previousY > latitude) &&
+      currentY > latitude !== previousY > latitude &&
       longitude <
         ((previousX - currentX) * (latitude - currentY)) /
           (previousY - currentY) +

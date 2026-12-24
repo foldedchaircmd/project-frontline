@@ -13,8 +13,12 @@ describe("Project Frontline Low Countries geography", () => {
     const world = createLowCountriesWorld();
     expect(world.provinces).toHaveLength(12);
     expect(world.provinces.every((province) => province.geometry)).toBe(true);
-    expect(world.provinces.map((province) => province.id)).toContain("BEL-3480");
-    expect(world.provinces.map((province) => province.id)).toContain("NLD-3483");
+    expect(world.provinces.map((province) => province.id)).toContain(
+      "BEL-3480",
+    );
+    expect(world.provinces.map((province) => province.id)).toContain(
+      "NLD-3483",
+    );
   });
 
   it("locates Antwerp and Breda in their respective province polygons", () => {

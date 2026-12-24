@@ -1,8 +1,5 @@
 import { LOW_COUNTRIES_SCENARIO } from "./LowCountries";
-import type {
-  FrontlineScenario,
-  ProvinceDefinition,
-} from "./Province";
+import type { FrontlineScenario, ProvinceDefinition } from "./Province";
 
 export type RegimentBranch = "infantry" | "artillery" | "armour" | "motorised";
 
@@ -131,7 +128,9 @@ export function createFrontlineWorld(
     ids.add(regiment.id);
     validateRegiment(regiment, nations, provinces);
     if (controllers[regiment.currentProvinceId] !== regiment.nationId) {
-      throw new Error(`Regiment ${regiment.id} starts outside friendly control`);
+      throw new Error(
+        `Regiment ${regiment.id} starts outside friendly control`,
+      );
     }
   }
 
@@ -222,15 +221,11 @@ export function issueMoveOrder(
   const regiment = world.regiments.find((item) => item.id === regimentId);
   if (!regiment) return { ok: false, error: "regiment-not-found" };
   if (
-    !world.provinces.some(
-      (province) => province.id === destinationProvinceId,
-    )
+    !world.provinces.some((province) => province.id === destinationProvinceId)
   ) {
     return { ok: false, error: "province-not-found" };
   }
-  if (
-    world.controllerByProvince[destinationProvinceId] !== regiment.nationId
-  ) {
+  if (world.controllerByProvince[destinationProvinceId] !== regiment.nationId) {
     return { ok: false, error: "destination-not-friendly" };
   }
 
