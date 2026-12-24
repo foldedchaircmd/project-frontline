@@ -1,0 +1,66 @@
+# Tasks
+
+- [x] 1. Repository audit and foundation documents
+- [ ] 2. Map and scenario foundation
+  - [x] 2a. Scaffold Vite + TypeScript + Vitest. Verified by GitHub Actions: `npm ci`, `npm test` (5 tests) and `npm run build` pass; `npm audit` reports 0 vulnerabilities.
+  - [x] 2b. About 12 test provinces with terrain, owner and adjacency. Validates non-empty/unique faction and province IDs, valid owners and terrain, neighbour references, no self/repeated neighbours, symmetric adjacency and connectivity through reciprocal links. Verified by GitHub Actions: 3 test files / 24 tests pass, build passes, npm audit reports 0 vulnerabilities.
+  - [x] 2c-geo. Real physical geography for western and central Europe (Natural Earth 1:10m), pan and zoom atlas rendering. Merged in PR #1.
+  - [ ] 2c-terrain. Real elevation, then land cover, through the same pipeline.
+  - [x] 2c. Load and draw modern Natural Earth Admin-1 province boundaries in the Canvas 2D map at regional zoom. Ownership state logic exists; historical scenario ownership colours remain pending.
+  - [ ] 2c-ownership. Connect province IDs to a dated historical scenario and render actual faction ownership colours.
+  - [ ] 2d. Click a province to see name, terrain and owner.
+- [ ] 3. Time and simulation state
+  - [x] 3a. Fixed-step clock with pause and 1×/2×/4× speeds, elapsed-time accumulation and bounded frame catch-up.
+  - [x] 3b. Versioned world state and deterministic fixed-step runner; every completed clock step invokes one pure world update.
+  - [x] 3c. Player-facing pause and 1×/2×/4× speed controls connected to the live simulation runtime; tick readout displayed. Calendar/date mapping remains open.
+- [ ] 4. Unit movement and order drawing
+  - [x] 4a. Define initial infantry formations and hold/advance orders using the synthetic test theatre; validate stable IDs, faction ownership and legal destinations.
+  - [x] 4b. Execute one-province formation movement over reciprocal friendly-province adjacency through four fixed simulation ticks; hostile territory requires future combat resolution.
+  - [x] 4c. Select test formations from the map/command strip; issue Hold and adjacent friendly Advance orders, with a live order/status readout.
+  - [x] 4d. Complete operational command drawing: multi-formation defensive fronts, fallback lines, offensive axes/objectives and clear formation allocation.
+    - [x] 4d-a. Drag from one selected formation to preview and confirm a province-adjacent defensive line or offensive axis; store the validated plan in simulation state. Defensive plans stay friendly; offensive axes stop at the first hostile province and do not execute an attack.
+    - [x] 4d-b. Assign multiple same-faction formations to a defensive front or offensive axis, allocate each to a distinct friendly route sector in deterministic order, and detach a formation without deleting the remaining plan.
+    - [x] 4d-c. Link a fallback line to one defensive front, create deterministic per-regiment friendly withdrawal paths to distinct rear sectors, and preserve main-front assignments until a later retreat command executes.
+  - [x] 4e. Add first original tiny chunky pixel infantry figures with two-step marching animation and a small sandbag holding cue, driven by formation orders. Visual review and additional defend/entrench art states remain open.
+- [ ] 5. Supply and logistics
+  - [x] 5a. Add a validated, faction-safe road/rail supply graph with city, depot and port sources, storage, stock and dispatch limits, route distance/travel time, damage and interdiction.
+  - [x] 5b. Automatically calculate formation demand, allocate local stores by player-set priority, dispatch finite convoys over deterministic routes, and deliver into forward reserves.
+  - [x] 5c. Report delivered coverage and supply readiness; critically low coverage/readiness halts an advance. Draw routes and in-transit convoys on the map with a selected-formation logistics readout.
+  - [x] 5d. Replenish city/depot supply stocks from autonomous city and industrial output; provide player actions to build and relocate forward depots and repair structural route damage using engineering points.
+  - [ ] 5e. Extend logistics into distinct supply classes and protected operational movement.
+    - [x] 5e-a. Track food, ammunition and fuel independently; give infantry, motorized, armour and artillery distinct demand profiles; make food and required fuel affect movement while ammunition coverage is exposed for combat.
+    - [x] 5e-b. Add route escort/security that reduces deterministic convoy raid risk; log and remove raided cargo from general and food/ammunition/fuel shipments, with visible map and incident feedback.
+    - [x] 5e-c. Execute linked fallback paths as real fixed-tick retreat orders; validate all linked regiments, friendly reciprocal routes, local food/fuel reserves and readiness atomically; release withdrawn regiments from the defensive front.
+- [ ] 6. Combat and feedback
+  - [x] 6a. Add deterministic adjacent attack preparation and first-pass battle resolution using personnel, organisation, readiness, separate food/ammunition coverage, preparation, holding posture and target terrain; apply casualties, organisation losses and local ammunition expenditure; show an after-action report with concrete causes.
+  - [x] 6b. Add mutable province control as an overlay separate from immutable geographic data; require a cleared/unopposed battle report, no living defenders, a stationary surviving formation, adequate supply/readiness and an explicit four-tick occupation order before transferring control.
+  - [ ] 6c. Deepen combat with frontage, entrenchment, artillery, reserves, combined arms, flanking, encirclement and supply-aware rearguard actions.
+    - [x] 6c-a. Add terrain-dependent frontage capacity with deterministic proportional allocation; calculate casualties and ammunition only for personnel able to engage. Add supply-supported entrenchment that builds while holding and improves defender power; clear it on movement/attack/retreat.
+    - [ ] 6c-b. Add artillery support, reserves and combined-arms effects.
+      - [x] 6c-b-a. Add selectable field-artillery formations with range-limited, supply-gated support fire and local ammunition expenditure in prepared battles.
+      - [ ] 6c-b-b. Add reserve assignments, rotation into frontage and committed-reserve handling.
+        - [x] 6c-b-b-a. Assign and release infantry reserves on a defensive line in simulation state, with faction, territory, land-route and conflict validation. Verified by GitHub Actions run #51496070704 (20 files / 189 tests, province-data check, build, 0 vulnerabilities).
+        - [ ] 6c-b-b-b. Add assign/release controls and a reserve roster to the operations panel; keep orders and reserve status consistent.
+        - [ ] 6c-b-b-c. Deploy and commit a reserve: fixed-tick movement, no contribution before arrival.
+        - [ ] 6c-b-b-d. Reinforce a threatened front sector within terrain frontage.
+        - [ ] 6c-b-b-e. Rotate exhausted formations out of the front.
+        - [ ] 6c-b-b-f. Require supply and ammunition for committed reserves.
+        - [ ] 6c-b-b-g. Withdraw and return to reserve status.
+      - [ ] 6c-b-c. Add broader combined-arms coordination across infantry, artillery and future armoured formations.
+    - [ ] 6c-c. Add flanking, encirclement, rearguard and operational consequences.
+- [ ] 7. Enemy operational AI
+- [ ] 8. City and population loop
+- [ ] 9. Historical scenario content
+- [ ] 10. Diplomacy and agreements
+- [ ] 11. Polish, save/load, performance, accessibility
+- [ ] 12. Investigate multiplayer
+
+
+## Phase 1: real geography
+- [x] Replace the exercise's synthetic map positions with a 12-province Low Countries / western Germany geography slice.
+- [x] Derive province adjacency and interior map positions from Natural Earth Admin-1 polygons.
+- [x] Render faction tint, national borders, a control-derived frontline, province names and supply-node labels.
+- [x] Render formation and convoy movement along province-pair routes.
+- [ ] Owner browser review at desktop and smaller window sizes.
+- [ ] Trace idle-army starvation (food and ammunition) through production, stock, dispatch, route, travel, delivery and consumption.
+- [ ] Add neighbouring French provinces and extract `stepWorld` from `mapView.ts`.
