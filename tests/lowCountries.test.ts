@@ -17,13 +17,13 @@ describe("Low Countries theatre", () => {
   it("keeps each march inside the two neighbouring provinces", () => {
     const bad: string[] = [];
     for (const { ids: [a, b] } of theatre.borders) {
-      const path = theatre.routes[\`\${a}>\${b}\`]!;
+      const path = theatre.routes[`${a}>${b}`]!;
       const stays = path.slice(1).every((to, leg) => Array.from({ length: 19 }, (_, i) => (i + 1) / 20).every((t) => {
         const from = path[leg]!;
         const point = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t] as const;
         return containsPoint(byId(a), point) || containsPoint(byId(b), point);
       }));
-      if (!stays) bad.push(\`\${byId(a).name}>\${byId(b).name}\`);
+      if (!stays) bad.push(`${byId(a).name}>${byId(b).name}`);
     }
     expect(bad).toEqual([]);
   });

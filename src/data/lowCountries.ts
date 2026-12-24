@@ -21,12 +21,12 @@ export interface TheatreBorder {
 /** Moves fixture state onto real IDs without touching its numbers. */
 const relocate = <T>(value: T): T =>
   JSON.parse(JSON.stringify(value).replace(/"(p\d\d)"/g, (match, id: string) =>
-    LOW_COUNTRIES_IDS[id] ? \`"\${LOW_COUNTRIES_IDS[id]}"\` : match)) as T;
+    LOW_COUNTRIES_IDS[id] ? `"${LOW_COUNTRIES_IDS[id]}"` : match)) as T;
 
 export function createLowCountries(dataset: ProvinceDataset) {
   const provinces: GeographicProvince[] = Object.values(LOW_COUNTRIES_IDS).map((id) => {
     const province = dataset.provinces.find((item) => item.id === id);
-    if (!province) throw new Error(\`Missing province \${id}.\`);
+    if (!province) throw new Error(`Missing province ${id}.`);
     return province;
   });
   const borders: TheatreBorder[] = provinces.flatMap((a, i) =>
@@ -42,7 +42,7 @@ export function createLowCountries(dataset: ProvinceDataset) {
         ...slot,
         id: real.id,
         // Both the Netherlands and Belgium have a Limburg.
-        name: real.name === "Limburg" ? \`Limburg (\${real.countryCode})\` : real.name,
+        name: real.name === "Limburg" ? `Limburg (${real.countryCode})` : real.name,
         ownerId: real.countryCode === "DEU" ? "east" : "west",
         neighbourIds: borders.filter((x) => x.ids.includes(real.id))
           .map((x) => x.ids.find((id) => id !== real.id)!).sort(),
@@ -57,8 +57,8 @@ export function createLowCountries(dataset: ProvinceDataset) {
   const routes: Record<string, readonly GeoPosition[]> = {};
   for (const { ids: [a, b] } of borders) {
     const path = marchRoute(provinces.filter((item) => item.id === a || item.id === b), at(a), at(b));
-    routes[\`\${a}>\${b}\`] = path;
-    routes[\`\${b}>\${a}\`] = [...path].reverse();
+    routes[`${a}>${b}`] = path;
+    routes[`${b}>${a}`] = [...path].reverse();
   }
   return {
     theatre,

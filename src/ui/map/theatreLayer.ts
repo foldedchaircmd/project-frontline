@@ -72,7 +72,7 @@ export function drawTheatre(
     const [x, y] = toScreen(position.longitude, position.latitude);
     const hubs = supply.nodes
       .filter((node) => node.provinceId === province.id && node.kind !== "junction")
-      .map((node) => \`■ \${node.kind.toUpperCase()}\`);
+      .map((node) => `■ ${node.kind.toUpperCase()}`);
     [theatre.provinces.find((p) => p.id === province.id)!.name, ...hubs].forEach((text, line) => {
       ctx.font = line ? "bold 11px serif" : "italic 13px serif";
       ctx.strokeText(text, x, y + 28 + line * 13);

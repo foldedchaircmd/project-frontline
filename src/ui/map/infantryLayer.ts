@@ -285,7 +285,6 @@ export function hitTestInfantryFormation(
     );
     if (!point) continue;
     const distance = Math.hypot(point.x - x, point.y - y);
-    const distance = Math.hypot(point.x - x, point.y - y);
     if (distance <= closestDistance) {
       closestDistance = distance;
       closestId = formation.id;

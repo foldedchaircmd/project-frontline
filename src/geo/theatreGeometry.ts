@@ -66,11 +66,11 @@ export function interiorPoint(province: GeographicProvince): GeoPosition {
       if (distance > bestDistance) [best, bestDistance] = [point, distance];
     }
   }
-  if (!best) throw new Error(\`No interior point for \${province.id}.\`);
+  if (!best) throw new Error(`No interior point for ${province.id}.`);
   return best;
 }
 
-const key = (p: GeoPosition) => \`\${p[0].toFixed(4)},\${p[1].toFixed(4)}\`;
+const key = (p: GeoPosition) => `${p[0].toFixed(4)},${p[1].toFixed(4)}`;
 
 /** Edges that both provinces trace. A single shared vertex is not adjacency. */
 export function sharedBorder(a: GeographicProvince, b: GeographicProvince): Segment[] {
@@ -110,7 +110,7 @@ export function marchRoute(pair: readonly GeographicProvince[], from: GeoPositio
         return straight;
       }
       for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
-        const id = \`\${i + di},\${j + dj}\`;
+        const id = `${i + di},${j + dj}`;
         const next = point(i + di, j + dj);
         if (seen.has(id) || !inside(next) || !clear(here, next)) continue;
         seen.add(id);
@@ -118,5 +118,5 @@ export function marchRoute(pair: readonly GeographicProvince[], from: GeoPositio
       }
     }
   }
-  throw new Error(\`No march route between \${pair.map((p) => p.name).join(" and ")}.\`);
+  throw new Error(`No march route between ${pair.map((p) => p.name).join(" and ")}.`);
 }
