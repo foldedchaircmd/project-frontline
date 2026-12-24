@@ -2,11 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createInitialState } from "../src/sim/initialState";
 
 describe("createInitialState", () => {
-  it("starts with the default seed and no loaded theatre", () => {
+  it("starts with the default seed, no loaded theatre and a fresh simulation clock", () => {
     expect(createInitialState()).toEqual({
       seed: 1,
       theatreId: null,
-      tick: 0,
+      clock: {
+        tick: 0,
+        speed: 1,
+        accumulatorMs: 0,
+      },
     });
   });
 
