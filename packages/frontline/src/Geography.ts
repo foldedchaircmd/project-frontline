@@ -77,7 +77,11 @@ function pointInRing(
   ring: ProvinceRing,
 ): boolean {
   let inside = false;
-  for (let current = 0, previous = ring.length - 1; current < ring.length; previous = current++) {
+  for (
+    let current = 0, previous = ring.length - 1;
+    current < ring.length;
+    previous = current++
+  ) {
     const [currentX, currentY] = ring[current]!;
     const [previousX, previousY] = ring[previous]!;
     const crosses =
@@ -103,7 +107,9 @@ function pointInPolygon(
 
 type ProvincePolygonRings = readonly ProvinceRing[];
 
-/** Tests a geographic point against all polygon parts, including interior holes. */
+/**
+ * Tests a geographic point against all polygon parts, including interior holes.
+ */
 export function provinceContains(
   province: Pick<ProvinceDefinition, "geometry">,
   longitude: number,
@@ -115,7 +121,10 @@ export function provinceContains(
   );
 }
 
-/** Finds the province containing a longitude/latitude pair, if it is in this theatre. */
+/**
+ * Finds the province containing a longitude/latitude pair, if it is in this
+ * theatre.
+ */
 export function provinceAt(
   provinces: readonly ProvinceDefinition[],
   longitude: number,

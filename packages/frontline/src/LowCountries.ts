@@ -13,7 +13,7 @@ export const LOW_COUNTRIES_NATIONS = [
   { id: "netherlands", name: "Netherlands", countryCode: "NLD" },
 ] as const;
 
-const nationByCountryCode = new Map(
+const nationByCountryCode = new Map<string, string>(
   LOW_COUNTRIES_NATIONS.map((nation) => [nation.countryCode, nation.id]),
 );
 

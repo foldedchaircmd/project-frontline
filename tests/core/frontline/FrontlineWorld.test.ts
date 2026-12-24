@@ -1,4 +1,3 @@
-import { describe, expect, it } from "vitest";
 import {
   advanceFrontlineTick,
   createLowCountriesWorld,
@@ -7,9 +6,10 @@ import {
   provinceAt,
   setProvinceController,
 } from "@frontline/core/index";
+import { describe, expect, it } from "vitest";
 
 describe("Project Frontline Low Countries geography", () => {
-  it("loads twelve real Admin-1 provinces with explicit Natural Earth provenance", () => {
+  it("loads twelve real Admin-1 provinces with Natural Earth provenance", () => {
     const world = createLowCountriesWorld();
     expect(world.provinces).toHaveLength(12);
     expect(world.provinces.every((province) => province.geometry)).toBe(true);
@@ -54,11 +54,15 @@ describe("Frontline control and regimental movement", () => {
 
     const firstTick = advanceFrontlineTick(result.world);
     expect(firstTick.tick).toBe(1);
-    expect(firstTick.regiments.find((item) => item.id === "nld-1-infantry")?.currentProvinceId)
-      .toBe("NLD-3483");
+    expect(
+      firstTick.regiments.find((item) => item.id === "nld-1-infantry")
+        ?.currentProvinceId,
+    ).toBe("NLD-3483");
 
     const secondTick = advanceFrontlineTick(firstTick);
-    const regiment = secondTick.regiments.find((item) => item.id === "nld-1-infantry");
+    const regiment = secondTick.regiments.find(
+      (item) => item.id === "nld-1-infantry",
+    );
     expect(secondTick.tick).toBe(2);
     expect(regiment?.currentProvinceId).toBe("NLD-898");
     expect(regiment?.order).toEqual({ type: "hold" });
@@ -80,13 +84,15 @@ describe("Frontline control and regimental movement", () => {
     const waiting = advanceFrontlineTick(result.world);
     const occupied = setProvinceController(waiting, "NLD-898", "belgium");
     const stopped = advanceFrontlineTick(occupied);
-    const regiment = stopped.regiments.find((item) => item.id === "nld-1-infantry");
+    const regiment = stopped.regiments.find(
+      (item) => item.id === "nld-1-infantry",
+    );
 
     expect(regiment?.currentProvinceId).toBe("NLD-3483");
     expect(regiment?.order).toEqual({ type: "hold" });
   });
 
-  it("produces identical results when the same world advances twice", () => {
+  it("produces identical results for the same world and tick", () => {
     const world = createLowCountriesWorld();
     const result = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
     if (!result.ok) throw new Error(result.error);

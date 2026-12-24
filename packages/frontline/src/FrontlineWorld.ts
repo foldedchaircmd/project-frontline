@@ -1,8 +1,8 @@
+import { LOW_COUNTRIES_SCENARIO } from "./LowCountries";
 import type {
   FrontlineScenario,
   ProvinceDefinition,
 } from "./Province";
-import { LOW_COUNTRIES_SCENARIO } from "./LowCountries";
 
 export type RegimentBranch = "infantry" | "artillery" | "armour" | "motorised";
 
@@ -11,7 +11,10 @@ export type RegimentOrder =
   | {
       readonly type: "move";
       readonly destinationProvinceId: string;
-      /** Includes the current province as element zero and the destination last. */
+      /**
+       * Includes the current province at zero and the destination as the final
+       * entry.
+       */
       readonly route: readonly string[];
       /** Index in route of the next province to enter. */
       readonly nextProvinceIndex: number;
@@ -49,7 +52,11 @@ export type MoveOrderError =
   | "no-friendly-route";
 
 export type MoveOrderResult =
-  | { readonly ok: true; readonly world: FrontlineWorld; readonly route: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly world: FrontlineWorld;
+      readonly route: readonly string[];
+    }
   | { readonly ok: false; readonly error: MoveOrderError };
 
 const MOVEMENT_TICKS: Readonly<Record<RegimentBranch, number>> = {
@@ -107,7 +114,9 @@ export function createFrontlineWorld(
     }
     for (const neighbourId of province.neighbourIds) {
       if (!provinces.has(neighbourId)) {
-        throw new Error(`Unknown neighbour ${neighbourId} on province ${province.id}`);
+        throw new Error(
+          `Unknown neighbour ${neighbourId} on province ${province.id}`,
+        );
       }
     }
     sovereignty[province.id] = province.sovereignId;
@@ -116,7 +125,9 @@ export function createFrontlineWorld(
 
   const ids = new Set<string>();
   for (const regiment of initialRegiments) {
-    if (ids.has(regiment.id)) throw new Error(`Duplicate regiment id: ${regiment.id}`);
+    if (ids.has(regiment.id)) {
+      throw new Error(`Duplicate regiment id: ${regiment.id}`);
+    }
     ids.add(regiment.id);
     validateRegiment(regiment, nations, provinces);
     if (controllers[regiment.currentProvinceId] !== regiment.nationId) {
@@ -199,7 +210,10 @@ function friendlyRoute(
   return route.reverse();
 }
 
-/** Issues a deterministic shortest route through provinces currently under friendly control. */
+/**
+ * Issues a deterministic shortest route through provinces currently under
+ * friendly control.
+ */
 export function issueMoveOrder(
   world: FrontlineWorld,
   regimentId: string,
@@ -207,10 +221,16 @@ export function issueMoveOrder(
 ): MoveOrderResult {
   const regiment = world.regiments.find((item) => item.id === regimentId);
   if (!regiment) return { ok: false, error: "regiment-not-found" };
-  if (!world.provinces.some((province) => province.id === destinationProvinceId)) {
+  if (
+    !world.provinces.some(
+      (province) => province.id === destinationProvinceId,
+    )
+  ) {
     return { ok: false, error: "province-not-found" };
   }
-  if (world.controllerByProvince[destinationProvinceId] !== regiment.nationId) {
+  if (
+    world.controllerByProvince[destinationProvinceId] !== regiment.nationId
+  ) {
     return { ok: false, error: "destination-not-friendly" };
   }
 
@@ -248,7 +268,9 @@ export function issueMoveOrder(
   };
 }
 
-/** Transfers effective control without rewriting the province's sovereign title. */
+/**
+ * Transfers effective control without rewriting the province's sovereign title.
+ */
 export function setProvinceController(
   world: FrontlineWorld,
   provinceId: string,
@@ -269,7 +291,10 @@ export function setProvinceController(
   };
 }
 
-/** Advances one deterministic simulation tick and moves regiments between province nodes. */
+/**
+ * Advances one deterministic simulation tick and moves regiments between
+ * province nodes.
+ */
 export function advanceFrontlineTick(world: FrontlineWorld): FrontlineWorld {
   const regiments = world.regiments.map((regiment): Regiment => {
     const order = regiment.order;
@@ -321,14 +346,17 @@ export interface FrontLineContact {
   readonly neighbourControllerId: string;
 }
 
-/** Returns every shared provincial boundary where effective control differs. */
+/**
+ * Returns every shared provincial boundary where effective control differs.
+ */
 export function frontLineContacts(world: FrontlineWorld): FrontLineContact[] {
   const contacts: FrontLineContact[] = [];
   for (const province of world.provinces) {
     const controllerId = world.controllerByProvince[province.id]!;
     for (const neighbourProvinceId of province.neighbourIds) {
       if (province.id >= neighbourProvinceId) continue;
-      const neighbourControllerId = world.controllerByProvince[neighbourProvinceId]!;
+      const neighbourControllerId =
+        world.controllerByProvince[neighbourProvinceId]!;
       if (controllerId === neighbourControllerId) continue;
       contacts.push({
         provinceId: province.id,

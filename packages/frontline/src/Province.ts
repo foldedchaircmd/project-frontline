@@ -1,10 +1,19 @@
-export type ProvincePosition = readonly [longitude: number, latitude: number];
+export type ProvincePosition = readonly [
+  longitude: number,
+  latitude: number,
+];
 export type ProvinceRing = readonly ProvincePosition[];
 export type ProvincePolygon = readonly ProvinceRing[];
 
 export type ProvinceGeometry =
-  | { readonly type: "Polygon"; readonly coordinates: ProvincePolygon }
-  | { readonly type: "MultiPolygon"; readonly coordinates: readonly ProvincePolygon[] };
+  | {
+      readonly type: "Polygon";
+      readonly coordinates: ProvincePolygon;
+    }
+  | {
+      readonly type: "MultiPolygon";
+      readonly coordinates: readonly ProvincePolygon[];
+    };
 
 export interface ProvinceSource {
   readonly id: string;
@@ -19,7 +28,9 @@ export interface ProvinceSource {
 export interface ProvinceDefinition extends ProvinceSource {
   /** The country that legally holds sovereignty in the scenario. */
   readonly sovereignId: string;
-  /** Current regional military/political controller; independent of sovereignty. */
+  /**
+   * Current regional military/political controller, independent of sovereignty.
+   */
   readonly neighbourIds: readonly string[];
 }
 
