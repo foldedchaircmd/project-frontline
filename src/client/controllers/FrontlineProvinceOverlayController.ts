@@ -6,10 +6,11 @@ import { MapRenderer } from "../render/gl";
 import { GameView } from "../view";
 
 const NATIVE_MAP_WIDTH = 1604;
-const COUNTRY_TINT: Readonly<Record<string, string>> = {
-  BEL: "rgba(171, 104, 85, 0.24)",
-  NLD: "rgba(88, 132, 158, 0.24)",
-  LUX: "rgba(183, 163, 111, 0.34)",
+// Ownership is shown as an edge band so the terrain inside stays unshaded.
+const COUNTRY_EDGE: Readonly<Record<string, string>> = {
+  BEL: "rgba(171, 104, 85, 0.85)",
+  NLD: "rgba(88, 132, 158, 0.85)",
+  LUX: "rgba(183, 163, 111, 0.9)",
 };
 
 function polygonsOf(
@@ -101,9 +102,13 @@ export class FrontlineProvinceOverlayController implements Controller {
 
     for (const province of LOW_COUNTRIES_PROVINCES) {
       traceProvince(context, province, canvas.width, canvas.height);
-      context.fillStyle =
-        COUNTRY_TINT[province.countryCode] ?? "rgba(170, 170, 160, 0.2)";
-      context.fill("evenodd");
+      context.save();
+      context.clip("evenodd");
+      context.strokeStyle =
+        COUNTRY_EDGE[province.countryCode] ?? "rgba(170, 170, 160, 0.8)";
+      context.lineWidth = 9 * scale;
+      context.stroke();
+      context.restore();
       context.strokeStyle = "rgba(231, 232, 220, 0.82)";
       context.lineWidth = 1.5 * scale;
       context.stroke();

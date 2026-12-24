@@ -1452,8 +1452,6 @@ export class GPURenderer {
     // Dispose any previous layer passes.
     for (const p of this.mapLayerPasses.values()) p.dispose();
     this.mapLayerPasses.clear();
-    this.frontlineOverlayPass?.dispose();
-    this.frontlineOverlayPass = null;
     this.storedLayers = layers;
     this.storedLayerImages = images;
 
