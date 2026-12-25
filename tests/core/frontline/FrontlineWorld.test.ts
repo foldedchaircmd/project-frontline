@@ -173,10 +173,7 @@ describe("regiment stance and order controls", () => {
     const marching = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
     if (!marching.ok) throw new Error(marching.error);
 
-    const cancelled = cancelRegimentOrder(
-      marching.world,
-      "nld-1-infantry",
-    );
+    const cancelled = cancelRegimentOrder(marching.world, "nld-1-infantry");
     const regiment = cancelled.regiments.find(
       (item) => item.id === "nld-1-infantry",
     );
