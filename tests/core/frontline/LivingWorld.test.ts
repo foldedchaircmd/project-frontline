@@ -1,5 +1,6 @@
 import { createLivingWorld } from "@frontline/core/living/World";
 import {
+  advanceEconomyMonth,
   applyPopulationMigration,
   updatePopulation,
 } from "@frontline/core/living/Economy";
