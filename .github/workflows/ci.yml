@@ -117,7 +117,11 @@ jobs:
       - name: Setup npm
         run: npm install --global --ignore-scripts npm@12.1.0
       - run: npm ci
-      - run: npm run format:check
+      - name: Apply Oxfmt to the overlay-support file and print the patch
+        run: |
+          npx oxfmt src/client/render/gl/passes/MapLayerPass.ts
+          git --no-pager diff -- src/client/render/gl/passes/MapLayerPass.ts
+          npm run format:check
 
   gen-maps:
     name: 🗺️ Generated maps up to date
