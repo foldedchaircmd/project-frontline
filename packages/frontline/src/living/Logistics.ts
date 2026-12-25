@@ -28,8 +28,9 @@ function capacityFor(mode: VehicleMode): number {
 
 const TRUCK_CAPACITY = 120;
 const TRAIN_CAPACITY = 400;
-const TRUCK_SPEED = 0.08;
-const TRAIN_SPEED = 0.05;
+// Speeds are projected map units travelled per 10 Hz logistics tick.
+const TRUCK_SPEED = 2;
+const TRAIN_SPEED = 4;
 
 const MILITARY_ORDER: readonly ResourceType[] = [
   "military",
@@ -144,18 +145,114 @@ function pushWeightedAdjacency(
   map.set(from, list);
 }
 
-/** Advance every active shipment one logistics tick along its route. */
+function shipmentLegDistance(
+  world: LivingWorld,
+  shipment: SupplyShipment,
+  legIndex: number,
+): number {
+  const fromProvinceId = shipment.route[legIndex];
+  const toProvinceId = shipment.route[legIndex + 1];
+  if (!fromProvinceId || !toProvinceId) return 1;
+
+  const mode = shipment.mode === "train" ? "rail" : "road";
+  const edge = world.network.edges.find(
+    (candidate) =>
+      candidate.mode === mode &&
+      ((candidate.fromProvinceId === fromProvinceId &&
+        candidate.toProvinceId === toProvinceId) ||
+        (candidate.fromProvinceId === toProvinceId &&
+          candidate.toProvinceId === fromProvinceId)),
+  );
+  if (edge && Number.isFinite(edge.distance) && edge.distance > 0) {
+    return edge.distance;
+  }
+
+  const fromNode = world.network.nodes.find(
+    (node) => node.provinceId === fromProvinceId,
+  );
+  const toNode = world.network.nodes.find(
+    (node) => node.provinceId === toProvinceId,
+  );
+  if (fromNode && toNode) {
+    const distance = Math.hypot(
+      toNode.x - fromNode.x,
+      toNode.y - fromNode.y,
+    );
+    if (Number.isFinite(distance) && distance > 0) return distance;
+  }
+  return 1;
+}
+
+function shipmentRouteDistance(
+  world: LivingWorld,
+  shipment: SupplyShipment,
+): number {
+  let distance = 0;
+  for (let index = 0; index < shipment.route.length - 1; index++) {
+    distance += shipmentLegDistance(world, shipment, index);
+  }
+  return distance;
+}
+
+/**
+ * Advance every active shipment by a fixed map distance per logistics tick.
+ * Route index and leg progress are authoritative; totalProgress is derived
+ * from the travelled distance over the complete province path.
+ */
 export function advanceShipments(world: LivingWorld): LivingWorld {
   let settlements = world.settlements;
   let depots = world.depots;
   const shipments = world.shipments.map((shipment) => {
     if (shipment.delivered || shipment.disrupted) return shipment;
+    if (shipment.route.length < 2) return shipment;
 
     const speed = shipment.mode === "train" ? TRAIN_SPEED : TRUCK_SPEED;
-    const nextProgress = Math.min(1, shipment.progress + speed);
+    const lastRouteIndex = shipment.route.length - 1;
+    let routeIndex = Math.min(
+      lastRouteIndex,
+      Math.max(0, shipment.routeIndex),
+    );
+    let legProgress = Math.min(1, Math.max(0, shipment.progress));
+    let remainingDistance = speed;
 
-    // Cargo enters the destination depot only when the shipment arrives.
-    if (nextProgress >= 1) {
+    // One tick may carry a fast train through more than one short province leg.
+    while (routeIndex < lastRouteIndex && remainingDistance > 0) {
+      const legDistance = shipmentLegDistance(
+        world,
+        shipment,
+        routeIndex,
+      );
+      const distanceToNextProvince = legDistance * (1 - legProgress);
+      if (remainingDistance + 1e-9 >= distanceToNextProvince) {
+        remainingDistance = Math.max(
+          0,
+          remainingDistance - distanceToNextProvince,
+        );
+        routeIndex++;
+        legProgress = 0;
+      } else {
+        legProgress += remainingDistance / legDistance;
+        remainingDistance = 0;
+      }
+    }
+
+    let travelledDistance = 0;
+    for (let index = 0; index < routeIndex; index++) {
+      travelledDistance += shipmentLegDistance(world, shipment, index);
+    }
+    if (routeIndex < lastRouteIndex) {
+      travelledDistance +=
+        shipmentLegDistance(world, shipment, routeIndex) * legProgress;
+    }
+    const routeDistance = shipmentRouteDistance(world, shipment);
+    const totalProgress =
+      routeIndex >= lastRouteIndex || routeDistance <= 0
+        ? 1
+        : Math.min(1, travelledDistance / routeDistance);
+
+    if (routeIndex >= lastRouteIndex) {
+      // Cargo enters the destination depot only when the convoy reaches the
+      // final province on its actual transport route.
       const destinationDepot = depots.find(
         (depot) => depot.settlementId === shipment.toSettlementId,
       );
@@ -169,7 +266,6 @@ export function advanceShipments(world: LivingWorld): LivingWorld {
             : depot,
         );
       } else {
-        // Preserve cargo if a shipment has no military depot destination.
         settlements = settlements.map((settlement) =>
           settlement.id === shipment.toSettlementId
             ? {
@@ -180,9 +276,21 @@ export function advanceShipments(world: LivingWorld): LivingWorld {
             : settlement,
         );
       }
-      return { ...shipment, progress: 1, totalProgress: 1, delivered: true };
+      return {
+        ...shipment,
+        routeIndex: lastRouteIndex,
+        progress: 1,
+        totalProgress: 1,
+        delivered: true,
+      };
     }
-    return { ...shipment, progress: nextProgress, totalProgress: nextProgress };
+
+    return {
+      ...shipment,
+      routeIndex,
+      progress: legProgress,
+      totalProgress,
+    };
   });
 
   return { ...world, settlements, depots, shipments };
