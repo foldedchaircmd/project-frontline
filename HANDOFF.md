@@ -63,6 +63,7 @@ The source includes corrections for:
 - Route-distance convoy movement, per-leg progress and route-aware render snapshots.
 - Automatic rerouting of disrupted shipments during the living-world tick.
 - Direct local depot replenishment for co-located settlement stock.
+- Paused construction projects retain committed costs and remaining time until resumed.
 - Military supply sources restricted to the depot's nation.
 - Weighted deterministic Dijkstra routing rather than fewest-edge breadth-first search.
 - Road and rail route searches restricted to matching edge modes.
@@ -71,7 +72,7 @@ The source includes corrections for:
 - Bilateral civilian food-for-materials trade that updates both inventories and only uses same-nation, non-disrupted links.
 - Realized trade contributing to prosperity, with wellbeing constraints on the prosperity calculation.
 
-Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consumption/shortages, shipment dispatch/delivery, route-distance movement and intermediate-leg rendering, automatic rerouting, local depot replenishment, national supply sourcing, weighted routing, road/rail separation, migration conservation/boundaries, construction cost reservation, bilateral trade conservation and trade restrictions/prosperity. Sprite definition tests remain in `FrontlineSprites.test.ts`.
+Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consumption/shortages, shipment dispatch/delivery, route-distance movement and intermediate-leg rendering, automatic rerouting, local depot replenishment, paused construction, national supply sourcing, weighted routing, road/rail separation, migration conservation/boundaries, construction cost reservation, bilateral trade conservation and trade restrictions/prosperity. Sprite definition tests remain in `FrontlineSprites.test.ts`.
 
 ## Verification status
 
