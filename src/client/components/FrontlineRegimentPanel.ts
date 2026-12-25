@@ -1,7 +1,7 @@
-import { css, html, LitElement, nothing } from "lit";
-import { customElement, property } from "lit/decorators.js";
 import type { Regiment } from "@frontline/core/FrontlineWorld";
 import type { RegimentSupply } from "@frontline/core/living/Types";
+import { css, html, LitElement, nothing } from "lit";
+import { customElement, property } from "lit/decorators.js";
 
 export type RegimentPanelCommand = "move" | "hold" | "defend" | "cancel";
 
@@ -40,7 +40,9 @@ export class FrontlineRegimentPanel extends LitElement {
       padding-bottom: 0.45rem;
       border-bottom: 1px solid rgba(232, 224, 204, 0.18);
       color: #b7a36f;
-      font: 600 0.67rem/1.2 system-ui, sans-serif;
+      font:
+        600 0.67rem/1.2 system-ui,
+        sans-serif;
       letter-spacing: 0.15em;
       text-transform: uppercase;
     }
@@ -55,7 +57,9 @@ export class FrontlineRegimentPanel extends LitElement {
 
     .subline {
       color: #a9ad9f;
-      font: 0.7rem/1.4 system-ui, sans-serif;
+      font:
+        0.7rem/1.4 system-ui,
+        sans-serif;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
@@ -76,7 +80,9 @@ export class FrontlineRegimentPanel extends LitElement {
 
     dt {
       color: #a9ad9f;
-      font: 0.63rem/1.2 system-ui, sans-serif;
+      font:
+        0.63rem/1.2 system-ui,
+        sans-serif;
       letter-spacing: 0.08em;
       text-transform: uppercase;
     }
@@ -84,7 +90,9 @@ export class FrontlineRegimentPanel extends LitElement {
     dd {
       margin: 0;
       color: #f1eadb;
-      font: 600 0.88rem/1.25 system-ui, sans-serif;
+      font:
+        600 0.88rem/1.25 system-ui,
+        sans-serif;
       font-variant-numeric: tabular-nums;
     }
 
@@ -96,7 +104,9 @@ export class FrontlineRegimentPanel extends LitElement {
       padding: 0.45rem 0;
       border-top: 1px solid rgba(232, 224, 204, 0.15);
       border-bottom: 1px solid rgba(232, 224, 204, 0.15);
-      font: 0.7rem/1.25 system-ui, sans-serif;
+      font:
+        0.7rem/1.25 system-ui,
+        sans-serif;
     }
 
     .supply strong {
@@ -111,14 +121,18 @@ export class FrontlineRegimentPanel extends LitElement {
     .order {
       margin-top: 0.5rem;
       color: #c5c7ba;
-      font: 0.68rem/1.35 system-ui, sans-serif;
+      font:
+        0.68rem/1.35 system-ui,
+        sans-serif;
     }
 
     .mode {
       min-height: 1.8rem;
       margin-top: 0.55rem;
       color: #d7bd82;
-      font: 600 0.66rem/1.25 system-ui, sans-serif;
+      font:
+        600 0.66rem/1.25 system-ui,
+        sans-serif;
       letter-spacing: 0.06em;
       text-transform: uppercase;
     }
@@ -137,7 +151,9 @@ export class FrontlineRegimentPanel extends LitElement {
       background: rgba(232, 224, 204, 0.06);
       color: #e8e0cc;
       cursor: pointer;
-      font: 600 0.62rem/1.2 system-ui, sans-serif;
+      font:
+        600 0.62rem/1.2 system-ui,
+        sans-serif;
       letter-spacing: 0.03em;
       text-transform: uppercase;
     }
@@ -161,7 +177,9 @@ export class FrontlineRegimentPanel extends LitElement {
     .instruction {
       margin: 0.5rem 0 0;
       color: #9fa99a;
-      font: 0.64rem/1.35 system-ui, sans-serif;
+      font:
+        0.64rem/1.35 system-ui,
+        sans-serif;
     }
   `;
 
@@ -219,7 +237,9 @@ export class FrontlineRegimentPanel extends LitElement {
           <span>${regiment.nationId}</span>
         </header>
         <h2>${regiment.name}</h2>
-        <div class="subline">${regiment.branch} · ${regiment.currentProvinceId}</div>
+        <div class="subline">
+          ${regiment.branch} · ${regiment.currentProvinceId}
+        </div>
 
         <dl>
           <div class="stat">
@@ -242,13 +262,18 @@ export class FrontlineRegimentPanel extends LitElement {
 
         <div class="supply ${hasShortage ? "shortage" : ""}">
           <span>Supply condition</span>
-          <strong>${hasShortage ? "Shortage" : "Adequate"} · ${Math.round(supplyCondition)}%</strong>
+          <strong
+            >${hasShortage ? "Shortage" : "Adequate"} ·
+            ${Math.round(supplyCondition)}%</strong
+          >
         </div>
 
         <div class="order">
-          ${regiment.order.type === "move"
-            ? `Route: ${regiment.order.route.join(" → ")}`
-            : "No active movement order."}
+          ${
+            regiment.order.type === "move"
+              ? `Route: ${regiment.order.route.join(" → ")}`
+              : "No active movement order."
+          }
         </div>
 
         <div class="commands" aria-label="Regiment orders">
@@ -256,17 +281,21 @@ export class FrontlineRegimentPanel extends LitElement {
             class=${this.moveMode ? "active" : ""}
             aria-pressed=${this.moveMode}
             @click=${() => this.command("move")}
-          >Move</button>
+          >
+            Move
+          </button>
           <button @click=${() => this.command("hold")}>Hold</button>
           <button @click=${() => this.command("defend")}>Defend</button>
           <button @click=${() => this.command("cancel")}>Cancel</button>
         </div>
 
         <p class="instruction">
-          ${this.message ||
+          ${
+            this.message ||
             (this.moveMode
               ? "Move mode · right-click or long-press a friendly province to set or replace the route."
-              : "Select Move to issue a new destination order.")}
+              : "Select Move to issue a new destination order.")
+          }
         </p>
       </aside>
     `;
