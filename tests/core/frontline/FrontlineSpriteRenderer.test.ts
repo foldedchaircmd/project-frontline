@@ -89,7 +89,12 @@ describe("Frontline pixel renderer", () => {
           x: 300,
           y: 400,
           moving: true,
-          selected: false,
+          selected: true,
+          route: [
+            { x: 300, y: 400 },
+            { x: 390, y: 400 },
+            { x: 450, y: 430 },
+          ],
         },
       ],
       convoys: [
@@ -117,6 +122,14 @@ describe("Frontline pixel renderer", () => {
     ).toBe(true);
     expect(
       context.pixels.some((pixel) => pixel.x >= 490 && pixel.x <= 510),
+    ).toBe(true);
+    expect(
+      context.pixels.some(
+        (pixel) =>
+          pixel.colour === FRONTLINE_PALETTE.select &&
+          pixel.x >= 320 &&
+          pixel.x <= 450,
+      ),
     ).toBe(true);
   });
 });
