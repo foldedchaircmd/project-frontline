@@ -591,17 +591,31 @@ export function buildTransportNetwork(): TransportNetwork {
         NATIVE_MAP_HEIGHT,
       );
       const distance = Math.hypot(pb.x - pa.x, pb.y - pa.y);
-      const hasRail =
-        province.id.startsWith("BEL") || province.id.startsWith("NLD");
+      // Every traversable province border supports road transport. Rail is
+      // a separate edge and is present only where both provinces have rail.
       edges.push({
         fromProvinceId: province.id,
         toProvinceId: neighbourId,
-        mode: hasRail ? "rail" : "road",
+        mode: "road",
         distance,
         capacity: 100,
         used: 0,
         disrupted: false,
       });
+      const bothHaveRail =
+        (province.id.startsWith("BEL") || province.id.startsWith("NLD")) &&
+        (neighbourId.startsWith("BEL") || neighbourId.startsWith("NLD"));
+      if (bothHaveRail) {
+        edges.push({
+          fromProvinceId: province.id,
+          toProvinceId: neighbourId,
+          mode: "rail",
+          distance,
+          capacity: 400,
+          used: 0,
+          disrupted: false,
+        });
+      }
     }
   }
 
