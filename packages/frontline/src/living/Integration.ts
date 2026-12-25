@@ -1,8 +1,4 @@
-import {
-  addResources,
-  emptyStock,
-  setResource,
-} from "./Buildings";
+import { addResources, emptyStock, setResource } from "./Buildings";
 import { advanceEconomyMonth } from "./Economy";
 import {
   advanceShipments,
