@@ -114,14 +114,17 @@ export function buildRenderSnapshot(
       selected: regiment.id === selectedRegimentId,
       route:
         regiment.order.type === "move"
-          ? (regiment.order.route ?? []).map((provinceId) => {
-              const routeNode = nodeByProvince.get(provinceId);
-              return routeNode
-                ? { x: routeNode.x, y: routeNode.y }
-                : undefined;
-            }).filter((point): point is { x: number; y: number } =>
-              point !== undefined,
-            )
+          ? (regiment.order.route ?? [])
+              .map((provinceId) => {
+                const routeNode = nodeByProvince.get(provinceId);
+                return routeNode
+                  ? { x: routeNode.x, y: routeNode.y }
+                  : undefined;
+              })
+              .filter(
+                (point): point is { x: number; y: number } =>
+                  point !== undefined,
+              )
           : [],
     };
   });
