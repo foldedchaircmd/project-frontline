@@ -7,35 +7,35 @@ Updated: 2026-12-25
 - Repository: `foldedchaircmd/project-frontline`
 - Gameplay foundation: `frontline/low-countries-province-core`
 - Foundation SHA: `3cef5cf3568ad9bb11cb30b75438de0da2e649a2`
-- Review branch: `review/frontline-living-world-engine-base-20261225`
-- Draft review: PR #8
-- Do not modify `main`, `engine/openfront-foundation`, the gameplay foundation branch, or PR #7.
+- Current review branch: `review/frontline-living-world-current-20261225`
+- Draft review: PR #11
+- Do not modify `main`, `engine/openfront-foundation`, `frontline/low-countries-province-core`, or PR #7.
 
-The earlier candidate at `review/frontline-living-world-candidate-20261225` was based on the standalone map project. It is retained as a recovery source only. Do not use it as the gameplay base.
+The earlier candidate `review/frontline-living-world-candidate-20261225` was based on the old standalone map project. It remains a recovery reference only and must not be used as the gameplay base.
 
 ## Preserved gameplay foundation
 
-The review branch descends directly from the published gameplay foundation and retains its province shading fix, province geometry, Low Countries scenario, projection helpers, Frontline world model, overlay controller, and existing geography/regiment tests.
+This review branch descends from the published gameplay foundation. It preserves the OpenFront engine tree, the province shading fix, Low Countries geography/scenario files, projection helpers, Frontline world model, existing overlay controller and geography/regiment tests.
 
-The existing regiment model is still a domain-model slice. The client-side gameplay loop (selection, commands, panels and visible movement) must be verified independently; don't infer browser functionality from the presence of the domain classes.
+The regiment system is still a domain-model prototype. The client-side selection, commands, information panels and visible movement loop are not verified as playable.
 
-## Recovered living-world source
+## Recovered simulation source
 
-### Milestone 1 — settlements and economy
+### Milestone 1 — living settlements and economy
 
 - `packages/frontline/src/living/Types.ts`
 - `packages/frontline/src/living/Buildings.ts`
 - `packages/frontline/src/living/Economy.ts`
 - `packages/frontline/src/living/World.ts`
 
-Includes settlement/resource types, a building catalogue, prosperity factors, population and migration updates, economic period advancement, and Low Countries settlement/network initialization.
+The source defines settlement/resource state, a building catalogue, prosperity factors, production/upkeep, population growth, migration, development policies and a Low Countries settlement/network setup.
 
-### Shared pixel-grid assets
+### Pixel-grid sprite catalogue
 
 - `packages/frontline/src/sprites/FrontlineSprites.ts`
 - `tests/core/frontline/FrontlineSprites.test.ts`
 
-The catalogue defines small ASCII pixel-grid unit poses, building sprites, tier markers and animated truck/train frames. This verifies sprite data, not an in-game renderer. No claim of visible/animated game units is justified until rendering is connected and browser-checked.
+The catalogue defines compact ASCII pixel-grid unit poses, building sprites, development-tier markers and animated truck/train frames. The tests verify sprite data and frame selection. There is no verified in-game sprite renderer or animated game entity integration yet.
 
 ### Milestone 2 — logistics and supply
 
@@ -43,39 +43,56 @@ The catalogue defines small ASCII pixel-grid unit poses, building sprites, tier 
 - `packages/frontline/src/living/Integration.ts`
 - `packages/frontline/src/living/Snapshot.ts`
 
-Includes route planning, shipments, depot/settlement stockpiles, shipment advancement, regiment supply consumption and render snapshot data. These modules are not yet proven to run as part of the actual game loop.
+These modules define weighted route selection, depots/stockpiles, shipments, disruption/rerouting, regiment supply consumption, a unified simulation-tick helper and render snapshot data. They are not yet wired into the running game lifecycle or visible map layer.
 
-## Corrections made during review
+## Correctness fixes and focused regression coverage
 
-- Fixed malformed nested `setResource` initialization in `World.ts`.
-- Removed unused imports/helpers identified by Oxlint.
-- Corrected regiment supply consumption to spend carried stock, then depot stock, then settlement stock; partial shortages consume only what exists, and settlement food consumption updates its food stock.
-- Added focused regression cases for split depot/settlement supply consumption and partial shortages.
+The review branch includes corrections for:
 
-These corrections still require a passing CI run on the current branch head. Do not report checks as passing based on an earlier commit.
+- Malformed nested resource-stock initialization.
+- Unused imports and helpers identified by Oxlint.
+- Regiment supply consumption across carried supplies, depot stock and settlement stock without overdraw or negative balances.
+- Shipment accounting: cargo leaves the source at dispatch, remains in transit, and is credited to the destination depot on arrival rather than appearing early or twice.
+- Rerouted shipments reset their route progress and index.
+- Supply source selection is restricted to the depot's nation.
+- Route selection uses edge distance (deterministic Dijkstra) rather than fewest-edge breadth-first search.
+- Population migration applies balanced resident transfers, conserving the total population across connected settlements.
+- Construction costs are committed once when a project is queued and are not charged again every month.
+
+Focused tests have been added for supply consumption, shipment dispatch/delivery, rerouting, national supply sourcing, weighted path selection, population conservation, construction resource reservation and sprite data.
 
 ## Verification status
 
-- The first PR CI run failed on the malformed `World.ts` resource initializer. Its parser error also caused one source-scanning test to fail.
-- A subsequent run reported a successful TypeScript/build job but still identified an unused helper and formatting differences. The helper was removed; formatting and all checks must be rerun against the latest branch head.
-- The supply regression tests have been added but are not yet recorded as passing on the latest branch head.
+- An earlier CI snapshot passed TypeScript/build, Oxlint, all test shards and generated-map validation, but failed Oxfmt on three transferred source files. Subsequent formatting/import-order corrections were applied.
+- A later CI attempt identified a missing test import; the import was fixed.
+- PR #11 CI must not be treated as verification of commits added after its head SHA. The current review head needs its own fresh CI result.
+- Do not claim tests, typecheck, lint or formatting passed on the current head until the current run reports success.
 - No browser gameplay verification has been performed for the living-world systems.
-- No working settlement UI, live in-game settlement/building renderer, convoy renderer or visible supply route overlay has been verified.
 
-## Next work — do this in order
+## Known incomplete / still requiring work
 
-1. Run CI on the latest review commit and fix only the concrete failures it reports.
-2. Add focused tests for economy behavior that matters: prosperity weighting and wellbeing cap, production/consumption, migration conservation, construction eligibility/cost/progress, and tier stability.
-3. Add focused logistics tests: route choice, capacity, shipment delivery, resource conservation, route disruption/rerouting, and shortages.
-4. Integrate the authoritative living world into the actual Frontline simulation lifecycle without duplicating state in UI components.
-5. Connect settlement selection, recruitment, regiment supply state and snapshot rendering to the same authoritative world.
-6. Implement a real sprite renderer and connect settlements, units and moving convoys to map coordinates.
-7. Launch the game and browser-verify the actual gameplay loop. Clearly separate browser-verified behavior from unit-tested modules.
+- The living-world simulation is not yet integrated into the authoritative Frontline game lifecycle.
+- Recruitment and regiments are not yet connected to settlement manpower/equipment state in one authoritative runtime.
+- The settlement, building, unit and logistics snapshot data is not yet rendered by a working in-game renderer.
+- The sprite catalogue is not a sprite renderer; no in-game pixel-art units, buildings or moving convoy animations have been visually verified.
+- Supply shipments have no complete network-capacity allocation/congestion model. Route edge capacity/usage is not yet fully enforced.
+- Civilian trade still needs a genuine bilateral resource-transfer implementation. The existing neighbour trade logic is not yet a fully conserved market simulation.
+- Browser gameplay, save/load, and actual visible shipment delivery remain unverified.
+
+## Next steps — keep scope narrow
+
+1. Run CI on the newest review head. Fix only concrete failures.
+2. Add focused tests and implement bilateral, resource-conserving trade before claiming autonomous commerce is functional.
+3. Add integration tests for production → warehouse/depot → shipment → regiment supply.
+4. Connect the living world to the actual Frontline simulation lifecycle without duplicating authoritative state.
+5. Connect settlement selection, recruitment, regiment supply and snapshots to that same state.
+6. Implement the in-game renderer for actual settlement buildings, units and physical supply convoys.
+7. Launch the real browser game and test the player-facing loop. Clearly separate browser-verified behavior from unit-tested modules.
 
 ## Engineering rules
 
-- Test the specific behavior before changing it. Confirm the test fails for the expected reason, implement the smallest fix, then rerun it.
-- Run the repository's actual TypeScript typecheck and Oxlint; include `oxfmt --check` and the relevant production build where applicable.
-- Keep tests focused. Do not run broad suites repeatedly without a reason.
+- Test the specific behavior first. Confirm the test fails for the expected reason, implement the smallest fix, then rerun it.
+- Use the repository's real TypeScript typecheck, Oxlint and Oxfmt commands.
+- Keep checks focused; do not repeat broad suites without a reason.
 - Never claim browser verification unless the game was launched and the interaction was actually performed.
 - Never mark a milestone complete while its required player-facing loop remains unfinished.
