@@ -123,6 +123,7 @@ jobs:
             packages/frontline/src/living/Economy.ts \
             packages/frontline/src/living/Logistics.ts \
             packages/frontline/src/living/World.ts \
+            packages/frontline/src/living/Snapshot.ts \
             tests/core/frontline/LivingWorld.test.ts
           git --no-pager diff -- \
             packages/frontline/src/living/Economy.ts \
