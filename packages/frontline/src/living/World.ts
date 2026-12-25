@@ -9,10 +9,7 @@ import type {
   NetworkEdge,
   NetworkNode,
 } from "./Types";
-import {
-  emptyStock,
-  setResource,
-} from "./Buildings";
+import { emptyStock, setResource } from "./Buildings";
 import { projectBeneluxCoordinate } from "../BeneluxProjection";
 
 const NATIVE_MAP_WIDTH = 1604;
