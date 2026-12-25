@@ -52,44 +52,97 @@ export function findRoute(
   mode: "road" | "rail" = "road",
 ): readonly string[] | null {
   if (fromProvinceId === toProvinceId) return [fromProvinceId];
-  const adjacency = new Map<string, string[]>();
+
+  const adjacency = new Map<
+    string,
+    { provinceId: string; distance: number }[]
+  >();
   for (const edge of network.edges) {
     if (edge.disrupted) continue;
     if (mode === "rail" && edge.mode !== "rail") continue;
-    pushAdjacency(adjacency, edge.fromProvinceId, edge.toProvinceId);
-    pushAdjacency(adjacency, edge.toProvinceId, edge.fromProvinceId);
+    const distance =
+      Number.isFinite(edge.distance) && edge.distance > 0
+        ? edge.distance
+        : 1;
+    pushWeightedAdjacency(
+      adjacency,
+      edge.fromProvinceId,
+      edge.toProvinceId,
+      distance,
+    );
+    pushWeightedAdjacency(
+      adjacency,
+      edge.toProvinceId,
+      edge.fromProvinceId,
+      distance,
+    );
   }
 
-  const queue = [fromProvinceId];
-  const previous = new Map<string, string | null>([[fromProvinceId, null]]);
-  for (let cursor = 0; cursor < queue.length; cursor++) {
-    const current = queue[cursor]!;
+  const distances = new Map<string, number>([[fromProvinceId, 0]]);
+  const previous = new Map<string, string>();
+  const visited = new Set<string>();
+
+  // The Low Countries network is small, so a deterministic O(V²) Dijkstra
+  // pass is simpler and sufficiently fast without a heap implementation.
+  while (true) {
+    let current: string | null = null;
+    let currentDistance = Number.POSITIVE_INFINITY;
+    for (const [provinceId, distance] of distances) {
+      if (visited.has(provinceId)) continue;
+      if (
+        distance < currentDistance ||
+        (distance === currentDistance &&
+          (current === null || provinceId < current))
+      ) {
+        current = provinceId;
+        currentDistance = distance;
+      }
+    }
+
+    if (current === null) break;
     if (current === toProvinceId) break;
-    const neighbours = (adjacency.get(current) ?? []).slice().sort();
+    visited.add(current);
+
+    const neighbours = (adjacency.get(current) ?? []).slice().sort((a, b) =>
+      a.provinceId.localeCompare(b.provinceId),
+    );
     for (const neighbour of neighbours) {
-      if (previous.has(neighbour)) continue;
-      previous.set(neighbour, current);
-      queue.push(neighbour);
+      if (visited.has(neighbour.provinceId)) continue;
+      const candidate = currentDistance + neighbour.distance;
+      const existing = distances.get(neighbour.provinceId);
+      const existingPrevious = previous.get(neighbour.provinceId);
+      if (
+        existing === undefined ||
+        candidate < existing ||
+        (candidate === existing &&
+          (existingPrevious === undefined || current < existingPrevious))
+      ) {
+        distances.set(neighbour.provinceId, candidate);
+        previous.set(neighbour.provinceId, current);
+      }
     }
   }
 
-  if (!previous.has(toProvinceId)) return null;
-  const route: string[] = [];
-  let current: string | null = toProvinceId;
-  while (current !== null) {
-    route.push(current);
-    current = previous.get(current) ?? null;
+  if (!distances.has(toProvinceId)) return null;
+  const route = [toProvinceId];
+  let current = toProvinceId;
+  while (current !== fromProvinceId) {
+    const predecessor = previous.get(current);
+    if (predecessor === undefined) return null;
+    route.push(predecessor);
+    current = predecessor;
   }
   return route.reverse();
 }
 
-function pushAdjacency(
-  map: Map<string, string[]>,
+function pushWeightedAdjacency(
+  map: Map<string, { provinceId: string; distance: number }[]>,
   from: string,
   to: string,
+  distance: number,
 ): void {
   const list = map.get(from) ?? [];
-  list.push(to);
+  list.push({ provinceId: to, distance });
   map.set(from, list);
 }
 
