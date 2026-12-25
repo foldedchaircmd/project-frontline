@@ -1,5 +1,8 @@
 import { createLivingWorld } from "@frontline/core/living/World";
-import { updatePopulation } from "@frontline/core/living/Economy";
+import {
+  applyPopulationMigration,
+  updatePopulation,
+} from "@frontline/core/living/Economy";
 import {
   advanceShipments,
   consumeRegimentSupplies,
@@ -226,33 +229,35 @@ describe("population migration", () => {
       ...initial.network,
       edges: [edge],
     };
-    const disconnectedNetwork: TransportNetwork = {
-      ...initial.network,
-      edges: [],
-    };
     const connectedWorld: LivingWorld = {
       ...initial,
       settlements: [prosperous, struggling],
       network: connectedNetwork,
     };
-    const disconnectedWorld: LivingWorld = {
-      ...initial,
-      settlements: [prosperous, struggling],
-      network: disconnectedNetwork,
-    };
 
-    const connectedAfter = [
-      updatePopulation(connectedWorld, prosperous).population,
-      updatePopulation(connectedWorld, struggling).population,
+    const afterNaturalGrowth = [
+      updatePopulation(connectedWorld, prosperous),
+      updatePopulation(connectedWorld, struggling),
     ];
-    const disconnectedAfter = [
-      updatePopulation(disconnectedWorld, prosperous).population,
-      updatePopulation(disconnectedWorld, struggling).population,
-    ];
-    const migrationDelta =
-      connectedAfter.reduce((sum, value) => sum + value, 0) -
-      disconnectedAfter.reduce((sum, value) => sum + value, 0);
+    const afterMigration = applyPopulationMigration(
+      connectedWorld,
+      afterNaturalGrowth,
+    );
+    const naturalTotal = afterNaturalGrowth.reduce(
+      (sum, settlement) => sum + settlement.population,
+      0,
+    );
+    const migratedTotal = afterMigration.reduce(
+      (sum, settlement) => sum + settlement.population,
+      0,
+    );
 
-    expect(migrationDelta).toBe(0);
+    expect(migratedTotal).toBe(naturalTotal);
+    expect(afterMigration[0]?.population).toBeLessThan(
+      afterNaturalGrowth[0]!.population,
+    );
+    expect(afterMigration[1]?.population).toBeGreaterThan(
+      afterNaturalGrowth[1]!.population,
+    );
   });
 });
