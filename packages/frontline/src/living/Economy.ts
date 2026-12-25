@@ -310,8 +310,10 @@ function connectedNeighbours(
       neighbourProvinceIds.add(edge.fromProvinceId);
     }
   }
-  return world.settlements.filter((other) =>
-    neighbourProvinceIds.has(other.provinceId),
+  return world.settlements.filter(
+    (other) =>
+      other.nationId === settlement.nationId &&
+      neighbourProvinceIds.has(other.provinceId),
   );
 }
 
