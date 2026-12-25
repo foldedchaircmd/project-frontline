@@ -1,5 +1,5 @@
-import { MapLayerPass } from "../../src/client/render/gl/passes/MapLayerPass";
 import { describe, expect, it, vi } from "vitest";
+import { MapLayerPass } from "../../src/client/render/gl/passes/MapLayerPass";
 
 interface TestableMapLayerPass {
   imageWidth: number;
