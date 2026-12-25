@@ -206,7 +206,7 @@ describe("supply shipment lifecycle", () => {
 });
 
 describe("population migration", () => {
-  it("moves residents between connected settlements without duplication", () => {
+  it("conserves population during connected-settlement migration", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
