@@ -173,9 +173,9 @@ export function computeSpecialization(
 }
 
 /**
- * Update population over one monthly period: natural growth, migration to and
- * from connected settlements (moving residents, not duplicating them), and
- * food/housing constraints.
+ * Apply natural population growth/decline for one monthly period, constrained
+ * by local food availability and housing capacity. Migration is a separate,
+ * balanced transfer pass over connected settlements.
  */
 export function updatePopulation(
   _world: LivingWorld,
