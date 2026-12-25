@@ -1,7 +1,14 @@
-import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
+import { Cell } from "@openfront/engine-api/game/GameTypes";
+import { EventBus } from "@openfront/shared/EventBus";
+import {
+  projectBeneluxCoordinate,
+  unprojectBeneluxCoordinate,
+} from "@frontline/core/BeneluxProjection";
+import { provinceAt } from "@frontline/core/Geography";
 import {
   advanceFrontlineTick,
   createLowCountriesWorld,
+  issueMoveOrder,
 } from "@frontline/core/FrontlineWorld";
 import { emptyStock } from "@frontline/core/living/Buildings";
 import {
@@ -13,11 +20,16 @@ import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
 import type { RegimentSupply } from "@frontline/core/living/Types";
 import { createLivingWorld } from "@frontline/core/living/World";
 import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
+import {
+  MapPrimaryClickEvent,
+  MapSecondaryClickEvent,
+} from "../InputHandler";
 import { drawFrontlineSnapshot } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import type { PixelCanvasContext } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import { GameMapType } from "@openfront/engine-api/game/GameTypes";
 import type { Controller } from "../Controller";
 import { MapRenderer } from "../render/gl";
+import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
 
 const NATIVE_MAP_WIDTH = 1604;
@@ -129,6 +141,8 @@ export class FrontlineProvinceOverlayController implements Controller {
     null;
   private livingWorld: ReturnType<typeof createLivingWorld> | null = null;
   private regimentSupplies = new Map<string, RegimentSupply>();
+  private selectedRegimentId: string | null = null;
+  private unsubscribeMapClicks: (() => void)[] = [];
   private renderRevision = 0;
   private lastRenderAtMs = Number.NEGATIVE_INFINITY;
   private readonly renderIntervalMs = 200;
@@ -136,6 +150,8 @@ export class FrontlineProvinceOverlayController implements Controller {
   constructor(
     private readonly game: GameView,
     private readonly view: MapRenderer,
+    private readonly eventBus: EventBus,
+    private readonly transformHandler: TransformHandler,
   ) {}
 
   init(): () => void {
@@ -152,6 +168,15 @@ export class FrontlineProvinceOverlayController implements Controller {
         initialRegimentSupply(),
       ]),
     );
+    this.selectedRegimentId = null;
+    this.unsubscribeMapClicks = [
+      this.eventBus.on(MapPrimaryClickEvent, (event) =>
+        this.onMapPrimaryClick(event),
+      ),
+      this.eventBus.on(MapSecondaryClickEvent, (event) =>
+        this.onMapSecondaryClick(event),
+      ),
+    ];
 
     const canvas = document.createElement("canvas");
     canvas.width = this.game.width();
@@ -175,6 +200,9 @@ export class FrontlineProvinceOverlayController implements Controller {
       this.frontlineWorld = null;
       this.livingWorld = null;
       this.regimentSupplies.clear();
+      this.selectedRegimentId = null;
+      for (const unsubscribe of this.unsubscribeMapClicks) unsubscribe();
+      this.unsubscribeMapClicks = [];
       this.lastRenderAtMs = Number.NEGATIVE_INFINITY;
     };
   }
@@ -207,6 +235,74 @@ export class FrontlineProvinceOverlayController implements Controller {
     }
   }
 
+  private onMapPrimaryClick(event: MapPrimaryClickEvent): void {
+    const world = this.frontlineWorld;
+    const livingWorld = this.livingWorld;
+    if (!world || !livingWorld || this.disposed) return;
+
+    const hitRadius = Math.max(12, this.transformHandler.scale * 8);
+    let nearest:
+      | { readonly regimentId: string; readonly distance: number }
+      | undefined;
+
+    for (const regiment of world.regiments) {
+      const node = livingWorld.network.nodes.find(
+        (item) => item.provinceId === regiment.currentProvinceId,
+      );
+      if (!node) continue;
+      const mapX = (node.x * this.game.width()) / NATIVE_MAP_WIDTH;
+      const mapY = (node.y * this.game.height()) / NATIVE_MAP_HEIGHT;
+      const screen = this.transformHandler.worldToScreenCoordinates(
+        new Cell(Math.floor(mapX), Math.floor(mapY)),
+      );
+      const distance = Math.hypot(
+        event.x - screen.x,
+        event.y - screen.y,
+      );
+      if (
+        distance <= hitRadius &&
+        (!nearest || distance < nearest.distance)
+      ) {
+        nearest = { regimentId: regiment.id, distance };
+      }
+    }
+
+    if (!nearest) return;
+    this.selectedRegimentId = nearest.regimentId;
+    event.handled = true;
+    this.renderCurrentState();
+  }
+
+  private onMapSecondaryClick(event: MapSecondaryClickEvent): void {
+    const world = this.frontlineWorld;
+    const regimentId = this.selectedRegimentId;
+    if (!world || !regimentId || this.disposed) return;
+
+    const point = this.transformHandler.screenToWorldCoordinatesFloat(
+      event.x,
+      event.y,
+    );
+    const geographic = unprojectBeneluxCoordinate(
+      point.x,
+      point.y,
+      this.game.width(),
+      this.game.height(),
+    );
+    const province = provinceAt(
+      LOW_COUNTRIES_PROVINCES,
+      geographic.longitude,
+      geographic.latitude,
+    );
+    if (!province) return;
+
+    const result = issueMoveOrder(world, regimentId, province.id);
+    if (!result.ok) return;
+
+    this.frontlineWorld = result.world;
+    event.handled = true;
+    this.renderCurrentState();
+  }
+
   private renderCurrentState(
     regiments: readonly RegimentLike[] = this.frontlineWorld?.regiments.map(
       (regiment) => ({
@@ -225,7 +321,11 @@ export class FrontlineProvinceOverlayController implements Controller {
     context.clearRect(0, 0, canvas.width, canvas.height);
     drawProvinceBorders(context, canvas.width, canvas.height);
 
-    const snapshot = buildRenderSnapshot(world, regiments);
+    const snapshot = buildRenderSnapshot(
+      world,
+      regiments,
+      this.selectedRegimentId,
+    );
     const scaleX = canvas.width / snapshot.mapWidth;
     const scaleY = canvas.height / snapshot.mapHeight;
     const scaledSnapshot = {
