@@ -172,7 +172,7 @@ export function computeSpecialization(
  * food/housing constraints.
  */
 export function updatePopulation(
-  world: LivingWorld,
+  _world: LivingWorld,
   settlement: SettlementState,
 ): SettlementState {
   const foodAvailable =
@@ -185,16 +185,6 @@ export function updatePopulation(
   let population = settlement.population * (1 + growthRate);
   population += Math.min(housingSpace * 0.001, settlement.population * 0.002);
   population = Math.max(0, Math.round(population));
-
-  // Migration toward connected settlements with higher prosperity / housing.
-  let migration = 0;
-  for (const neighbour of connectedNeighbours(world, settlement)) {
-    const pull =
-      (neighbour.prosperity - settlement.prosperity) * 0.02 -
-      (neighbour.population > neighbour.housingCapacity ? 0.5 : 0);
-    migration += Math.round(pull * settlement.population * 0.001);
-  }
-  population = Math.max(0, population + migration);
 
   const manpower = Math.round(population * 0.12 * (foodAvailable ? 1 : 0.5));
   const jobs =
@@ -209,6 +199,121 @@ export function updatePopulation(
     manpower,
     employment,
   };
+}
+
+/**
+ * Apply migration as balanced transfers over connected transport edges.
+ * Each resident leaving one settlement is added to exactly one destination.
+ */
+export function applyPopulationMigration(
+  world: LivingWorld,
+  settlements: readonly SettlementState[],
+): SettlementState[] {
+  const migrationWorld: LivingWorld = { ...world, settlements };
+  const deltas = new Map<string, number>();
+  const outgoing = new Map<string, number[]>();
+
+  for (const source of settlements) {
+    for (const destination of connectedNeighbours(migrationWorld, source)) {
+      // Only the less prosperous settlement sends residents to the more
+      // prosperous one, so an undirected connection is processed once.
+      if (source.prosperity >= destination.prosperity) continue;
+
+      const pull =
+        (destination.prosperity - source.prosperity) * 0.02 -
+        (destination.population > destination.housingCapacity ? 0.5 : 0);
+      const requested = Math.max(
+        0,
+        Math.round(pull * source.population * 0.001),
+      );
+      if (requested === 0) continue;
+
+      const requests = outgoing.get(source.id) ?? [];
+      requests.push(requested);
+      outgoing.set(source.id, requests);
+
+      const previous = deltas.get(destination.id) ?? 0;
+      deltas.set(destination.id, previous + requested);
+    }
+  }
+
+  // Limit total monthly outflow to 1% of a source population, scaling all
+  // destination requests proportionally so no settlement sends residents
+  // more than once.
+  for (const source of settlements) {
+    const requests = outgoing.get(source.id);
+    if (!requests?.length) continue;
+
+    const requestedTotal = requests.reduce((sum, amount) => sum + amount, 0);
+    const maxOutflow = Math.floor(source.population * 0.01);
+    const actualTotal = Math.min(requestedTotal, maxOutflow);
+    const excess = requestedTotal - actualTotal;
+    if (excess <= 0) {
+      deltas.set(source.id, (deltas.get(source.id) ?? 0) - requestedTotal);
+      continue;
+    }
+
+    // Remove the original inbound credits, then distribute the capped total.
+    const destinations = connectedNeighbours(migrationWorld, source).filter(
+      (destination) => source.prosperity < destination.prosperity,
+    );
+    for (const destination of destinations) {
+      const previous = deltas.get(destination.id) ?? 0;
+      const request = Math.max(
+        0,
+        Math.round(
+          (destination.prosperity - source.prosperity) *
+            0.02 *
+            source.population *
+            0.001,
+        ),
+      );
+      deltas.set(destination.id, previous - request);
+    }
+
+    let remaining = actualTotal;
+    for (let index = 0; index < destinations.length; index++) {
+      const destination = destinations[index]!;
+      const request = Math.max(
+        0,
+        Math.round(
+          (destination.prosperity - source.prosperity) *
+            0.02 *
+            source.population *
+            0.001,
+        ),
+      );
+      const amount =
+        index === destinations.length - 1
+          ? remaining
+          : Math.min(remaining, Math.floor((request / requestedTotal) * actualTotal));
+      if (amount > 0) {
+        deltas.set(destination.id, (deltas.get(destination.id) ?? 0) + amount);
+        remaining -= amount;
+      }
+    }
+    deltas.set(source.id, (deltas.get(source.id) ?? 0) - actualTotal);
+  }
+
+  return settlements.map((settlement) => {
+    const population = Math.max(
+      0,
+      settlement.population + (deltas.get(settlement.id) ?? 0),
+    );
+    const foodAvailable =
+      settlement.foodStock >= foodConsumption(population);
+    const manpower = Math.round(population * 0.12 * (foodAvailable ? 1 : 0.5));
+    const jobs =
+      familyLevel(settlement, "industry") * 80 +
+      familyLevel(settlement, "community") * 40 +
+      familyLevel(settlement, "agriculture") * 25;
+    return {
+      ...settlement,
+      population,
+      manpower,
+      employment: Math.min(manpower, jobs),
+    };
+  });
 }
 
 function connectedNeighbours(
@@ -234,7 +339,7 @@ function connectedNeighbours(
  * autonomous construction.
  */
 export function advanceEconomyMonth(world: LivingWorld): LivingWorld {
-  const settlements = world.settlements.map((settlement) => {
+  let settlements = world.settlements.map((settlement) => {
     let next = produceResources(settlement);
     next = consumeUpkeep(next);
     next = tradeWithNeighbours(next);
@@ -246,6 +351,8 @@ export function advanceEconomyMonth(world: LivingWorld): LivingWorld {
     next = advanceConstruction(world, next);
     return next;
   });
+
+  settlements = applyPopulationMigration(world, settlements);
 
   return {
     ...world,
