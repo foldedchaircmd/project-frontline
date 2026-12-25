@@ -1076,3 +1076,50 @@ describe("local depot replenishment", () => {
     expect(result.settlements[0]?.resources.military).toBe(0);
   });
 });
+
+
+describe("paused construction projects", () => {
+  it("preserves remaining time and reserved resources until resumed", () => {
+    const initial = createLivingWorld();
+    const original = initial.settlements[0];
+    if (!original) throw new Error("Expected a starting settlement.");
+
+    const committed = setResource(emptyStock(), "materials", 50);
+    const project: ConstructionProject = {
+      id: "paused-house-project",
+      typeId: "house",
+      monthsRemaining: 2,
+      totalMonths: 2,
+      committed,
+      paused: true,
+    };
+    const settlement = {
+      ...original,
+      buildings: [],
+      constructionQueue: [project],
+      resources: emptyStock(),
+      foodStock: 0,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [settlement],
+      depots: [],
+      shipments: [],
+      network: { ...initial.network, edges: [] },
+    };
+
+    const advanced = advanceEconomyMonth(world);
+    const stillPaused = advanced.settlements[0]?.constructionQueue.find(
+      (item) => item.id === project.id,
+    );
+
+    expect(stillPaused?.monthsRemaining).toBe(2);
+    expect(stillPaused?.paused).toBe(true);
+    expect(stillPaused?.committed).toEqual(committed);
+    expect(
+      advanced.settlements[0]?.buildings.some(
+        (building) => building.typeId === project.typeId,
+      ),
+    ).toBe(false);
+  });
+});
