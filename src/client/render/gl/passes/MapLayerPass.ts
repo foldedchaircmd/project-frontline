@@ -119,25 +119,14 @@ export class MapLayerPass {
    * Returns false if the bitmap dimensions changed and the pass must be rebuilt.
    */
   updateImage(image: ImageBitmap): boolean {
-    if (
-      image.width !== this.imageWidth ||
-      image.height !== this.imageHeight
-    ) {
+    if (image.width !== this.imageWidth || image.height !== this.imageHeight) {
       return false;
     }
 
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, this.layerTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    gl.texSubImage2D(
-      gl.TEXTURE_2D,
-      0,
-      0,
-      0,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      image,
-    );
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, image);
     gl.generateMipmap(gl.TEXTURE_2D);
     return true;
   }
