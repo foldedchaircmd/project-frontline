@@ -292,6 +292,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     if (!nearest) return;
     this.selectedRegimentId = nearest.regimentId;
     this.moveMode = false;
+    if (this.regimentPanel) this.regimentPanel.message = "";
     event.handled = true;
     this.refreshRegimentPanel();
     this.renderCurrentState();
@@ -310,6 +311,9 @@ export class FrontlineProvinceOverlayController implements Controller {
       return;
     }
 
+    // In Move mode this click is a command attempt, including invalid
+    // destinations; do not open the unrelated radial menu over its feedback.
+    event.handled = true;
     const point = this.transformHandler.screenToWorldCoordinatesFloat(
       event.x,
       event.y,
@@ -344,7 +348,6 @@ export class FrontlineProvinceOverlayController implements Controller {
 
     this.frontlineWorld = result.world;
     this.moveMode = false;
-    event.handled = true;
     this.refreshRegimentPanel();
     this.renderCurrentState();
   }
