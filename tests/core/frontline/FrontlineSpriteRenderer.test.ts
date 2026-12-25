@@ -145,9 +145,7 @@ describe("regiment selection rendering", () => {
     drawFrontlineSnapshot(context, snapshot, 0, 1);
 
     expect(
-      context.pixels.some(
-        (pixel) => pixel.colour === FRONTLINE_PALETTE.select,
-      ),
+      context.pixels.some((pixel) => pixel.colour === FRONTLINE_PALETTE.select),
     ).toBe(true);
   });
 });
