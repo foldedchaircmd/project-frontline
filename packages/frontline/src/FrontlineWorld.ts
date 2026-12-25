@@ -5,6 +5,7 @@ export type RegimentBranch = "infantry" | "artillery" | "armour" | "motorised";
 
 export type RegimentOrder =
   | { readonly type: "hold" }
+  | { readonly type: "defend" }
   | {
       readonly type: "move";
       readonly destinationProvinceId: string;
@@ -272,6 +273,51 @@ export function issueMoveOrder(
       ),
     },
   };
+}
+
+/**
+ * Places a regiment in a stationary hold posture.
+ */
+export function issueHoldOrder(
+  world: FrontlineWorld,
+  regimentId: string,
+): FrontlineWorld {
+  return setRegimentStance(world, regimentId, { type: "hold" });
+}
+
+/**
+ * Orders a regiment to defend its current province. The order is distinct from
+ * hold so later entrenchment and defensive-position systems have a clear hook.
+ */
+export function issueDefendOrder(
+  world: FrontlineWorld,
+  regimentId: string,
+): FrontlineWorld {
+  return setRegimentStance(world, regimentId, { type: "defend" });
+}
+
+/**
+ * Cancels the current order at the regiment's actual province.
+ */
+export function cancelRegimentOrder(
+  world: FrontlineWorld,
+  regimentId: string,
+): FrontlineWorld {
+  return issueHoldOrder(world, regimentId);
+}
+
+function setRegimentStance(
+  world: FrontlineWorld,
+  regimentId: string,
+  order: { readonly type: "hold" | "defend" },
+): FrontlineWorld {
+  let found = false;
+  const regiments = world.regiments.map((regiment) => {
+    if (regiment.id !== regimentId) return regiment;
+    found = true;
+    return { ...regiment, order };
+  });
+  return found ? { ...world, regiments } : world;
 }
 
 /**
