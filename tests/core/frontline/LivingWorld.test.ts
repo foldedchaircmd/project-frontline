@@ -204,7 +204,9 @@ describe("supply shipment lifecycle", () => {
 
 
 describe("population migration", () => {
-  it("moves residents between connected settlements without duplication", () => {
+  it(
+    "moves residents between connected settlements without duplication",
+    () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
@@ -269,7 +271,8 @@ describe("population migration", () => {
     expect(afterMigration[1]?.population).toBeLessThan(
       afterNaturalGrowth[1]!.population,
     );
-  });
+    },
+  );
 });
 
 
