@@ -29,6 +29,7 @@ export interface RenderRegiment {
   readonly y: number;
   readonly moving: boolean;
   readonly selected: boolean;
+  readonly route?: readonly { readonly x: number; readonly y: number }[];
 }
 
 export interface RenderConvoy {
@@ -111,6 +112,17 @@ export function buildRenderSnapshot(
       y: point.y,
       moving: regiment.order.type === "move",
       selected: regiment.id === selectedRegimentId,
+      route:
+        regiment.order.type === "move"
+          ? (regiment.order.route ?? []).map((provinceId) => {
+              const routeNode = nodeByProvince.get(provinceId);
+              return routeNode
+                ? { x: routeNode.x, y: routeNode.y }
+                : undefined;
+            }).filter((point): point is { x: number; y: number } =>
+              point !== undefined,
+            )
+          : [],
     };
   });
 
