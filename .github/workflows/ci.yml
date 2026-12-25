@@ -117,17 +117,7 @@ jobs:
       - name: Setup npm
         run: npm install --global --ignore-scripts npm@12.1.0
       - run: npm ci
-      - name: Print remaining Frontline Oxfmt patch
-        run: |
-          npx oxfmt \
-            packages/frontline/src/living/Snapshot.ts \
-            tests/core/frontline/LivingWorld.test.ts \
-            tests/client/FrontlineRegimentPanel.test.ts
-          git --no-pager diff -- \
-            packages/frontline/src/living/Snapshot.ts \
-            tests/core/frontline/LivingWorld.test.ts \
-            tests/client/FrontlineRegimentPanel.test.ts
-          npm run format:check
+      - run: npm run format:check
 
   gen-maps:
     name: 🗺️ Generated maps up to date
