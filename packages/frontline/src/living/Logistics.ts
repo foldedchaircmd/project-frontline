@@ -288,16 +288,25 @@ function findSource(
   settlement: SettlementState,
 ): SettlementState | null {
   const own = world.settlements.find((s) => s.id === depot.settlementId);
-  if (own && totalStock(own.resources) > 100) return own;
+  if (
+    own &&
+    own.nationId === depot.nationId &&
+    totalStock(own.resources) > 100
+  ) {
+    return own;
+  }
   const connected = world.settlements
-    .filter((s) =>
-      world.network.edges.some(
-        (edge) =>
-          (edge.fromProvinceId === settlement.provinceId &&
-            edge.toProvinceId === s.provinceId) ||
-          (edge.toProvinceId === settlement.provinceId &&
-            edge.fromProvinceId === s.provinceId),
-      ),
+    .filter(
+      (source) =>
+        source.id !== settlement.id &&
+        source.nationId === depot.nationId &&
+        world.network.edges.some(
+          (edge) =>
+            (edge.fromProvinceId === settlement.provinceId &&
+              edge.toProvinceId === source.provinceId) ||
+            (edge.toProvinceId === settlement.provinceId &&
+              edge.fromProvinceId === source.provinceId),
+        ),
     )
     .sort((a, b) => totalStock(b.resources) - totalStock(a.resources));
   return connected[0] ?? null;
