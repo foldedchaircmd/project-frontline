@@ -509,3 +509,56 @@ describe("national supply source restrictions", () => {
     ).toBe(120);
   });
 });
+
+
+  it("does not migrate residents across a disrupted transport connection", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const second = initial.settlements[1];
+    if (!first || !second) {
+      throw new Error("Expected two starting settlements.");
+    }
+
+    const prosperous = {
+      ...first,
+      population: 10000,
+      foodStock: 100000,
+      housingCapacity: 20000,
+      prosperity: 100,
+    };
+    const struggling = {
+      ...second,
+      population: 5000,
+      foodStock: 100000,
+      housingCapacity: 10000,
+      prosperity: 0,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [prosperous, struggling],
+      network: {
+        ...initial.network,
+        edges: [
+          {
+            fromProvinceId: prosperous.provinceId,
+            toProvinceId: struggling.provinceId,
+            mode: "road",
+            distance: 1,
+            capacity: 500,
+            used: 0,
+            disrupted: true,
+          },
+        ],
+      },
+    };
+
+    const natural = [
+      updatePopulation(world, prosperous),
+      updatePopulation(world, struggling),
+    ];
+    const afterMigration = applyPopulationMigration(world, natural);
+
+    expect(afterMigration[0]?.population).toBe(natural[0]?.population);
+    expect(afterMigration[1]?.population).toBe(natural[1]?.population);
+  });
+});
