@@ -207,70 +207,70 @@ describe("population migration", () => {
   it(
     "moves residents between connected settlements without duplication",
     () => {
-    const initial = createLivingWorld();
-    const first = initial.settlements[0];
-    const second = initial.settlements[1];
-    if (!first || !second) {
-      throw new Error("Expected two starting settlements.");
-    }
+      const initial = createLivingWorld();
+      const first = initial.settlements[0];
+      const second = initial.settlements[1];
+      if (!first || !second) {
+        throw new Error("Expected two starting settlements.");
+      }
 
-    const prosperous = {
-      ...first,
-      population: 10000,
-      foodStock: 100000,
-      housingCapacity: 20000,
-      prosperity: 100,
-    };
-    const struggling = {
-      ...second,
-      population: 5000,
-      foodStock: 100000,
-      housingCapacity: 10000,
-      prosperity: 0,
-    };
-    const edge = {
-      fromProvinceId: prosperous.provinceId,
-      toProvinceId: struggling.provinceId,
-      mode: "road" as const,
-      distance: 1,
-      capacity: 500,
-      used: 0,
-      disrupted: false,
-    };
-    const connectedNetwork: TransportNetwork = {
-      ...initial.network,
-      edges: [edge],
-    };
-    const connectedWorld: LivingWorld = {
-      ...initial,
-      settlements: [prosperous, struggling],
-      network: connectedNetwork,
-    };
+      const prosperous = {
+        ...first,
+        population: 10000,
+        foodStock: 100000,
+        housingCapacity: 20000,
+        prosperity: 100,
+      };
+      const struggling = {
+        ...second,
+        population: 5000,
+        foodStock: 100000,
+        housingCapacity: 10000,
+        prosperity: 0,
+      };
+      const edge = {
+        fromProvinceId: prosperous.provinceId,
+        toProvinceId: struggling.provinceId,
+        mode: "road" as const,
+        distance: 1,
+        capacity: 500,
+        used: 0,
+        disrupted: false,
+      };
+      const connectedNetwork: TransportNetwork = {
+        ...initial.network,
+        edges: [edge],
+      };
+      const connectedWorld: LivingWorld = {
+        ...initial,
+        settlements: [prosperous, struggling],
+        network: connectedNetwork,
+      };
 
-    const afterNaturalGrowth = [
-      updatePopulation(connectedWorld, prosperous),
-      updatePopulation(connectedWorld, struggling),
-    ];
-    const afterMigration = applyPopulationMigration(
-      connectedWorld,
-      afterNaturalGrowth,
-    );
-    const naturalTotal = afterNaturalGrowth.reduce(
-      (sum, settlement) => sum + settlement.population,
-      0,
-    );
-    const migratedTotal = afterMigration.reduce(
-      (sum, settlement) => sum + settlement.population,
-      0,
-    );
+      const afterNaturalGrowth = [
+        updatePopulation(connectedWorld, prosperous),
+        updatePopulation(connectedWorld, struggling),
+      ];
+      const afterMigration = applyPopulationMigration(
+        connectedWorld,
+        afterNaturalGrowth,
+      );
+      const naturalTotal = afterNaturalGrowth.reduce(
+        (sum, settlement) => sum + settlement.population,
+        0,
+      );
+      const migratedTotal = afterMigration.reduce(
+        (sum, settlement) => sum + settlement.population,
+        0,
+      );
 
-    expect(migratedTotal).toBe(naturalTotal);
-    expect(afterMigration[0]?.population).toBeGreaterThan(
-      afterNaturalGrowth[0]!.population,
-    );
-    expect(afterMigration[1]?.population).toBeLessThan(
-      afterNaturalGrowth[1]!.population,
-    );
+      expect(migratedTotal).toBe(naturalTotal);
+      expect(afterMigration[0]?.population).toBeGreaterThan(
+        afterNaturalGrowth[0]!.population,
+      );
+      expect(afterMigration[1]?.population).toBeLessThan(
+        afterNaturalGrowth[1]!.population,
+      );
     },
   );
 });
