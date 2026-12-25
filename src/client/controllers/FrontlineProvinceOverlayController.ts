@@ -4,7 +4,10 @@ import {
 } from "@frontline/core/FrontlineWorld";
 import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
-import { advanceLivingWorld } from "@frontline/core/living/Integration";
+import {
+  advanceLivingWorld,
+  type RegimentLike,
+} from "@frontline/core/living/Integration";
 import { REGIMENT_REQUIREMENTS } from "@frontline/core/living/Logistics";
 import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
 import { createLivingWorld } from "@frontline/core/living/World";
@@ -204,7 +207,8 @@ export class FrontlineProvinceOverlayController implements Controller {
   }
 
   private renderCurrentState(
-    regiments = this.frontlineWorld?.regiments.map((regiment) => ({
+    regiments: readonly RegimentLike[] =
+      this.frontlineWorld?.regiments.map((regiment) => ({
       ...regiment,
       supply:
         this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply(),
