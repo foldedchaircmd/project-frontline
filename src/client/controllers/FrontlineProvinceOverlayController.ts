@@ -5,12 +5,10 @@ import {
 } from "@frontline/core/FrontlineWorld";
 import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
-import {
-  advanceLivingWorld,
-  buildRenderSnapshot,
-  createLivingWorld,
-  REGIMENT_REQUIREMENTS,
-} from "@frontline/core/living/Integration";
+import { advanceLivingWorld } from "@frontline/core/living/Integration";
+import { REGIMENT_REQUIREMENTS } from "@frontline/core/living/Logistics";
+import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
+import { createLivingWorld } from "@frontline/core/living/World";
 import { emptyStock } from "@frontline/core/living/Buildings";
 import { drawFrontlineSnapshot } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import type { PixelCanvasContext } from "@frontline/core/sprites/FrontlineSpriteRenderer";
