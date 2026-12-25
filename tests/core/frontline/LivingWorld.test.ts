@@ -1121,3 +1121,101 @@ describe("paused construction projects", () => {
     ).toBe(false);
   });
 });
+
+describe("integrated military supply path", () => {
+  it("delivers remote stock to a depot before the local regiment consumes it", () => {
+    const initial = createLivingWorld();
+    const source = initial.settlements.find(
+      (settlement) => settlement.id === "bel-antwerp",
+    );
+    const destination = initial.settlements.find(
+      (settlement) => settlement.id === "bel-brussels",
+    );
+    if (!source || !destination) {
+      throw new Error("Expected Antwerp and Brussels starting settlements.");
+    }
+    const originalDepot = initial.depots.find(
+      (depot) => depot.settlementId === destination.id,
+    );
+    if (!originalDepot) {
+      throw new Error("Expected Brussels to have a supply depot.");
+    }
+
+    const sourceStock = setResource(emptyStock(), "military", 120);
+    const empty = emptyStock();
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [
+        { ...source, resources: sourceStock, foodStock: 0 },
+        { ...destination, resources: empty, foodStock: 0 },
+      ],
+      depots: [{ ...originalDepot, stockpile: empty }],
+      shipments: [],
+      network: {
+        nodes: [
+          {
+            provinceId: source.provinceId,
+            x: 0,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+          {
+            provinceId: destination.provinceId,
+            x: 30,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+        ],
+        edges: [
+          {
+            fromProvinceId: source.provinceId,
+            toProvinceId: destination.provinceId,
+            mode: "road",
+            distance: 30,
+            capacity: 500,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+    const regiment = {
+      id: "brussels-supply-test",
+      name: "Brussels Garrison",
+      nationId: destination.nationId,
+      branch: "infantry",
+      personnel: 1000,
+      organization: 100,
+      readiness: 100,
+      currentProvinceId: destination.provinceId,
+      order: { type: "hold" },
+      supply: {
+        condition: 100,
+        supplies: emptyStock(),
+        required: emptyStock(),
+        sourceDepotId: null,
+        incoming: [],
+        shortage: false,
+        supplyDays: 30,
+      },
+    };
+
+    let state = advanceLivingWorld(world, [regiment]);
+    expect(state.world.shipments).toHaveLength(1);
+    expect(state.world.shipments[0]?.delivered).toBe(false);
+    expect(state.world.depots[0]?.stockpile.military).toBe(0);
+    expect(state.regiments[0]?.supply.shortage).toBe(true);
+
+    for (let tick = 0; tick < 15; tick++) {
+      state = advanceLivingWorld(state.world, state.regiments);
+    }
+
+    expect(state.world.shipments[0]?.delivered).toBe(true);
+    expect(state.world.depots[0]?.stockpile.military).toBe(114);
+    expect(state.regiments[0]?.supply.sourceDepotId).toBe(
+      originalDepot.id,
+    );
+  });
+});
