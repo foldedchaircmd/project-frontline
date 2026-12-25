@@ -23,7 +23,7 @@ import { createLivingWorld } from "@frontline/core/living/World";
 import { describe, expect, it } from "vitest";
 
 describe("regiment supply accounting", () => {
-  it("deducts a requirement across depot and settlement without going negative", () => {
+  it("deducts across depot and settlement stock without going negative", () => {
     const world = createLivingWorld();
     const depot = world.depots[0];
     if (!depot) throw new Error("Expected a starting supply depot.");
@@ -67,7 +67,7 @@ describe("regiment supply accounting", () => {
     expect(updatedSettlement?.resources.food).toBeGreaterThanOrEqual(0);
   });
 
-  it("consumes available stock without creating negative carried supplies on shortage", () => {
+  it("consumes available stock without negative balances on shortage", () => {
     const world = createLivingWorld();
     const depot = world.depots[0];
     if (!depot) throw new Error("Expected a starting supply depot.");
@@ -109,7 +109,7 @@ describe("regiment supply accounting", () => {
 
 
 describe("supply shipment lifecycle", () => {
-  it("keeps cargo in transit until arrival and credits the destination depot exactly once", () => {
+  it("keeps cargo in transit and credits the depot only on arrival", () => {
     const initial = createLivingWorld();
     const source = initial.settlements[1];
     const destination = initial.settlements[0];
@@ -204,7 +204,7 @@ describe("supply shipment lifecycle", () => {
 
 
 describe("population migration", () => {
-  it("moves residents between connected settlements without creating or losing population", () => {
+  it("moves residents between connected settlements without duplication", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
@@ -274,7 +274,7 @@ describe("population migration", () => {
 
 
 describe("construction resource accounting", () => {
-  it("uses committed construction resources once and progresses without charging them again", () => {
+  it("charges reserved construction costs only once", () => {
     const initial = createLivingWorld();
     const original = initial.settlements[0];
     if (!original) throw new Error("Expected a starting settlement.");
@@ -322,7 +322,7 @@ describe("construction resource accounting", () => {
 
 
 describe("shipment rerouting", () => {
-  it("restarts progress when a disrupted shipment is assigned a new route", () => {
+  it("resets progress when a disrupted shipment is rerouted", () => {
     const initial = createLivingWorld();
     const origin = initial.settlements[0];
     const relay = initial.settlements[1];
@@ -455,7 +455,9 @@ describe("national supply source restrictions", () => {
     const foreign = initial.settlements.find(
       (settlement) => settlement.nationId !== destination.nationId,
     );
-    if (!foreign) throw new Error("Expected a neighbouring nation's settlement.");
+    if (!foreign) {
+      throw new Error("Expected a neighbouring nation's settlement.");
+    }
     const depot = initial.depots.find(
       (entry) => entry.settlementId === destination.id,
     );
@@ -514,7 +516,7 @@ describe("national supply source restrictions", () => {
 
 
 describe("population migration across disrupted routes", () => {
-  it("does not migrate residents across a disrupted transport connection", () => {
+  it("does not migrate over a disrupted transport connection", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
@@ -568,7 +570,7 @@ describe("population migration across disrupted routes", () => {
 
 
 describe("bilateral civilian trade", () => {
-  it("transfers food and payment between both settlements without creating resources", () => {
+  it("trades food for materials without creating resources", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
@@ -655,7 +657,7 @@ describe("bilateral civilian trade", () => {
 
 
 describe("trade-driven prosperity", () => {
-  it("raises the trade prosperity factor when actual trade volume increases", () => {
+  it("raises trade prosperity when realized trade increases", () => {
     const world = createLivingWorld();
     const settlement = world.settlements[0];
     if (!settlement) throw new Error("Expected a starting settlement.");
