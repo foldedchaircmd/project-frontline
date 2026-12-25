@@ -245,7 +245,14 @@ export class FrontlineProvinceOverlayController implements Controller {
   private onMapPrimaryClick(event: MapPrimaryClickEvent): void {
     const world = this.frontlineWorld;
     const livingWorld = this.livingWorld;
-    if (!world || !livingWorld || this.disposed) return;
+    if (
+      !world ||
+      !livingWorld ||
+      this.disposed ||
+      this.game.inSpawnPhase()
+    ) {
+      return;
+    }
 
     const hitRadius = Math.max(12, this.transformHandler.scale * 8);
     let nearest:
@@ -283,7 +290,9 @@ export class FrontlineProvinceOverlayController implements Controller {
   private onMapSecondaryClick(event: MapSecondaryClickEvent): void {
     const world = this.frontlineWorld;
     const regimentId = this.selectedRegimentId;
-    if (!world || !regimentId || this.disposed) return;
+    if (!world || !regimentId || this.disposed || this.game.inSpawnPhase()) {
+      return;
+    }
 
     const point = this.transformHandler.screenToWorldCoordinatesFloat(
       event.x,
