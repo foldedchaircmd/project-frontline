@@ -17,7 +17,7 @@ The earlier candidate `review/frontline-living-world-candidate-20261225` was bas
 
 This work descends from the published gameplay foundation. It preserves the OpenFront engine tree, province shading fix, Low Countries geography/scenario files, projection helpers, Frontline world model, overlay controller and existing geography/regiment tests.
 
-The existing regiment model supports deterministic friendly-province movement orders. The new live overlay currently advances the three scenario starting regiments, but player-facing regiment selection, move-order controls and command feedback are not yet implemented.
+The existing regiment model supports deterministic friendly-province movement orders. In the live Benelux overlay, left-clicking a soldier marker selects that regiment and draws a gold selection frame. A real right-click on a friendly province issues a movement order along the shortest friendly-controlled route. Invalid/unfriendly destinations are not consumed by the Frontline tool, so the normal radial menu still opens.
 
 ## Milestone 1 — living settlements and economy
 
@@ -59,7 +59,7 @@ The catalogue defines compact ASCII pixel-grid soldier poses, building sprites, 
 
 `src/client/controllers/FrontlineProvinceOverlayController.ts` is registered in `src/client/hud/GameRenderer.ts` for the Benelux map. It creates the Frontline regiment world and living world, advances the regiment and logistics/economy simulations on each game tick (10 Hz), builds a render snapshot and draws province borders, settlement buildings, regiments and convoys into the Frontline overlay.
 
-The full-map visual refresh is throttled to 5 Hz independently of the 10 Hz simulation. Bitmap creation is guarded by a revision token; stale bitmaps are closed, the previous accepted bitmap is closed after upload, and the controller clears/releases its bitmap on disposal.
+The full-map visual refresh is throttled to 5 Hz independently of the 10 Hz simulation. Primary and secondary map-click events are explicit and consumable: only a unit-marker click or a valid selected-regiment right-click is intercepted; ordinary clicks preserve the existing radial-menu flow. Build placement, suppressed touch taps, spawn phase and existing warship selection are kept separate. Bitmap creation is guarded by a revision token; stale bitmaps are closed, the previous accepted bitmap is closed after upload, and the controller clears/releases its bitmap on disposal.
 
 The GPU overlay pass now updates its existing texture in place for same-size frames. It no longer recreates the shader program, vertex array and texture on every visual refresh. It rebuilds the pass only for initial creation or a dimension change. The normal MapRenderer context-restoration path still recreates the pass from its retained bitmap.
 
@@ -76,17 +76,19 @@ Focused tests cover:
 - Construction cost reservation and paused-project behavior.
 - Bilateral trade conservation, national/disruption restrictions and trade-driven prosperity.
 - Pixel sprite definitions, animation frames, snapshot rendering and in-place GPU texture update behavior.
+- Explicit primary/secondary map-click event ordering, consumption and preservation of unhandled radial-menu behavior.
+- Native/scaled inverse Benelux projection round-trips.
 
 ## Verification status
 
 - An earlier source snapshot passed repository build/typecheck, Oxlint, Oxfmt, all test shards and generated-map validation.
 - The route-distance convoy test previously caught a floating-point residue at a province boundary. The movement code now clamps residual distance at leg transitions; current-head CI must confirm the fix.
 - A fresh full Actions run is queued for PR #17's latest head. Do not treat older run results as verification of the current head.
-- No browser session or in-game visual interaction has been verified. Treat the integrated overlay as code-integrated and unit-tested only after current CI passes; browser rendering, camera alignment, animation quality and runtime performance still need a real game session.
+- No browser session or in-game visual interaction has been verified. Treat the integrated overlay and command path as code-integrated only after current CI passes; browser rendering, camera alignment, marker hit boxes, route order behavior, animation quality and runtime performance still need a real game session.
 
 ## Known incomplete work
 
-- Player-facing regiment selection, movement orders, route preview and command feedback are not wired into the live overlay.
+- Regiment selection and friendly-province movement commands are wired into the live overlay, but there is no route preview, movement confirmation panel or invalid-order feedback.
 - Recruitment is not yet connected to settlement manpower/equipment as an authoritative production process.
 - Settlement/building/convoy information panels and player development controls are incomplete.
 - Shared transport capacity/congestion reservation across civilian and military traffic is not fully enforced.
