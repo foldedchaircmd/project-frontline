@@ -367,6 +367,7 @@ function produceResources(settlement: SettlementState): SettlementState {
       medical,
     }),
     foodStock: settlement.foodStock + food,
+    tradeVolume: 0,
   };
 }
 
