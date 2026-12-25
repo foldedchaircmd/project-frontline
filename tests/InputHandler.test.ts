@@ -387,7 +387,15 @@ describe("InputHandler AutoUpgrade", () => {
     });
 
     test("offers touch long-press context to map tools", () => {
-      inputHandler["lastPointerType"] = "touch";
+      inputHandler["onPointerDown"](
+        new PointerEvent("pointerdown", {
+          button: 0,
+          clientX: 149,
+          clientY: 249,
+          pointerId: 1,
+          pointerType: "touch",
+        }),
+      );
       const event = new MouseEvent("contextmenu", {
         button: 0,
         clientX: 150,
