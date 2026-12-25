@@ -645,22 +645,27 @@ export function createLivingWorld(): LivingWorld {
       setResource(
         setResource(
           setResource(
-            setResource(emptyStock(), "food", Math.round(seed.population * 0.5)),
-            "materials",
-            200,
+            setResource(
+              setResource(
+                emptyStock(),
+                "food",
+                Math.round(seed.population * 0.5),
+              ),
+              "materials",
+              200,
+            ),
+            "industrial",
+            seed.tier >= 2 ? 150 : 50,
           ),
-          "industrial",
-          seed.tier >= 2 ? 150 : 50,
+          "fuel",
+          seed.hasRail ? 80 : 20,
         ),
-        "fuel",
-        seed.hasRail ? 80 : 20,
+        "military",
+        seed.tier >= 2 ? 100 : 20,
       ),
-      "military",
-      seed.tier >= 2 ? 100 : 20,
-    ),
-    "medical",
-    seed.tier >= 2 ? 40 : 10,
-  );
+      "medical",
+      seed.tier >= 2 ? 40 : 10,
+    );
     const housingCapacity = 2000 + buildings.length * 400;
     const manpower = Math.round(seed.population * 0.12);
     const employment = manpower;
