@@ -1,7 +1,10 @@
 import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import {
   advanceFrontlineTick,
+  cancelRegimentOrder,
   createLowCountriesWorld,
+  issueDefendOrder,
+  issueHoldOrder,
   frontLineContacts,
   issueMoveOrder,
   provinceAt,
@@ -134,5 +137,52 @@ describe("Frontline control and regimental movement", () => {
     expect(advanceFrontlineTick(result.world)).toEqual(
       advanceFrontlineTick(result.world),
     );
+  });
+});
+
+
+describe("regiment stance and order controls", () => {
+  it("sets a regiment to hold and keeps that order across simulation ticks", () => {
+    const world = createLowCountriesWorld();
+    const held = issueHoldOrder(world, "nld-1-infantry");
+    const regiment = held.regiments.find(
+      (item) => item.id === "nld-1-infantry",
+    );
+
+    expect(regiment?.order).toEqual({ type: "hold" });
+    expect(
+      advanceFrontlineTick(advanceFrontlineTick(held)).regiments.find(
+        (item) => item.id === "nld-1-infantry",
+      )?.order,
+    ).toEqual({ type: "hold" });
+  });
+
+  it("sets a distinct defend order and keeps the regiment in its province", () => {
+    const world = createLowCountriesWorld();
+    const defended = issueDefendOrder(world, "nld-1-infantry");
+    const firstTick = advanceFrontlineTick(defended);
+    const regiment = firstTick.regiments.find(
+      (item) => item.id === "nld-1-infantry",
+    );
+
+    expect(regiment?.currentProvinceId).toBe("NLD-3483");
+    expect(regiment?.order).toEqual({ type: "defend" });
+  });
+
+  it("cancels a march at the regiment's current province", () => {
+    const world = createLowCountriesWorld();
+    const marching = issueMoveOrder(world, "nld-1-infantry", "NLD-898");
+    if (!marching.ok) throw new Error(marching.error);
+
+    const cancelled = cancelRegimentOrder(
+      marching.world,
+      "nld-1-infantry",
+    );
+    const regiment = cancelled.regiments.find(
+      (item) => item.id === "nld-1-infantry",
+    );
+
+    expect(regiment?.currentProvinceId).toBe("NLD-3483");
+    expect(regiment?.order).toEqual({ type: "hold" });
   });
 });
