@@ -10,6 +10,8 @@ import {
   issueHoldOrder,
   issueMoveOrder,
 } from "@frontline/core/FrontlineWorld";
+import { provinceAt } from "@frontline/core/Geography";
+import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import { emptyStock } from "@frontline/core/living/Buildings";
 import {
   advanceLivingWorld,
@@ -25,17 +27,12 @@ import {
 } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import { Cell, GameMapType } from "@openfront/engine-api/game/GameTypes";
 import { EventBus } from "@openfront/shared/EventBus";
-import { provinceAt } from "@frontline/core/Geography";
-import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
+import { FrontlineRegimentPanel, type RegimentPanelCommand } from "../components/FrontlineRegimentPanel";
 import type { Controller } from "../Controller";
 import {
   MapPrimaryClickEvent,
   MapSecondaryClickEvent,
 } from "../InputHandler";
-import {
-  FrontlineRegimentPanel,
-  type RegimentPanelCommand,
-} from "../components/FrontlineRegimentPanel";
 import { MapRenderer } from "../render/gl";
 import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
@@ -126,7 +123,9 @@ function initialRegimentSupply(): RegimentSupply {
   };
 }
 
-/** Adapt the native canvas context to the renderer's DOM-free drawing surface. */
+/**
+ * Adapt the native canvas context to the renderer's DOM-free drawing surface.
+ */
 function pixelContext(context: CanvasRenderingContext2D): PixelCanvasContext {
   return {
     get fillStyle() {
