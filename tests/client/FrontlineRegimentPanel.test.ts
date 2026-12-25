@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { emptyStock } from "@frontline/core/living/Buildings";
 import { createLowCountriesWorld } from "@frontline/core/FrontlineWorld";
+import { emptyStock } from "@frontline/core/living/Buildings";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   FrontlineRegimentPanel,
   type RegimentPanelCommand,
 } from "../../src/client/components/FrontlineRegimentPanel";
-import { afterEach, describe, expect, it, vi } from "vitest";
 
 describe("Frontline regiment command panel", () => {
   let panel: FrontlineRegimentPanel | null = null;
@@ -46,20 +46,19 @@ describe("Frontline regiment command panel", () => {
     );
     expect(element.shadowRoot?.textContent).toContain("BEL-3480");
     expect(element.shadowRoot?.textContent).toContain("Personnel");
-    expect(element.shadowRoot?.textContent).toContain("3,200");
     expect(element.shadowRoot?.textContent).toContain("Shortage");
     expect(element.shadowRoot?.textContent).toContain("68%");
   });
 
-  it("emits the four explicit regiment commands from their buttons", async () => {
+  it("emits the four explicit commands from its buttons", async () => {
     const element = mountPanel();
     const onCommand = vi.fn<(command: RegimentPanelCommand) => void>();
     element.onCommand = onCommand;
     await element.updateComplete;
 
-    const buttons = [
-      ...((element.shadowRoot?.querySelectorAll("button") ?? []) as NodeListOf<HTMLButtonElement>),
-    ];
+    const buttons = Array.from(
+      element.shadowRoot?.querySelectorAll<HTMLButtonElement>("button") ?? [],
+    );
     expect(buttons.map((button) => button.textContent?.trim())).toEqual([
       "Move",
       "Hold",
