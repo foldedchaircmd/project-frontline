@@ -1434,9 +1434,18 @@ export class GPURenderer {
    * between the terrain and territory passes.
    */
   setFrontlineOverlay(image: ImageBitmap | null): void {
+    if (image === null || !this.terrainBytesTex) {
+      this.frontlineOverlayPass?.dispose();
+      this.frontlineOverlayPass = null;
+      return;
+    }
+
+    // The Frontline overlay changes during the live simulation. Keep the
+    // shader, geometry and texture allocation; upload only the new pixels.
+    if (this.frontlineOverlayPass?.updateImage(image)) return;
+
+    // Initial creation, or a rare size change after a canvas resize.
     this.frontlineOverlayPass?.dispose();
-    this.frontlineOverlayPass = null;
-    if (image === null || !this.terrainBytesTex) return;
     this.frontlineOverlayPass = new MapLayerPass(
       this.gl,
       this.terrainBytesTex,
