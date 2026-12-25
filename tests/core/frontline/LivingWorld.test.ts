@@ -1,6 +1,7 @@
 import { createLivingWorld } from "@frontline/core/living/World";
 import {
   advanceEconomyMonth,
+  applyBilateralTrade,
   applyPopulationMigration,
   updatePopulation,
 } from "@frontline/core/living/Economy";
@@ -560,5 +561,92 @@ describe("national supply source restrictions", () => {
 
     expect(afterMigration[0]?.population).toBe(natural[0]?.population);
     expect(afterMigration[1]?.population).toBe(natural[1]?.population);
+  });
+});
+
+
+describe("bilateral civilian trade", () => {
+  it("transfers food and payment between both settlements without creating resources", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const second = initial.settlements[1];
+    if (!first || !second) {
+      throw new Error("Expected two starting settlements.");
+    }
+    const market = {
+      typeId: "market",
+      level: 2,
+      monthsRemaining: 0,
+      paused: false,
+    };
+    const exporter = {
+      ...first,
+      nationId: "belgium",
+      population: 1000,
+      foodStock: 2000,
+      resources: {
+        ...emptyStock(),
+        food: 2000,
+        materials: 0,
+      },
+      buildings: [market],
+      tradeVolume: 0,
+    };
+    const importer = {
+      ...second,
+      nationId: "belgium",
+      population: 1000,
+      foodStock: 0,
+      resources: {
+        ...emptyStock(),
+        food: 0,
+        materials: 2000,
+      },
+      buildings: [market],
+      tradeVolume: 0,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      network: {
+        ...initial.network,
+        edges: [
+          {
+            fromProvinceId: exporter.provinceId,
+            toProvinceId: importer.provinceId,
+            mode: "road",
+            distance: 100,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+
+    const result = applyBilateralTrade(world, [exporter, importer]);
+    const updatedExporter = result.find(
+      (settlement) => settlement.id === exporter.id,
+    );
+    const updatedImporter = result.find(
+      (settlement) => settlement.id === importer.id,
+    );
+
+    expect(updatedExporter?.foodStock).toBeLessThan(exporter.foodStock);
+    expect(updatedImporter?.foodStock).toBeGreaterThan(importer.foodStock);
+    expect(updatedExporter?.resources.materials).toBeGreaterThan(0);
+    expect(updatedImporter?.resources.materials).toBeLessThan(
+      importer.resources.materials,
+    );
+    expect(
+      (updatedExporter?.foodStock ?? 0) + (updatedImporter?.foodStock ?? 0),
+    ).toBe(exporter.foodStock + importer.foodStock);
+    expect(
+      (updatedExporter?.resources.materials ?? 0) +
+        (updatedImporter?.resources.materials ?? 0),
+    ).toBe(
+      exporter.resources.materials + importer.resources.materials,
+    );
+    expect(updatedExporter?.tradeVolume).toBeGreaterThan(0);
+    expect(updatedImporter?.tradeVolume).toBeGreaterThan(0);
   });
 });
