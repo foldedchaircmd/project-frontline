@@ -13,6 +13,7 @@ import {
   planSupplyShipments,
   rerouteShipment,
 } from "@frontline/core/living/Logistics";
+import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
 import type {
   ConstructionProject,
   LivingWorld,
@@ -853,5 +854,111 @@ describe("transport mode separation", () => {
 
     expect(findRoute(network, "A", "B", "road")).toEqual(["A", "C", "B"]);
     expect(findRoute(network, "A", "B", "rail")).toEqual(["A", "B"]);
+  });
+});
+
+
+describe("route-based convoy movement", () => {
+  it("moves by route distance and renders along intermediate provinces", () => {
+    const initial = createLivingWorld();
+    const origin = initial.settlements[0];
+    const destination = initial.settlements[1];
+    if (!origin || !destination) {
+      throw new Error("Expected two starting settlements.");
+    }
+
+    const middleProvince = "TEST-TRANSIT-MID";
+    const route = [
+      origin.provinceId,
+      middleProvince,
+      destination.provinceId,
+    ];
+    const shipment: SupplyShipment = {
+      id: "route-distance-regression",
+      mode: "truck",
+      nationId: origin.nationId,
+      fromSettlementId: origin.id,
+      toSettlementId: destination.id,
+      cargo: emptyStock(),
+      route,
+      routeIndex: 0,
+      progress: 0,
+      totalProgress: 0,
+      capacity: 120,
+      disrupted: false,
+      delivered: false,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      shipments: [shipment],
+      network: {
+        nodes: [
+          {
+            provinceId: origin.provinceId,
+            x: 0,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+          {
+            provinceId: middleProvince,
+            x: 10,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+          {
+            provinceId: destination.provinceId,
+            x: 10,
+            y: 20,
+            hasRail: false,
+            isCoastal: false,
+          },
+        ],
+        edges: [
+          {
+            fromProvinceId: origin.provinceId,
+            toProvinceId: middleProvince,
+            mode: "road",
+            distance: 10,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+          {
+            fromProvinceId: middleProvince,
+            toProvinceId: destination.provinceId,
+            mode: "road",
+            distance: 20,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+
+    const afterOneTick = advanceShipments(world);
+    const firstShipment = afterOneTick.shipments[0];
+    expect(firstShipment?.routeIndex).toBe(0);
+    expect(firstShipment?.progress).toBeCloseTo(0.2);
+    expect(firstShipment?.totalProgress).toBeCloseTo(2 / 30);
+
+    const firstSnapshot = buildRenderSnapshot(afterOneTick, []);
+    expect(firstSnapshot.convoys[0]?.x).toBeCloseTo(2);
+    expect(firstSnapshot.convoys[0]?.y).toBe(0);
+
+    let afterFiveTicks = afterOneTick;
+    for (let tick = 0; tick < 4; tick++) {
+      afterFiveTicks = advanceShipments(afterFiveTicks);
+    }
+    const nextLegShipment = afterFiveTicks.shipments[0];
+    expect(nextLegShipment?.routeIndex).toBe(1);
+    expect(nextLegShipment?.progress).toBe(0);
+    expect(nextLegShipment?.totalProgress).toBeCloseTo(1 / 3);
+
+    const middleSnapshot = buildRenderSnapshot(afterFiveTicks, []);
+    expect(middleSnapshot.convoys[0]?.x).toBe(10);
+    expect(middleSnapshot.convoys[0]?.y).toBe(0);
   });
 });
