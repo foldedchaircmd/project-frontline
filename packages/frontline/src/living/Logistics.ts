@@ -61,9 +61,7 @@ export function findRoute(
     if (edge.disrupted) continue;
     if (edge.mode !== mode) continue;
     const distance =
-      Number.isFinite(edge.distance) && edge.distance > 0
-        ? edge.distance
-        : 1;
+      Number.isFinite(edge.distance) && edge.distance > 0 ? edge.distance : 1;
     pushWeightedAdjacency(
       adjacency,
       edge.fromProvinceId,
@@ -103,9 +101,9 @@ export function findRoute(
     if (current === toProvinceId) break;
     visited.add(current);
 
-    const neighbours = (adjacency.get(current) ?? []).slice().sort((a, b) =>
-      a.provinceId.localeCompare(b.provinceId),
-    );
+    const neighbours = (adjacency.get(current) ?? [])
+      .slice()
+      .sort((a, b) => a.provinceId.localeCompare(b.provinceId));
     for (const neighbour of neighbours) {
       if (visited.has(neighbour.provinceId)) continue;
       const candidate = currentDistance + neighbour.distance;
@@ -176,10 +174,7 @@ export function advanceShipments(world: LivingWorld): LivingWorld {
           settlement.id === shipment.toSettlementId
             ? {
                 ...settlement,
-                resources: addResources(
-                  settlement.resources,
-                  shipment.cargo,
-                ),
+                resources: addResources(settlement.resources, shipment.cargo),
                 foodStock: settlement.foodStock + shipment.cargo.food,
               }
             : settlement,
@@ -492,10 +487,7 @@ export function consumeRegimentSupplies(
 
     // Finally draw any remainder from the local settlement stockpile.
     if (remaining > 0 && nextSettlement) {
-      const settlementAvailable = Math.max(
-        0,
-        nextSettlement.resources[type],
-      );
+      const settlementAvailable = Math.max(0, nextSettlement.resources[type]);
       const fromSettlement = Math.min(settlementAvailable, remaining);
       if (fromSettlement > 0) {
         const resources = setResource(
