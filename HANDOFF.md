@@ -7,8 +7,8 @@ Updated: 2026-12-25
 - Repository: `foldedchaircmd/project-frontline`
 - Gameplay foundation: `frontline/low-countries-province-core`
 - Foundation SHA: `3cef5cf3568ad9bb11cb30b75438de0da2e649a2`
-- Current review branch: `review/frontline-living-world-integration-20261225`
-- Draft review: PR #13
+- Current review branch: `review/frontline-living-world-checks-20261225`
+- Current review: PR #16 (draft)
 - Do not modify `main`, `engine/openfront-foundation`, `frontline/low-countries-province-core`, or PR #7.
 
 The earlier candidate `review/frontline-living-world-candidate-20261225` was based on the old standalone map project. It remains a recovery reference only and must not be used as the gameplay base.
@@ -49,6 +49,8 @@ The modules define weighted deterministic route selection, separate road and rai
 
 Road links exist across scenario province adjacencies. Rail links are represented as separate higher-capacity edges where both provinces are marked rail-connected. Route selection is mode-specific.
 
+Convoys now advance by a fixed map distance per logistics tick. Each shipment stores its current route leg and progress along that leg, plus distance-weighted progress for the full journey. The render snapshot places the convoy between the current leg's province nodes, rather than drawing a straight line between the origin and destination settlements. The same network node coordinates are used to position regiments in provinces without settlements. Disrupted shipments are automatically offered an alternate route on the next living-world tick; rerouting resets progress to the beginning of the new route.
+
 ## Correctness fixes and focused regression coverage
 
 The review branch includes corrections for:
@@ -56,7 +58,8 @@ The review branch includes corrections for:
 - Malformed resource initialization and unused imports/helpers.
 - Regiment supply consumption across carried supplies, depot stock and settlement stock without overdraw or negative balances.
 - Shipment accounting: cargo leaves its source at dispatch, remains in transit, and is credited to the destination depot on arrival.
-- Rerouted shipments reset their route progress and index.
+- Physical route-distance shipment progress, route-leg advancement and route-aware convoy snapshots.
+- Automatic rerouting of disrupted shipments during the living-world tick.
 - Military supply sources are restricted to the depot's nation.
 - Route selection uses weighted deterministic Dijkstra rather than fewest-edge breadth-first search.
 - Road and rail route searches use only matching edge modes.
@@ -65,13 +68,12 @@ The review branch includes corrections for:
 - Bilateral civilian trade updates both sides' food/material stocks and is restricted to same-nation, non-disrupted links.
 - Realized trade contributes to prosperity, while a wellbeing cap limits prosperity when food, jobs, housing or security are inadequate.
 
-Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consumption and shortages, shipment dispatch/delivery, rerouting, national supply sourcing, weighted routes, road/rail separation, population conservation and boundaries, construction resource reservation, bilateral trade conservation, trade restrictions and trade-driven prosperity. Sprite definition tests remain in `FrontlineSprites.test.ts`.
+Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consumption and shortages, shipment dispatch/delivery, route-distance convoy progress and intermediate-leg rendering, automatic rerouting, national supply sourcing, weighted routes, road/rail separation, population conservation and boundaries, construction resource reservation, bilateral trade conservation, trade restrictions and trade-driven prosperity. Sprite definition tests remain in `FrontlineSprites.test.ts`.
 
 ## Verification status
 
-- Earlier CI snapshots passed TypeScript/build, Oxlint, test shards and generated-map validation, but failed Oxfmt on transferred files. Formatting/import-order corrections have since been applied.
-- Earlier CI attempts also identified a missing test import and an obsolete duplicate monthly-economy function; both source issues have since been corrected.
-- CI must be checked against the current PR #13 head. Do not infer current test, typecheck, lint or format success from earlier commit runs.
+- The previous review snapshot passed the complete repository CI: TypeScript/package typecheck and production build, Oxlint, Oxfmt, all three test shards and generated-map validation.
+- The route-distance movement and automatic-reroute changes have new focused regression tests. Their results must be checked on the current PR #16 head; don't reuse the earlier green status for the new code.
 - No browser gameplay verification has been performed for the living-world systems.
 
 ## Known incomplete / still requiring work
@@ -86,7 +88,7 @@ Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consump
 
 ## Next steps — keep scope narrow
 
-1. Verify CI on the current PR head and fix only concrete failures.
+1. Verify CI on the current PR #16 head and fix only concrete failures.
 2. Add integration tests for production → warehouse/depot → shipment → regiment supply.
 3. Connect the living world to the authoritative Frontline simulation lifecycle without duplicating state.
 4. Connect settlement selection, recruitment, regiment supply and snapshots to that same state.
