@@ -122,9 +122,7 @@ export function buildRenderSnapshot(
         Math.max(0, shipment.route.length - 2),
       );
       const fromNode = nodeByProvince.get(shipment.route[routeIndex] ?? "");
-      const toNode = nodeByProvince.get(
-        shipment.route[routeIndex + 1] ?? "",
-      );
+      const toNode = nodeByProvince.get(shipment.route[routeIndex + 1] ?? "");
       const from = world.settlements.find(
         (settlement) => settlement.id === shipment.fromSettlementId,
       );
