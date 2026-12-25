@@ -1,4 +1,4 @@
-import { createLivingWorld } from "@frontline/core/living/World";
+import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import {
   advanceEconomyMonth,
   applyBilateralTrade,
@@ -12,13 +12,13 @@ import {
   planSupplyShipments,
   rerouteShipment,
 } from "@frontline/core/living/Logistics";
-import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import type {
   ConstructionProject,
   LivingWorld,
   SupplyShipment,
   TransportNetwork,
 } from "@frontline/core/living/Types";
+import { createLivingWorld } from "@frontline/core/living/World";
 import { describe, expect, it } from "vitest";
 
 describe("regiment supply accounting", () => {
@@ -512,6 +512,7 @@ describe("national supply source restrictions", () => {
 });
 
 
+describe("population migration across disrupted routes", () => {
   it("does not migrate residents across a disrupted transport connection", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
