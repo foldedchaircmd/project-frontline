@@ -96,29 +96,48 @@ function pushAdjacency(
 /** Advance every active shipment one logistics tick along its route. */
 export function advanceShipments(world: LivingWorld): LivingWorld {
   let settlements = world.settlements;
+  let depots = world.depots;
   const shipments = world.shipments.map((shipment) => {
     if (shipment.delivered || shipment.disrupted) return shipment;
 
     const speed = shipment.mode === "train" ? TRAIN_SPEED : TRUCK_SPEED;
     const nextProgress = Math.min(1, shipment.progress + speed);
 
-    // Arrive: deliver cargo into the destination settlement's stockpile.
+    // Cargo enters the destination depot only when the shipment arrives.
     if (nextProgress >= 1) {
-      settlements = settlements.map((s) =>
-        s.id === shipment.toSettlementId
-          ? {
-              ...s,
-              resources: addResources(s.resources, shipment.cargo),
-              foodStock: s.foodStock + shipment.cargo.food,
-            }
-          : s,
+      const destinationDepot = depots.find(
+        (depot) => depot.settlementId === shipment.toSettlementId,
       );
+      if (destinationDepot) {
+        depots = depots.map((depot) =>
+          depot.id === destinationDepot.id
+            ? {
+                ...depot,
+                stockpile: addResources(depot.stockpile, shipment.cargo),
+              }
+            : depot,
+        );
+      } else {
+        // Preserve cargo if a shipment has no military depot destination.
+        settlements = settlements.map((settlement) =>
+          settlement.id === shipment.toSettlementId
+            ? {
+                ...settlement,
+                resources: addResources(
+                  settlement.resources,
+                  shipment.cargo,
+                ),
+                foodStock: settlement.foodStock + shipment.cargo.food,
+              }
+            : settlement,
+        );
+      }
       return { ...shipment, progress: 1, totalProgress: 1, delivered: true };
     }
     return { ...shipment, progress: nextProgress, totalProgress: nextProgress };
   });
 
-  return { ...world, settlements, shipments };
+  return { ...world, settlements, depots, shipments };
 }
 
 /**
@@ -196,11 +215,6 @@ export function planSupplyShipments(world: LivingWorld): LivingWorld {
       ...nextWorld,
       settlements: nextWorld.settlements.map((s) =>
         s.id === source.id ? updatedSource : s,
-      ),
-      depots: nextWorld.depots.map((d) =>
-        d.id === depot.id
-          ? { ...d, stockpile: addResources(d.stockpile, cargo) }
-          : d,
       ),
     };
     newShipments = [...newShipments, shipment];
