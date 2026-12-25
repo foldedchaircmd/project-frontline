@@ -33,6 +33,7 @@ import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
 
 const NATIVE_MAP_WIDTH = 1604;
+const NATIVE_MAP_HEIGHT = 1444;
 const COUNTRY_EDGE: Readonly<Record<string, string>> = {
   BEL: "rgba(171, 104, 85, 0.85)",
   NLD: "rgba(88, 132, 158, 0.85)",
