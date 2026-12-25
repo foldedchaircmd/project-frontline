@@ -120,3 +120,34 @@ describe("Frontline pixel renderer", () => {
     ).toBe(true);
   });
 });
+
+describe("regiment selection rendering", () => {
+  it("draws the selected unit frame in the palette selection colour", () => {
+    const context = new RecordingContext();
+    const snapshot: FrontlineRenderSnapshot = {
+      mapWidth: 1604,
+      mapHeight: 1444,
+      settlements: [],
+      regiments: [
+        {
+          id: "selected-regiment",
+          nationId: "belgium",
+          branch: "infantry",
+          x: 80,
+          y: 90,
+          moving: false,
+          selected: true,
+        },
+      ],
+      convoys: [],
+    };
+
+    drawFrontlineSnapshot(context, snapshot, 0, 1);
+
+    expect(
+      context.pixels.some(
+        (pixel) => pixel.colour === FRONTLINE_PALETTE.select,
+      ),
+    ).toBe(true);
+  });
+});
