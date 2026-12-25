@@ -297,6 +297,7 @@ function connectedNeighbours(
 ): SettlementState[] {
   const neighbourProvinceIds = new Set<string>();
   for (const edge of world.network.edges) {
+    if (edge.disrupted) continue;
     if (edge.fromProvinceId === settlement.provinceId) {
       neighbourProvinceIds.add(edge.toProvinceId);
     } else if (edge.toProvinceId === settlement.provinceId) {
