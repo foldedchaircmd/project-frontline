@@ -1214,8 +1214,6 @@ describe("integrated military supply path", () => {
 
     expect(state.world.shipments[0]?.delivered).toBe(true);
     expect(state.world.depots[0]?.stockpile.military).toBe(114);
-    expect(state.regiments[0]?.supply.sourceDepotId).toBe(
-      originalDepot.id,
-    );
+    expect(state.regiments[0]?.supply.sourceDepotId).toBe(originalDepot.id);
   });
 });
