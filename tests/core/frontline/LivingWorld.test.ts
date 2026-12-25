@@ -1123,7 +1123,7 @@ describe("paused construction projects", () => {
 });
 
 describe("integrated military supply path", () => {
-  it("delivers remote stock to a depot before the local regiment consumes it", () => {
+  it("moves remote stock to a depot before the regiment consumes it", () => {
     const initial = createLivingWorld();
     const source = initial.settlements.find(
       (settlement) => settlement.id === "bel-antwerp",
