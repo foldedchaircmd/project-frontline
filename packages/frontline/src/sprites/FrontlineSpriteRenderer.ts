@@ -104,26 +104,12 @@ export function drawFrontlineSnapshot(
   for (const regiment of snapshot.regiments) {
     const unit = UNITS[regiment.branch] ?? UNITS.infantry;
     const pose = regiment.moving ? unit.walk : unit.stand;
-    drawPixelSprite(
-      context,
-      pose,
-      regiment.x,
-      regiment.y,
-      pixelSize,
-      timeMs,
-    );
+    drawPixelSprite(context, pose, regiment.x, regiment.y, pixelSize, timeMs);
   }
 
   for (const convoy of snapshot.convoys) {
     const vehicle = VEHICLES[convoy.mode];
     if (!vehicle) continue;
-    drawPixelSprite(
-      context,
-      vehicle,
-      convoy.x,
-      convoy.y,
-      pixelSize,
-      timeMs,
-    );
+    drawPixelSprite(context, vehicle, convoy.x, convoy.y, pixelSize, timeMs);
   }
 }
