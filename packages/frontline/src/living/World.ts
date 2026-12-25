@@ -1,16 +1,16 @@
+import { projectBeneluxCoordinate } from "../BeneluxProjection";
 import { LOW_COUNTRIES_SCENARIO } from "../LowCountries";
 import type { ProvinceDefinition } from "../Province";
+import { emptyStock, setResource } from "./Buildings";
 import type {
   LivingWorld,
+  NetworkEdge,
+  NetworkNode,
   ResourceStock,
   SettlementState,
   SupplyDepot,
   TransportNetwork,
-  NetworkEdge,
-  NetworkNode,
 } from "./Types";
-import { emptyStock, setResource } from "./Buildings";
-import { projectBeneluxCoordinate } from "../BeneluxProjection";
 
 const NATIVE_MAP_WIDTH = 1604;
 const NATIVE_MAP_HEIGHT = 1444;
