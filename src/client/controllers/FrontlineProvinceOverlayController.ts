@@ -1,18 +1,18 @@
+import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
 import {
   advanceFrontlineTick,
   createLowCountriesWorld,
 } from "@frontline/core/FrontlineWorld";
-import { projectBeneluxCoordinate } from "@frontline/core/BeneluxProjection";
-import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
+import { emptyStock } from "@frontline/core/living/Buildings";
 import {
   advanceLivingWorld,
   type RegimentLike,
 } from "@frontline/core/living/Integration";
 import { REGIMENT_REQUIREMENTS } from "@frontline/core/living/Logistics";
 import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
-import { createLivingWorld } from "@frontline/core/living/World";
 import type { RegimentSupply } from "@frontline/core/living/Types";
-import { emptyStock } from "@frontline/core/living/Buildings";
+import { createLivingWorld } from "@frontline/core/living/World";
+import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import { drawFrontlineSnapshot } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import type { PixelCanvasContext } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import { GameMapType } from "@openfront/engine-api/game/GameTypes";
@@ -79,9 +79,7 @@ function drawProvinceBorders(
     context.stroke();
 
     const hasInternationalBorder = province.neighbourIds.some((id) => {
-      const neighbour = LOW_COUNTRIES_PROVINCES.find(
-        (item) => item.id === id,
-      );
+      const neighbour = LOW_COUNTRIES_PROVINCES.find((item) => item.id === id);
       return (
         neighbour !== undefined &&
         neighbour.countryCode !== province.countryCode
@@ -108,9 +106,7 @@ function initialRegimentSupply(): RegimentSupply {
 }
 
 /** Adapt the native canvas context to the renderer's DOM-free drawing surface. */
-function pixelContext(
-  context: CanvasRenderingContext2D,
-): PixelCanvasContext {
+function pixelContext(context: CanvasRenderingContext2D): PixelCanvasContext {
   return {
     get fillStyle() {
       return context.fillStyle as string;
@@ -196,8 +192,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     this.frontlineWorld = advanceFrontlineTick(this.frontlineWorld);
     const regiments = this.frontlineWorld.regiments.map((regiment) => ({
       ...regiment,
-      supply:
-        this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply(),
+      supply: this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply(),
     }));
     const advanced = advanceLivingWorld(this.livingWorld, regiments);
     this.livingWorld = advanced.world;
@@ -213,12 +208,13 @@ export class FrontlineProvinceOverlayController implements Controller {
   }
 
   private renderCurrentState(
-    regiments: readonly RegimentLike[] =
-      this.frontlineWorld?.regiments.map((regiment) => ({
-      ...regiment,
-      supply:
-        this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply(),
-    })) ?? [],
+    regiments: readonly RegimentLike[] = this.frontlineWorld?.regiments.map(
+      (regiment) => ({
+        ...regiment,
+        supply:
+          this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply(),
+      }),
+    ) ?? [],
   ): void {
     const context = this.context;
     const canvas = this.canvas;
