@@ -2,9 +2,10 @@
 import { createLowCountriesWorld } from "@frontline/core/FrontlineWorld";
 import { emptyStock } from "@frontline/core/living/Buildings";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
+import "../../src/client/components/FrontlineRegimentPanel";
+import type {
   FrontlineRegimentPanel,
-  type RegimentPanelCommand,
+  RegimentPanelCommand,
 } from "../../src/client/components/FrontlineRegimentPanel";
 
 describe("Frontline regiment command panel", () => {
