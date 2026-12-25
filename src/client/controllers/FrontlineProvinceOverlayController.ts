@@ -11,7 +11,6 @@ import {
   issueMoveOrder,
 } from "@frontline/core/FrontlineWorld";
 import { provinceAt } from "@frontline/core/Geography";
-import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import { emptyStock } from "@frontline/core/living/Buildings";
 import {
   advanceLivingWorld,
@@ -21,6 +20,7 @@ import { REGIMENT_REQUIREMENTS } from "@frontline/core/living/Logistics";
 import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
 import type { RegimentSupply } from "@frontline/core/living/Types";
 import { createLivingWorld } from "@frontline/core/living/World";
+import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import {
   drawFrontlineSnapshot,
   type PixelCanvasContext,
@@ -32,10 +32,7 @@ import {
   type RegimentPanelCommand,
 } from "../components/FrontlineRegimentPanel";
 import type { Controller } from "../Controller";
-import {
-  MapPrimaryClickEvent,
-  MapSecondaryClickEvent,
-} from "../InputHandler";
+import { MapPrimaryClickEvent, MapSecondaryClickEvent } from "../InputHandler";
 import { MapRenderer } from "../render/gl";
 import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
@@ -372,7 +369,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     );
     panel.regiment = regiment ?? null;
     panel.supply = regiment
-      ? this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply()
+      ? (this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply())
       : null;
     panel.moveMode = this.moveMode;
     panel.hidden = regiment === undefined;
@@ -384,9 +381,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     this.regimentPanel.requestUpdate();
   }
 
-  private handleRegimentPanelCommand(
-    command: RegimentPanelCommand,
-  ): void {
+  private handleRegimentPanelCommand(command: RegimentPanelCommand): void {
     const world = this.frontlineWorld;
     const regimentId = this.selectedRegimentId;
     if (
