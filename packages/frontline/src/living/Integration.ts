@@ -26,7 +26,10 @@ export interface RegimentLike {
   readonly organization: number;
   readonly readiness: number;
   readonly currentProvinceId: string;
-  readonly order: { readonly type: string };
+  readonly order: {
+    readonly type: string;
+    readonly route?: readonly string[];
+  };
   readonly supply: RegimentSupply;
 }
 
