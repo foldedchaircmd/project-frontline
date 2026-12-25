@@ -170,6 +170,18 @@ export class FrontlineProvinceOverlayController implements Controller {
       ]),
     );
     this.selectedRegimentId = null;
+
+    const canvas = document.createElement("canvas");
+    canvas.width = this.game.width();
+    canvas.height = this.game.height();
+    const context = canvas.getContext("2d");
+    if (!context) {
+      this.frontlineWorld = null;
+      this.livingWorld = null;
+      this.regimentSupplies.clear();
+      return () => undefined;
+    }
+
     this.unsubscribeMapClicks = [
       this.eventBus.on(MapPrimaryClickEvent, (event) =>
         this.onMapPrimaryClick(event),
@@ -178,12 +190,6 @@ export class FrontlineProvinceOverlayController implements Controller {
         this.onMapSecondaryClick(event),
       ),
     ];
-
-    const canvas = document.createElement("canvas");
-    canvas.width = this.game.width();
-    canvas.height = this.game.height();
-    const context = canvas.getContext("2d");
-    if (!context) return () => undefined;
 
     context.imageSmoothingEnabled = false;
     this.canvas = canvas;
