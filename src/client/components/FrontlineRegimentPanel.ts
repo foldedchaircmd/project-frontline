@@ -1,4 +1,4 @@
-import { html, LitElement, nothing } from "lit";
+import { css, html, LitElement, nothing } from "lit";
 import { customElement, property } from "lit/decorators.js";
 import type { Regiment } from "@frontline/core/FrontlineWorld";
 import type { RegimentSupply } from "@frontline/core/living/Types";
@@ -7,7 +7,7 @@ export type RegimentPanelCommand = "move" | "hold" | "defend" | "cancel";
 
 @customElement("frontline-regiment-panel")
 export class FrontlineRegimentPanel extends LitElement {
-  static styles = `
+  static styles = css`
     :host {
       position: fixed;
       top: 5.25rem;
@@ -265,7 +265,7 @@ export class FrontlineRegimentPanel extends LitElement {
         <p class="instruction">
           ${this.message ||
             (this.moveMode
-              ? "Move mode · right-click a friendly province to set or replace the route."
+              ? "Move mode · right-click or long-press a friendly province to set or replace the route."
               : "Select Move to issue a new destination order.")}
         </p>
       </aside>
