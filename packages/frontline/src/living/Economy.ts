@@ -315,34 +315,6 @@ function connectedNeighbours(
   );
 }
 
-/**
- * Advance one monthly economic period for every settlement: production,
- * upkeep, trade, population, prosperity, tier, specialization, housing and
- * autonomous construction.
- */
-export function advanceEconomyMonth(world: LivingWorld): LivingWorld {
-  let settlements = world.settlements.map((settlement) => {
-    let next = produceResources(settlement);
-    next = consumeUpkeep(next);
-    next = tradeWithNeighbours(next);
-    next = updatePopulation(world, next);
-    next = updateProsperityAndTier(world, next);
-    const specialization = computeSpecialization(world, next);
-    next = { ...next, specialization };
-    next = updateHousing(next);
-    next = advanceConstruction(world, next);
-    return next;
-  });
-
-  settlements = applyPopulationMigration(world, settlements);
-
-  return {
-    ...world,
-    month: world.month + 1,
-    settlements,
-  };
-}
-
 function produceResources(settlement: SettlementState): SettlementState {
   const farms = familyLevel(settlement, "agriculture");
   const factories = familyLevel(settlement, "industry");
