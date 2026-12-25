@@ -3,9 +3,9 @@ import {
   advanceFrontlineTick,
   cancelRegimentOrder,
   createLowCountriesWorld,
+  frontLineContacts,
   issueDefendOrder,
   issueHoldOrder,
-  frontLineContacts,
   issueMoveOrder,
   provinceAt,
   setProvinceController,
@@ -139,7 +139,6 @@ describe("Frontline control and regimental movement", () => {
     );
   });
 });
-
 
 describe("regiment stance and order controls", () => {
   it("sets a regiment to hold and keeps that order across simulation ticks", () => {
