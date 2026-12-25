@@ -1438,7 +1438,11 @@ export class InputHandler {
       Math.abs(event.x - this.lastPointerDownX) +
       Math.abs(event.y - this.lastPointerDownY);
     if (dist < this.DRAG_THRESHOLD_PX) {
-      if (event.button === 0) {
+      if (
+        event.button === 0 &&
+        this.uiState.ghostStructure === null &&
+        !(event.pointerType === "touch" && this.suppressNextTap)
+      ) {
         const mapClick = new MapPrimaryClickEvent(
           event.clientX,
           event.clientY,
