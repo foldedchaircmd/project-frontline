@@ -386,6 +386,30 @@ describe("InputHandler AutoUpgrade", () => {
       expect(event.defaultPrevented).toBe(true);
     });
 
+    test("offers touch long-press context to map tools", () => {
+      inputHandler["lastPointerType"] = "touch";
+      const event = new MouseEvent("contextmenu", {
+        button: 0,
+        clientX: 150,
+        clientY: 250,
+        cancelable: true,
+      });
+      const received: MapSecondaryClickEvent[] = [];
+      eventBus.on(MapSecondaryClickEvent, (click) => {
+        click.handled = true;
+        received.push(click);
+      });
+      const contexts: ContextMenuEvent[] = [];
+      eventBus.on(ContextMenuEvent, (context) => contexts.push(context));
+
+      inputHandler["onContextMenu"](event);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]?.x).toBe(150);
+      expect(received[0]?.y).toBe(250);
+      expect(contexts).toHaveLength(0);
+    });
+
     test("does not treat a primary-click radial menu event as a secondary map click", () => {
       const received: MapSecondaryClickEvent[] = [];
       eventBus.on(MapSecondaryClickEvent, (click) => received.push(click));
