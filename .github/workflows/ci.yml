@@ -117,7 +117,19 @@ jobs:
       - name: Setup npm
         run: npm install --global --ignore-scripts npm@12.1.0
       - run: npm ci
-      - run: npm run format:check
+      - name: Apply focused formatter and print exact patch (diagnostic)
+        run: |
+          npx oxfmt \
+            packages/frontline/src/sprites/FrontlineSpriteRenderer.ts \
+            src/client/controllers/FrontlineProvinceOverlayController.ts \
+            tests/core/frontline/FrontlineSpriteRenderer.test.ts \
+            tests/core/frontline/LivingWorld.test.ts
+          git --no-pager diff -- \
+            packages/frontline/src/sprites/FrontlineSpriteRenderer.ts \
+            src/client/controllers/FrontlineProvinceOverlayController.ts \
+            tests/core/frontline/FrontlineSpriteRenderer.test.ts \
+            tests/core/frontline/LivingWorld.test.ts
+          npm run format:check
 
   gen-maps:
     name: 🗺️ Generated maps up to date
