@@ -1,6 +1,7 @@
 import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import {
   advanceEconomyMonth,
+  advanceLivingWorld,
   applyBilateralTrade,
   applyPopulationMigration,
   computeProsperityFactors,
@@ -134,7 +135,7 @@ describe("supply shipment lifecycle", () => {
         },
         {
           provinceId: destination.provinceId,
-          x: 1,
+          x: 30,
           y: 0,
           hasRail: false,
           isCoastal: false,
@@ -145,7 +146,7 @@ describe("supply shipment lifecycle", () => {
           fromProvinceId: source.provinceId,
           toProvinceId: destination.provinceId,
           mode: "road",
-          distance: 1,
+          distance: 30,
           capacity: 500,
           used: 0,
           disrupted: false,
@@ -185,6 +186,10 @@ describe("supply shipment lifecycle", () => {
     for (let tick = 0; tick < 13; tick++) {
       inTransit = advanceShipments(inTransit);
     }
+    expect(inTransit.shipments[0]?.delivered).toBe(false);
+    expect(inTransit.depots[0]?.stockpile.military).toBe(0);
+
+    inTransit = advanceShipments(advanceShipments(inTransit));
 
     const deliveredShipment = inTransit.shipments.find(
       (entry) => entry.id === shipment.id,
@@ -960,5 +965,84 @@ describe("route-based convoy movement", () => {
     const middleSnapshot = buildRenderSnapshot(afterFiveTicks, []);
     expect(middleSnapshot.convoys[0]?.x).toBe(10);
     expect(middleSnapshot.convoys[0]?.y).toBe(0);
+  });
+});
+
+
+describe("autonomous shipment rerouting", () => {
+  it("reroutes a disrupted convoy on the next living-world tick", () => {
+    const initial = createLivingWorld();
+    const origin = initial.settlements[0];
+    const relay = initial.settlements[1];
+    const destination = initial.settlements[2];
+    if (!origin || !relay || !destination) {
+      throw new Error("Expected three starting settlements.");
+    }
+
+    const shipment: SupplyShipment = {
+      id: "autonomous-reroute-regression",
+      mode: "truck",
+      nationId: origin.nationId,
+      fromSettlementId: origin.id,
+      toSettlementId: destination.id,
+      cargo: emptyStock(),
+      route: [origin.provinceId, destination.provinceId],
+      routeIndex: 0,
+      progress: 0.6,
+      totalProgress: 0.6,
+      capacity: 120,
+      disrupted: true,
+      delivered: false,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      shipments: [shipment],
+      network: {
+        ...initial.network,
+        edges: [
+          {
+            fromProvinceId: origin.provinceId,
+            toProvinceId: destination.provinceId,
+            mode: "road",
+            distance: 20,
+            capacity: 100,
+            used: 0,
+            disrupted: true,
+          },
+          {
+            fromProvinceId: origin.provinceId,
+            toProvinceId: relay.provinceId,
+            mode: "road",
+            distance: 10,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+          {
+            fromProvinceId: relay.provinceId,
+            toProvinceId: destination.provinceId,
+            mode: "road",
+            distance: 10,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+
+    const result = advanceLivingWorld(world, []);
+    const rerouted = result.world.shipments.find(
+      (entry) => entry.id === shipment.id,
+    );
+    expect(rerouted?.route).toEqual([
+      origin.provinceId,
+      relay.provinceId,
+      destination.provinceId,
+    ]);
+    expect(rerouted?.disrupted).toBe(false);
+    expect(rerouted?.routeIndex).toBe(0);
+    expect(rerouted?.progress).toBe(0);
+    expect(rerouted?.totalProgress).toBe(0);
   });
 });
