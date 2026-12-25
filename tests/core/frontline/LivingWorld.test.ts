@@ -7,6 +7,7 @@ import {
 import {
   advanceShipments,
   consumeRegimentSupplies,
+  findRoute,
   planSupplyShipments,
   rerouteShipment,
 } from "@frontline/core/living/Logistics";
@@ -394,5 +395,51 @@ describe("shipment rerouting", () => {
     expect(result?.routeIndex).toBe(0);
     expect(result?.progress).toBe(0);
     expect(result?.totalProgress).toBe(0);
+  });
+});
+
+
+describe("transport route selection", () => {
+  it("selects the lowest-distance route rather than the fewest edges", () => {
+    const initial = createLivingWorld();
+    const network: TransportNetwork = {
+      ...initial.network,
+      nodes: [
+        { provinceId: "A", x: 0, y: 0, hasRail: false, isCoastal: false },
+        { provinceId: "B", x: 100, y: 0, hasRail: false, isCoastal: false },
+        { provinceId: "C", x: 1, y: 0, hasRail: false, isCoastal: false },
+      ],
+      edges: [
+        {
+          fromProvinceId: "A",
+          toProvinceId: "B",
+          mode: "road",
+          distance: 100,
+          capacity: 100,
+          used: 0,
+          disrupted: false,
+        },
+        {
+          fromProvinceId: "A",
+          toProvinceId: "C",
+          mode: "road",
+          distance: 1,
+          capacity: 100,
+          used: 0,
+          disrupted: false,
+        },
+        {
+          fromProvinceId: "C",
+          toProvinceId: "B",
+          mode: "road",
+          distance: 1,
+          capacity: 100,
+          used: 0,
+          disrupted: false,
+        },
+      ],
+    };
+
+    expect(findRoute(network, "A", "B", "road")).toEqual(["A", "C", "B"]);
   });
 });
