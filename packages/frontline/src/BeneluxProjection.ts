@@ -90,12 +90,10 @@ export function unprojectBeneluxCoordinate(
 
   return {
     longitude:
-      (normalizedX * GEO_TO_Y.latitude -
-        GEO_TO_X.latitude * normalizedY) /
+      (normalizedX * GEO_TO_Y.latitude - GEO_TO_X.latitude * normalizedY) /
       determinant,
     latitude:
-      (GEO_TO_X.longitude * normalizedY -
-        GEO_TO_Y.longitude * normalizedX) /
+      (GEO_TO_X.longitude * normalizedY - GEO_TO_Y.longitude * normalizedX) /
       determinant,
   };
 }
