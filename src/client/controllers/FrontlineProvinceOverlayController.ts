@@ -235,6 +235,7 @@ export class FrontlineProvinceOverlayController implements Controller {
   tick(): void {
     if (
       this.disposed ||
+      this.game.inSpawnPhase() ||
       !this.frontlineWorld ||
       !this.livingWorld ||
       !this.context
@@ -388,7 +389,14 @@ export class FrontlineProvinceOverlayController implements Controller {
   ): void {
     const world = this.frontlineWorld;
     const regimentId = this.selectedRegimentId;
-    if (!world || !regimentId || this.disposed) return;
+    if (
+      !world ||
+      !regimentId ||
+      this.disposed ||
+      this.game.inSpawnPhase()
+    ) {
+      return;
+    }
 
     switch (command) {
       case "move":
