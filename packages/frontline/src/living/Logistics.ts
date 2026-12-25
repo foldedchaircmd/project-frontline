@@ -218,10 +218,15 @@ export function advanceShipments(world: LivingWorld): LivingWorld {
           0,
           remainingDistance - distanceToNextProvince,
         );
+        // Avoid carrying floating-point dust onto the next route leg.
+        if (remainingDistance <= 1e-9) remainingDistance = 0;
         routeIndex++;
         legProgress = 0;
       } else {
-        legProgress += remainingDistance / legDistance;
+        legProgress = Math.min(
+          1,
+          legProgress + remainingDistance / legDistance,
+        );
         remainingDistance = 0;
       }
     }
