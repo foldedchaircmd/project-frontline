@@ -32,6 +32,8 @@ export class MapLayerPass {
 
   /** CPU-side copy of the destroyed mask for context-restore re-uploads. */
   private destroyedData: Uint8Array;
+  private readonly imageWidth: number;
+  private readonly imageHeight: number;
   private _visible = true;
   private _alpha = 1.0;
 
@@ -48,6 +50,8 @@ export class MapLayerPass {
     /** Whether the layer is destroyed by nukes. */
     private nukeable: boolean,
   ) {
+    this.imageWidth = image.width;
+    this.imageHeight = image.height;
     this.program = createProgram(
       gl,
       shaderSrc(layerVertSrc, { MAP_W: mapW, MAP_H: mapH }),
@@ -109,6 +113,34 @@ export class MapLayerPass {
   // ------------------------------------------------------------------
   // Public API
   // ------------------------------------------------------------------
+
+  /**
+   * Replace the pixels without rebuilding the shader, VAO or destroyed mask.
+   * Returns false if the bitmap dimensions changed and the pass must be rebuilt.
+   */
+  updateImage(image: ImageBitmap): boolean {
+    if (
+      image.width !== this.imageWidth ||
+      image.height !== this.imageHeight
+    ) {
+      return false;
+    }
+
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.layerTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(
+      gl.TEXTURE_2D,
+      0,
+      0,
+      0,
+      gl.RGBA,
+      gl.UNSIGNED_BYTE,
+      image,
+    );
+    gl.generateMipmap(gl.TEXTURE_2D);
+    return true;
+  }
 
   /** Show/hide this layer (driven by graphics settings). */
   setVisible(visible: boolean): void {
