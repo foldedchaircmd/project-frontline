@@ -1,0 +1,431 @@
+import {
+  addResources,
+  emptyStock,
+  setResource,
+  subtractCost,
+} from "./Buildings";
+import type {
+  LivingWorld,
+  NetworkEdge,
+  ResourceStock,
+  ResourceType,
+  SettlementState,
+  SupplyDepot,
+  SupplyShipment,
+  TransportNetwork,
+} from "./Types";
+
+type RouteMode = "road" | "rail";
+type VehicleMode = "truck" | "train";
+
+function vehicleForRoute(mode: RouteMode): VehicleMode {
+  return mode === "rail" ? "train" : "truck";
+}
+
+function capacityFor(mode: VehicleMode): number {
+  return mode === "train" ? TRAIN_CAPACITY : TRUCK_CAPACITY;
+}
+
+const TRUCK_CAPACITY = 120;
+const TRAIN_CAPACITY = 400;
+const TRUCK_SPEED = 0.08;
+const TRAIN_SPEED = 0.05;
+
+const MILITARY_ORDER: readonly ResourceType[] = [
+  "military",
+  "fuel",
+  "food",
+  "medical",
+  "materials",
+  "industrial",
+];
+
+/**
+ * Find the shortest route through the transport network between two
+ * settlements, considering only non-disrupted edges of the requested mode.
+ * Returns the province-id path (origin first, destination last), or null.
+ */
+export function findRoute(
+  network: TransportNetwork,
+  fromProvinceId: string,
+  toProvinceId: string,
+  mode: "road" | "rail" = "road",
+): readonly string[] | null {
+  if (fromProvinceId === toProvinceId) return [fromProvinceId];
+  const adjacency = new Map<string, string[]>();
+  for (const edge of network.edges) {
+    if (edge.disrupted) continue;
+    if (mode === "rail" && edge.mode !== "rail") continue;
+    pushAdjacency(adjacency, edge.fromProvinceId, edge.toProvinceId);
+    pushAdjacency(adjacency, edge.toProvinceId, edge.fromProvinceId);
+  }
+
+  const queue = [fromProvinceId];
+  const previous = new Map<string, string | null>([[fromProvinceId, null]]);
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const current = queue[cursor]!;
+    if (current === toProvinceId) break;
+    const neighbours = (adjacency.get(current) ?? []).slice().sort();
+    for (const neighbour of neighbours) {
+      if (previous.has(neighbour)) continue;
+      previous.set(neighbour, current);
+      queue.push(neighbour);
+    }
+  }
+
+  if (!previous.has(toProvinceId)) return null;
+  const route: string[] = [];
+  let current: string | null = toProvinceId;
+  while (current !== null) {
+    route.push(current);
+    current = previous.get(current) ?? null;
+  }
+  return route.reverse();
+}
+
+function pushAdjacency(
+  map: Map<string, string[]>,
+  from: string,
+  to: string,
+): void {
+  const list = map.get(from) ?? [];
+  list.push(to);
+  map.set(from, list);
+}
+
+/** Advance every active shipment one logistics tick along its route. */
+export function advanceShipments(world: LivingWorld): LivingWorld {
+  let settlements = world.settlements;
+  const shipments = world.shipments.map((shipment) => {
+    if (shipment.delivered || shipment.disrupted) return shipment;
+
+    const speed = shipment.mode === "train" ? TRAIN_SPEED : TRUCK_SPEED;
+    const nextProgress = Math.min(1, shipment.progress + speed);
+
+    // Arrive: deliver cargo into the destination settlement's stockpile.
+    if (nextProgress >= 1) {
+      settlements = settlements.map((s) =>
+        s.id === shipment.toSettlementId
+          ? {
+              ...s,
+              resources: addResources(s.resources, shipment.cargo),
+              foodStock: s.foodStock + shipment.cargo.food,
+            }
+          : s,
+      );
+      return { ...shipment, progress: 1, totalProgress: 1, delivered: true };
+    }
+    return { ...shipment, progress: nextProgress, totalProgress: nextProgress };
+  });
+
+  return { ...world, settlements, shipments };
+}
+
+/**
+ * The autonomous logistics planner: top up depots from their settlements and
+ * create new shipments where forward demand exceeds local stock. Cargo comes
+ * from real stockpiles; nothing is created from nothing.
+ */
+export function planSupplyShipments(world: LivingWorld): LivingWorld {
+  let nextWorld = world;
+  let newShipments = [...world.shipments];
+  const activeBySettlement = new Map<string, number>();
+
+  for (const shipment of world.shipments) {
+    if (shipment.delivered || shipment.disrupted) continue;
+    activeBySettlement.set(
+      shipment.fromSettlementId,
+      (activeBySettlement.get(shipment.fromSettlementId) ?? 0) + 1,
+    );
+  }
+
+  for (const depot of world.depots) {
+    const settlement = world.settlements.find(
+      (s) => s.id === depot.settlementId,
+    );
+    if (!settlement) continue;
+
+    const demand = demandForDepot(depot);
+    const shortfall = demand - totalStock(depot.stockpile);
+    if (shortfall <= 0) continue;
+    if ((activeBySettlement.get(depot.settlementId) ?? 0) >= 2) continue;
+
+    const source = findSource(nextWorld, depot, settlement);
+    if (!source) continue;
+
+    const mode = chooseMode(
+      nextWorld.network,
+      source.provinceId,
+      depot.provinceId,
+    );
+    const route = findRoute(
+      nextWorld.network,
+      source.provinceId,
+      depot.provinceId,
+      mode,
+    );
+    if (!route) continue;
+
+    const vehicle = vehicleForRoute(mode);
+    const capacity = capacityFor(vehicle);
+    const cargo = buildCargo(source, shortfall, capacity);
+    if (totalStock(cargo) <= 0) continue;
+
+    const shipment: SupplyShipment = {
+      id: `ship-${depot.id}-${world.month}-${world.tick}-${newShipments.length}`,
+      mode: vehicle,
+      nationId: depot.nationId,
+      fromSettlementId: source.id,
+      toSettlementId: depot.settlementId,
+      cargo,
+      route,
+      routeIndex: 0,
+      progress: 0,
+      totalProgress: 0,
+      capacity,
+      disrupted: false,
+      delivered: false,
+    };
+
+    const updatedSource = {
+      ...source,
+      resources: subtractCost(source.resources, cargo),
+      foodStock: Math.max(0, source.foodStock - cargo.food),
+    };
+    nextWorld = {
+      ...nextWorld,
+      settlements: nextWorld.settlements.map((s) =>
+        s.id === source.id ? updatedSource : s,
+      ),
+      depots: nextWorld.depots.map((d) =>
+        d.id === depot.id
+          ? { ...d, stockpile: addResources(d.stockpile, cargo) }
+          : d,
+      ),
+    };
+    newShipments = [...newShipments, shipment];
+  }
+
+  return { ...nextWorld, shipments: newShipments };
+}
+
+function demandForDepot(depot: SupplyDepot): number {
+  return depot.level * 100 + depot.throughput;
+}
+
+function findSource(
+  world: LivingWorld,
+  depot: SupplyDepot,
+  settlement: SettlementState,
+): SettlementState | null {
+  const own = world.settlements.find((s) => s.id === depot.settlementId);
+  if (own && totalStock(own.resources) > 100) return own;
+  const connected = world.settlements
+    .filter((s) =>
+      world.network.edges.some(
+        (edge) =>
+          (edge.fromProvinceId === settlement.provinceId &&
+            edge.toProvinceId === s.provinceId) ||
+          (edge.toProvinceId === settlement.provinceId &&
+            edge.fromProvinceId === s.provinceId),
+      ),
+    )
+    .sort((a, b) => totalStock(b.resources) - totalStock(a.resources));
+  return connected[0] ?? null;
+}
+
+function chooseMode(
+  network: TransportNetwork,
+  fromProvinceId: string,
+  toProvinceId: string,
+): "road" | "rail" {
+  if (findRoute(network, fromProvinceId, toProvinceId, "rail")) return "rail";
+  return "road";
+}
+
+function buildCargo(
+  source: SettlementState,
+  shortfall: number,
+  capacity: number,
+): ResourceStock {
+  const budget = Math.min(capacity, shortfall);
+  let cargo: ResourceStock = emptyStock();
+  let used = 0;
+  for (const type of MILITARY_ORDER) {
+    const amount = Math.min(source.resources[type], budget - used);
+    if (amount > 0) {
+      cargo = setResource(cargo, type, amount);
+      used += amount;
+    }
+  }
+  return cargo;
+}
+
+function totalStock(stock: ResourceStock): number {
+  return Object.values(stock).reduce((sum, value) => sum + value, 0);
+}
+
+/**
+ * Disrupt a route (e.g. a destroyed bridge, enemy control). Affected
+ * shipments are marked disrupted; they preserve their cargo and do not
+ * deliver. The route is recalculated on the next logistics pass.
+ */
+export function disruptRoute(
+  world: LivingWorld,
+  fromProvinceId: string,
+  toProvinceId: string,
+): LivingWorld {
+  const edges: NetworkEdge[] = world.network.edges.map((edge) =>
+    (edge.fromProvinceId === fromProvinceId &&
+      edge.toProvinceId === toProvinceId) ||
+    (edge.fromProvinceId === toProvinceId &&
+      edge.toProvinceId === fromProvinceId)
+      ? { ...edge, disrupted: true }
+      : edge,
+  );
+  const shipments = world.shipments.map((shipment) => {
+    if (shipment.delivered) return shipment;
+    const usesEdge = shipment.route.some(
+      (provinceId, index) =>
+        index < shipment.route.length - 1 &&
+        ((shipment.route[index + 1] === fromProvinceId &&
+          provinceId === toProvinceId) ||
+          (shipment.route[index + 1] === toProvinceId &&
+            provinceId === fromProvinceId)),
+    );
+    return usesEdge ? { ...shipment, disrupted: true } : shipment;
+  });
+  return {
+    ...world,
+    network: { ...world.network, edges },
+    shipments,
+  };
+}
+
+/** Re-route a disrupted shipment along a new path, or leave it disrupted. */
+export function rerouteShipment(
+  world: LivingWorld,
+  shipmentId: string,
+): LivingWorld {
+  const shipment = world.shipments.find((s) => s.id === shipmentId);
+  if (!shipment || shipment.delivered || !shipment.disrupted) return world;
+  const from = world.settlements.find(
+    (s) => s.id === shipment.fromSettlementId,
+  );
+  const to = world.settlements.find((s) => s.id === shipment.toSettlementId);
+  if (!from || !to) return world;
+
+  const routeMode = shipment.mode === "train" ? "rail" : "road";
+  const route = findRoute(
+    world.network,
+    from.provinceId,
+    to.provinceId,
+    routeMode,
+  );
+  if (!route) return world;
+
+  return {
+    ...world,
+    shipments: world.shipments.map((s) =>
+      s.id === shipmentId ? { ...s, route, disrupted: false } : s,
+    ),
+  };
+}
+
+/** Restore a disrupted edge. */
+export function restoreRoute(
+  world: LivingWorld,
+  fromProvinceId: string,
+  toProvinceId: string,
+): LivingWorld {
+  const edges = world.network.edges.map((edge) =>
+    (edge.fromProvinceId === fromProvinceId &&
+      edge.toProvinceId === toProvinceId) ||
+    (edge.fromProvinceId === toProvinceId &&
+      edge.toProvinceId === fromProvinceId)
+      ? { ...edge, disrupted: false }
+      : edge,
+  );
+  return { ...world, network: { ...world.network, edges } };
+}
+
+/** A regiment's supply consumption for one tick. */
+export const REGIMENT_REQUIREMENTS: ResourceStock = {
+  food: 5,
+  materials: 1,
+  industrial: 1,
+  fuel: 3,
+  military: 6,
+  medical: 2,
+};
+
+/**
+ * Consume supplies for a regiment at its province, drawing from the local
+ * settlement/depot. Returns the updated world, the updated supplies, and a
+ * shortage flag. Cargo is conserved: carried supplies are consumed first,
+ * then the local pool.
+ */
+export function consumeRegimentSupplies(
+  world: LivingWorld,
+  provinceId: string,
+  supplies: ResourceStock,
+): { world: LivingWorld; supplies: ResourceStock; shortage: boolean } {
+  const depot = world.depots.find((d) => d.provinceId === provinceId);
+  const settlement = world.settlements.find((s) => s.provinceId === provinceId);
+
+  let current = { ...supplies };
+  let nextDepot = depot;
+  let nextSettlement = settlement;
+  let shortage = false;
+
+  for (const type of Object.keys(REGIMENT_REQUIREMENTS) as ResourceType[]) {
+    const needed = REGIMENT_REQUIREMENTS[type];
+    const pool =
+      (nextDepot ? nextDepot.stockpile[type] : 0) +
+      (nextSettlement ? nextSettlement.resources[type] : 0);
+    const available = current[type] + pool;
+    if (available < needed) {
+      shortage = true;
+      current = setResource(current, type, current[type] - needed);
+    } else {
+      const fromCarried = Math.min(current[type], needed);
+      const fromPool = needed - fromCarried;
+      current = setResource(current, type, current[type] - fromCarried);
+      if (fromPool > 0) {
+        if (nextDepot) {
+          nextDepot = {
+            ...nextDepot,
+            stockpile: setResource(
+              nextDepot.stockpile,
+              type,
+              nextDepot.stockpile[type] - fromPool,
+            ),
+          };
+        } else if (nextSettlement) {
+          nextSettlement = {
+            ...nextSettlement,
+            resources: setResource(
+              nextSettlement.resources,
+              type,
+              nextSettlement.resources[type] - fromPool,
+            ),
+          };
+        }
+      }
+    }
+  }
+
+  const nextWorld: LivingWorld = {
+    ...world,
+    depots: nextDepot
+      ? world.depots.map((d) => (d.id === nextDepot!.id ? nextDepot! : d))
+      : world.depots,
+    settlements: nextSettlement
+      ? world.settlements.map((s) =>
+          s.id === nextSettlement!.id ? nextSettlement! : s,
+        )
+      : world.settlements,
+  };
+
+  return { world: nextWorld, supplies: current, shortage };
+}
