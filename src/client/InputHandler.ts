@@ -1689,7 +1689,9 @@ export class InputHandler {
       this.eventBus.emit(new UnitSelectionEvent(null, false));
       return;
     }
-    if (event.button === 2) {
+    // Touch long-press is the mobile equivalent of a secondary map click.
+    // Ordinary touch taps do not emit contextmenu and remain on the normal path.
+    if (event.button === 2 || this.lastPointerType === "touch") {
       const mapClick = new MapSecondaryClickEvent(
         event.clientX,
         event.clientY,
