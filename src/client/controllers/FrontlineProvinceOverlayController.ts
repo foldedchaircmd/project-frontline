@@ -27,7 +27,10 @@ import {
 } from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import { Cell, GameMapType } from "@openfront/engine-api/game/GameTypes";
 import { EventBus } from "@openfront/shared/EventBus";
-import { FrontlineRegimentPanel, type RegimentPanelCommand } from "../components/FrontlineRegimentPanel";
+import {
+  FrontlineRegimentPanel,
+  type RegimentPanelCommand,
+} from "../components/FrontlineRegimentPanel";
 import type { Controller } from "../Controller";
 import {
   MapPrimaryClickEvent,
