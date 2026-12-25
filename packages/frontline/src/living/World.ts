@@ -28,7 +28,10 @@ interface SettlementSeed {
   readonly latitude: number;
   readonly population: number;
   readonly tier: 0 | 1 | 2 | 3 | 4;
-  readonly buildings: readonly { readonly typeId: string; readonly level: number }[];
+  readonly buildings: readonly {
+    readonly typeId: string;
+    readonly level: number;
+  }[];
   readonly isCoastal: boolean;
   readonly hasRail: boolean;
 }
@@ -513,17 +516,6 @@ const SETTLEMENT_SEEDS: readonly SettlementSeed[] = [
     hasRail: false,
   },
 ];
-
-function emptyResourceStock(): ResourceStock {
-  return {
-    food: 0,
-    materials: 0,
-    industrial: 0,
-    fuel: 0,
-    military: 0,
-    medical: 0,
-  };
-}
 
 function centroidOf(province: ProvinceDefinition): {
   longitude: number;
