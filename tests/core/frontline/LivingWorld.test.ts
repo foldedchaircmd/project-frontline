@@ -443,3 +443,69 @@ describe("transport route selection", () => {
     expect(findRoute(network, "A", "B", "road")).toEqual(["A", "C", "B"]);
   });
 });
+
+
+describe("national supply source restrictions", () => {
+  it("does not requisition a neighbouring country's stock for a depot", () => {
+    const initial = createLivingWorld();
+    const destination = initial.settlements[0];
+    if (!destination) throw new Error("Expected a destination settlement.");
+    const foreign = initial.settlements.find(
+      (settlement) => settlement.nationId !== destination.nationId,
+    );
+    if (!foreign) throw new Error("Expected a neighbouring nation's settlement.");
+    const depot = initial.depots.find(
+      (entry) => entry.settlementId === destination.id,
+    );
+    if (!depot) throw new Error("Expected a depot at the destination.");
+
+    const foreignStock = setResource(emptyStock(), "military", 120);
+    const network: TransportNetwork = {
+      ...initial.network,
+      nodes: [
+        {
+          provinceId: foreign.provinceId,
+          x: 0,
+          y: 0,
+          hasRail: false,
+          isCoastal: false,
+        },
+        {
+          provinceId: destination.provinceId,
+          x: 1,
+          y: 0,
+          hasRail: false,
+          isCoastal: false,
+        },
+      ],
+      edges: [
+        {
+          fromProvinceId: foreign.provinceId,
+          toProvinceId: destination.provinceId,
+          mode: "road",
+          distance: 1,
+          capacity: 500,
+          used: 0,
+          disrupted: false,
+        },
+      ],
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [
+        { ...foreign, resources: foreignStock, foodStock: 0 },
+        { ...destination, resources: emptyStock(), foodStock: 0 },
+      ],
+      depots: [{ ...depot, stockpile: emptyStock() }],
+      shipments: [],
+      network,
+    };
+
+    const planned = planSupplyShipments(world);
+    expect(planned.shipments).toHaveLength(0);
+    expect(
+      planned.settlements.find((entry) => entry.id === foreign.id)?.resources
+        .military,
+    ).toBe(120);
+  });
+});
