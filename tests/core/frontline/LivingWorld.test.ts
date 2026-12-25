@@ -271,7 +271,6 @@ describe("population migration", () => {
     expect(afterMigration[1]?.population).toBeLessThan(
       afterNaturalGrowth[1]!.population,
     );
-
   });
 });
 
