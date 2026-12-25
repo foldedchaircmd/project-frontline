@@ -17,7 +17,7 @@ The earlier candidate `review/frontline-living-world-candidate-20261225` was bas
 
 This work descends from the published gameplay foundation. It preserves the OpenFront engine tree, province shading fix, Low Countries geography/scenario files, projection helpers, Frontline world model, overlay controller and existing geography/regiment tests.
 
-The existing regiment model supports deterministic friendly-province movement orders. In the live Benelux overlay, left-clicking a soldier marker selects that regiment and draws a gold selection frame. A real right-click on a friendly province issues a movement order along the shortest friendly-controlled route. Invalid/unfriendly destinations are not consumed by the Frontline tool, so the normal radial menu still opens.
+The existing regiment model supports deterministic friendly-province movement orders. In the live Benelux overlay, left-clicking a soldier marker selects that regiment and draws a gold selection frame. A real right-click on desktop, or a touch long-press on mobile, over a friendly province issues a movement order along the shortest friendly-controlled route. Invalid/unfriendly destinations are not consumed by the Frontline tool, so the normal radial menu still opens.
 
 ## Milestone 1 — living settlements and economy
 
@@ -59,7 +59,7 @@ The catalogue defines compact ASCII pixel-grid soldier poses, building sprites, 
 
 `src/client/controllers/FrontlineProvinceOverlayController.ts` is registered in `src/client/hud/GameRenderer.ts` for the Benelux map. It creates the Frontline regiment world and living world, advances the regiment and logistics/economy simulations on each game tick (10 Hz), builds a render snapshot and draws province borders, settlement buildings, regiments and convoys into the Frontline overlay.
 
-The full-map visual refresh is throttled to 5 Hz independently of the 10 Hz simulation. Primary and secondary map-click events are explicit and consumable: only a unit-marker click or a valid selected-regiment right-click is intercepted; ordinary clicks preserve the existing radial-menu flow. Build placement, suppressed touch taps, spawn phase and existing warship selection are kept separate. Bitmap creation is guarded by a revision token; stale bitmaps are closed, the previous accepted bitmap is closed after upload, and the controller clears/releases its bitmap on disposal.
+The full-map visual refresh is throttled to 5 Hz independently of the 10 Hz simulation. Primary and secondary map-click events are explicit and consumable: only a unit-marker click or a valid selected-regiment secondary click (right-click or touch long-press) is intercepted; ordinary clicks preserve the existing radial-menu flow. Build placement, suppressed touch taps, spawn phase and existing warship selection are kept separate. Bitmap creation is guarded by a revision token; stale bitmaps are closed, the previous accepted bitmap is closed after upload, and the controller clears/releases its bitmap on disposal.
 
 The GPU overlay pass now updates its existing texture in place for same-size frames. It no longer recreates the shader program, vertex array and texture on every visual refresh. It rebuilds the pass only for initial creation or a dimension change. The normal MapRenderer context-restoration path still recreates the pass from its retained bitmap.
 
