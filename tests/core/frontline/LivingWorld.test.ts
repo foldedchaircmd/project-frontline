@@ -37,9 +37,7 @@ describe("regiment supply accounting", () => {
     const prepared = {
       ...world,
       depots: world.depots.map((entry) =>
-        entry.id === depot.id
-          ? { ...entry, stockpile: depotStock }
-          : entry,
+        entry.id === depot.id ? { ...entry, stockpile: depotStock } : entry,
       ),
       settlements: world.settlements.map((entry) =>
         entry.id === settlement.id
@@ -106,7 +104,6 @@ describe("regiment supply accounting", () => {
     expect(updatedDepot?.stockpile.food).toBeGreaterThanOrEqual(0);
   });
 });
-
 
 describe("supply shipment lifecycle", () => {
   it("keeps cargo in transit and credits the depot only on arrival", () => {
@@ -202,79 +199,75 @@ describe("supply shipment lifecycle", () => {
   });
 });
 
-
 describe("population migration", () => {
-  it(
-    "moves residents between connected settlements without duplication",
-    () => {
-      const initial = createLivingWorld();
-      const first = initial.settlements[0];
-      const second = initial.settlements[1];
-      if (!first || !second) {
-        throw new Error("Expected two starting settlements.");
-      }
+  it("moves residents between connected settlements without duplication", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const second = initial.settlements[1];
+    if (!first || !second) {
+      throw new Error("Expected two starting settlements.");
+    }
 
-      const prosperous = {
-        ...first,
-        population: 10000,
-        foodStock: 100000,
-        housingCapacity: 20000,
-        prosperity: 100,
-      };
-      const struggling = {
-        ...second,
-        population: 5000,
-        foodStock: 100000,
-        housingCapacity: 10000,
-        prosperity: 0,
-      };
-      const edge = {
-        fromProvinceId: prosperous.provinceId,
-        toProvinceId: struggling.provinceId,
-        mode: "road" as const,
-        distance: 1,
-        capacity: 500,
-        used: 0,
-        disrupted: false,
-      };
-      const connectedNetwork: TransportNetwork = {
-        ...initial.network,
-        edges: [edge],
-      };
-      const connectedWorld: LivingWorld = {
-        ...initial,
-        settlements: [prosperous, struggling],
-        network: connectedNetwork,
-      };
+    const prosperous = {
+      ...first,
+      population: 10000,
+      foodStock: 100000,
+      housingCapacity: 20000,
+      prosperity: 100,
+    };
+    const struggling = {
+      ...second,
+      population: 5000,
+      foodStock: 100000,
+      housingCapacity: 10000,
+      prosperity: 0,
+    };
+    const edge = {
+      fromProvinceId: prosperous.provinceId,
+      toProvinceId: struggling.provinceId,
+      mode: "road" as const,
+      distance: 1,
+      capacity: 500,
+      used: 0,
+      disrupted: false,
+    };
+    const connectedNetwork: TransportNetwork = {
+      ...initial.network,
+      edges: [edge],
+    };
+    const connectedWorld: LivingWorld = {
+      ...initial,
+      settlements: [prosperous, struggling],
+      network: connectedNetwork,
+    };
 
-      const afterNaturalGrowth = [
-        updatePopulation(connectedWorld, prosperous),
-        updatePopulation(connectedWorld, struggling),
-      ];
-      const afterMigration = applyPopulationMigration(
-        connectedWorld,
-        afterNaturalGrowth,
-      );
-      const naturalTotal = afterNaturalGrowth.reduce(
-        (sum, settlement) => sum + settlement.population,
-        0,
-      );
-      const migratedTotal = afterMigration.reduce(
-        (sum, settlement) => sum + settlement.population,
-        0,
-      );
+    const afterNaturalGrowth = [
+      updatePopulation(connectedWorld, prosperous),
+      updatePopulation(connectedWorld, struggling),
+    ];
+    const afterMigration = applyPopulationMigration(
+      connectedWorld,
+      afterNaturalGrowth,
+    );
+    const naturalTotal = afterNaturalGrowth.reduce(
+      (sum, settlement) => sum + settlement.population,
+      0,
+    );
+    const migratedTotal = afterMigration.reduce(
+      (sum, settlement) => sum + settlement.population,
+      0,
+    );
 
-      expect(migratedTotal).toBe(naturalTotal);
-      expect(afterMigration[0]?.population).toBeGreaterThan(
-        afterNaturalGrowth[0]!.population,
-      );
-      expect(afterMigration[1]?.population).toBeLessThan(
-        afterNaturalGrowth[1]!.population,
-      );
-    },
-  );
+    expect(migratedTotal).toBe(naturalTotal);
+    expect(afterMigration[0]?.population).toBeGreaterThan(
+      afterNaturalGrowth[0]!.population,
+    );
+    expect(afterMigration[1]?.population).toBeLessThan(
+      afterNaturalGrowth[1]!.population,
+    );
+
+  });
 });
-
 
 describe("construction resource accounting", () => {
   it("charges reserved construction costs only once", () => {
@@ -322,7 +315,6 @@ describe("construction resource accounting", () => {
     expect(secondMonth.settlements[0]?.resources.materials).toBe(0);
   });
 });
-
 
 describe("shipment rerouting", () => {
   it("resets progress when a disrupted shipment is rerouted", () => {
@@ -403,7 +395,6 @@ describe("shipment rerouting", () => {
   });
 });
 
-
 describe("transport route selection", () => {
   it("selects the lowest-distance route rather than the fewest edges", () => {
     const initial = createLivingWorld();
@@ -448,7 +439,6 @@ describe("transport route selection", () => {
     expect(findRoute(network, "A", "B", "road")).toEqual(["A", "C", "B"]);
   });
 });
-
 
 describe("national supply source restrictions", () => {
   it("does not requisition a neighbouring country's stock for a depot", () => {
@@ -517,7 +507,6 @@ describe("national supply source restrictions", () => {
   });
 });
 
-
 describe("population migration across disrupted routes", () => {
   it("does not migrate over a disrupted transport connection", () => {
     const initial = createLivingWorld();
@@ -570,7 +559,6 @@ describe("population migration across disrupted routes", () => {
     expect(afterMigration[1]?.population).toBe(natural[1]?.population);
   });
 });
-
 
 describe("bilateral civilian trade", () => {
   it("trades food for materials without creating resources", () => {
@@ -650,14 +638,11 @@ describe("bilateral civilian trade", () => {
     expect(
       (updatedExporter?.resources.materials ?? 0) +
         (updatedImporter?.resources.materials ?? 0),
-    ).toBe(
-      exporter.resources.materials + importer.resources.materials,
-    );
+    ).toBe(exporter.resources.materials + importer.resources.materials);
     expect(updatedExporter?.tradeVolume).toBeGreaterThan(0);
     expect(updatedImporter?.tradeVolume).toBeGreaterThan(0);
   });
 });
-
 
 describe("trade-driven prosperity", () => {
   it("raises trade prosperity when realized trade increases", () => {
@@ -775,7 +760,6 @@ describe("trade-driven prosperity", () => {
     ).toBe(foreignImporter.resources.materials);
   });
 });
-
 
 describe("national population movement", () => {
   it("does not move residents across a national border", () => {
