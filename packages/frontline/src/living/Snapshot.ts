@@ -86,13 +86,23 @@ export function buildRenderSnapshot(
     },
   );
 
+  const nodeByProvince = new Map(
+    world.network.nodes.map((node) => [node.provinceId, node]),
+  );
   const renderRegiments: RenderRegiment[] = regiments.map((regiment) => {
-    const point = projectBeneluxCoordinate(
-      provinceLongitude(world, regiment.currentProvinceId),
-      provinceLatitude(world, regiment.currentProvinceId),
-      NATIVE_MAP_WIDTH,
-      NATIVE_MAP_HEIGHT,
+    const node = nodeByProvince.get(regiment.currentProvinceId);
+    const settlement = world.settlements.find(
+      (item) => item.provinceId === regiment.currentProvinceId,
     );
+    const fallback = settlement
+      ? projectBeneluxCoordinate(
+          settlement.longitude,
+          settlement.latitude,
+          NATIVE_MAP_WIDTH,
+          NATIVE_MAP_HEIGHT,
+        )
+      : { x: 0, y: 0 };
+    const point = node ?? fallback;
     return {
       id: regiment.id,
       nationId: regiment.nationId,
@@ -107,36 +117,48 @@ export function buildRenderSnapshot(
   const convoys: RenderConvoy[] = world.shipments
     .filter((shipment) => !shipment.delivered)
     .map((shipment) => {
+      const routeIndex = Math.min(
+        Math.max(0, shipment.routeIndex),
+        Math.max(0, shipment.route.length - 2),
+      );
+      const fromNode = nodeByProvince.get(shipment.route[routeIndex] ?? "");
+      const toNode = nodeByProvince.get(
+        shipment.route[routeIndex + 1] ?? "",
+      );
       const from = world.settlements.find(
-        (s) => s.id === shipment.fromSettlementId,
+        (settlement) => settlement.id === shipment.fromSettlementId,
       );
       const to = world.settlements.find(
-        (s) => s.id === shipment.toSettlementId,
+        (settlement) => settlement.id === shipment.toSettlementId,
       );
-      const fromPoint = from
-        ? projectBeneluxCoordinate(
-            from.longitude,
-            from.latitude,
-            NATIVE_MAP_WIDTH,
-            NATIVE_MAP_HEIGHT,
-          )
-        : { x: 0, y: 0 };
-      const toPoint = to
-        ? projectBeneluxCoordinate(
-            to.longitude,
-            to.latitude,
-            NATIVE_MAP_WIDTH,
-            NATIVE_MAP_HEIGHT,
-          )
-        : { x: 0, y: 0 };
-      const progress = shipment.progress;
+      const fromPoint =
+        fromNode ??
+        (from
+          ? projectBeneluxCoordinate(
+              from.longitude,
+              from.latitude,
+              NATIVE_MAP_WIDTH,
+              NATIVE_MAP_HEIGHT,
+            )
+          : { x: 0, y: 0 });
+      const toPoint =
+        toNode ??
+        (to
+          ? projectBeneluxCoordinate(
+              to.longitude,
+              to.latitude,
+              NATIVE_MAP_WIDTH,
+              NATIVE_MAP_HEIGHT,
+            )
+          : fromPoint);
+      const legProgress = Math.min(1, Math.max(0, shipment.progress));
       return {
         id: shipment.id,
         mode: shipment.mode,
         nationId: shipment.nationId,
-        x: fromPoint.x + (toPoint.x - fromPoint.x) * progress,
-        y: fromPoint.y + (toPoint.y - fromPoint.y) * progress,
-        progress,
+        x: fromPoint.x + (toPoint.x - fromPoint.x) * legProgress,
+        y: fromPoint.y + (toPoint.y - fromPoint.y) * legProgress,
+        progress: shipment.totalProgress,
         moving: !shipment.disrupted,
       };
     });
@@ -150,12 +172,3 @@ export function buildRenderSnapshot(
   };
 }
 
-function provinceLongitude(world: LivingWorld, provinceId: string): number {
-  const settlement = world.settlements.find((s) => s.provinceId === provinceId);
-  return settlement?.longitude ?? 4.35;
-}
-
-function provinceLatitude(world: LivingWorld, provinceId: string): number {
-  const settlement = world.settlements.find((s) => s.provinceId === provinceId);
-  return settlement?.latitude ?? 50.85;
-}
