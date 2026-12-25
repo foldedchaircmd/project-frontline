@@ -1218,7 +1218,6 @@ describe("integrated military supply path", () => {
   });
 });
 
-
 describe("multi-hop supply source selection", () => {
   it("draws stock from a same-nation settlement across multiple provinces", () => {
     const initial = createLivingWorld();
@@ -1317,8 +1316,6 @@ describe("multi-hop supply source selection", () => {
         (settlement) => settlement.id === remoteSource.id,
       )?.resources.military,
     ).toBe(0);
-    expect(
-      planned.depots[0]?.stockpile.military,
-    ).toBe(0);
+    expect(planned.depots[0]?.stockpile.military).toBe(0);
   });
 });
