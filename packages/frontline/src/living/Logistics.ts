@@ -379,40 +379,56 @@ export function consumeRegimentSupplies(
   let shortage = false;
 
   for (const type of Object.keys(REGIMENT_REQUIREMENTS) as ResourceType[]) {
-    const needed = REGIMENT_REQUIREMENTS[type];
-    const pool =
-      (nextDepot ? nextDepot.stockpile[type] : 0) +
-      (nextSettlement ? nextSettlement.resources[type] : 0);
-    const available = current[type] + pool;
-    if (available < needed) {
-      shortage = true;
-      current = setResource(current, type, current[type] - needed);
-    } else {
-      const fromCarried = Math.min(current[type], needed);
-      const fromPool = needed - fromCarried;
-      current = setResource(current, type, current[type] - fromCarried);
-      if (fromPool > 0) {
-        if (nextDepot) {
-          nextDepot = {
-            ...nextDepot,
-            stockpile: setResource(
-              nextDepot.stockpile,
-              type,
-              nextDepot.stockpile[type] - fromPool,
-            ),
-          };
-        } else if (nextSettlement) {
-          nextSettlement = {
-            ...nextSettlement,
-            resources: setResource(
-              nextSettlement.resources,
-              type,
-              nextSettlement.resources[type] - fromPool,
-            ),
-          };
-        }
+    let remaining = REGIMENT_REQUIREMENTS[type];
+
+    // Carried supplies are consumed first.
+    const carried = Math.min(Math.max(0, current[type]), remaining);
+    current = setResource(current, type, Math.max(0, current[type] - carried));
+    remaining -= carried;
+
+    // Then draw from the depot, without assuming it can cover the entire bill.
+    if (remaining > 0 && nextDepot) {
+      const depotAvailable = Math.max(0, nextDepot.stockpile[type]);
+      const fromDepot = Math.min(depotAvailable, remaining);
+      if (fromDepot > 0) {
+        nextDepot = {
+          ...nextDepot,
+          stockpile: setResource(
+            nextDepot.stockpile,
+            type,
+            depotAvailable - fromDepot,
+          ),
+        };
+        remaining -= fromDepot;
       }
     }
+
+    // Finally draw any remainder from the local settlement stockpile.
+    if (remaining > 0 && nextSettlement) {
+      const settlementAvailable = Math.max(
+        0,
+        nextSettlement.resources[type],
+      );
+      const fromSettlement = Math.min(settlementAvailable, remaining);
+      if (fromSettlement > 0) {
+        const resources = setResource(
+          nextSettlement.resources,
+          type,
+          settlementAvailable - fromSettlement,
+        );
+        nextSettlement = {
+          ...nextSettlement,
+          resources,
+          foodStock:
+            type === "food"
+              ? Math.max(0, nextSettlement.foodStock - fromSettlement)
+              : nextSettlement.foodStock,
+        };
+        remaining -= fromSettlement;
+      }
+    }
+
+    if (remaining > 0) shortage = true;
   }
 
   const nextWorld: LivingWorld = {
