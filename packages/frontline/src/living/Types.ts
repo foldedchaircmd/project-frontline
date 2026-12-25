@@ -172,12 +172,6 @@ export interface SettlementState {
   readonly hasRail: boolean;
   /** Months since the tier last changed; used to require sustained conditions. */
   readonly monthsAtTier: number;
-  /**
-   * Trade-neighbour settlement states, resolved by the world builder from the
-   * transport network. Read-only mirror used by the economic trade pass; the
-   * authoritative copy lives in the world's settlements array.
-   */
-  readonly _neighbours: readonly SettlementState[];
 }
 
 /** A supply depot (military storage + throughput) at a settlement. */
