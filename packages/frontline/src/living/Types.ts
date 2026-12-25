@@ -196,9 +196,11 @@ export interface SupplyShipment {
   readonly cargo: ResourceStock;
   /** Province-path route; index 0 is origin, last is destination. */
   readonly route: readonly string[];
+  /** Index of the province at the start of the current transport leg. */
   readonly routeIndex: number;
-  /** Progress 0-1 along the current leg. */
+  /** Progress 0-1 along the current leg, not the whole route. */
   readonly progress: number;
+  /** Distance-weighted progress 0-1 across the complete route. */
   readonly totalProgress: number;
   readonly capacity: number;
   readonly disrupted: boolean;
