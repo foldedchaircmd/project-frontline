@@ -1217,3 +1217,108 @@ describe("integrated military supply path", () => {
     expect(state.regiments[0]?.supply.sourceDepotId).toBe(originalDepot.id);
   });
 });
+
+
+describe("multi-hop supply source selection", () => {
+  it("draws stock from a same-nation settlement across multiple provinces", () => {
+    const initial = createLivingWorld();
+    const depot = initial.depots[0];
+    if (!depot) throw new Error("Expected a starting depot.");
+    const destination = initial.settlements.find(
+      (settlement) => settlement.id === depot.settlementId,
+    );
+    const source = initial.settlements.find(
+      (settlement) => settlement.id !== depot.settlementId,
+    );
+    if (!destination || !source) {
+      throw new Error("Expected two starting settlements.");
+    }
+
+    const remoteSource = {
+      ...source,
+      nationId: destination.nationId,
+      resources: setResource(emptyStock(), "military", 120),
+      foodStock: 0,
+    };
+    const localDestination = {
+      ...destination,
+      resources: emptyStock(),
+      foodStock: 0,
+    };
+    const relayProvinceId = "TEST-SUPPLY-RELAY";
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [remoteSource, localDestination],
+      depots: [
+        {
+          ...depot,
+          stockpile: emptyStock(),
+          capacity: 1000,
+        },
+      ],
+      shipments: [],
+      network: {
+        nodes: [
+          {
+            provinceId: remoteSource.provinceId,
+            x: 0,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+          {
+            provinceId: relayProvinceId,
+            x: 10,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+          {
+            provinceId: localDestination.provinceId,
+            x: 20,
+            y: 0,
+            hasRail: false,
+            isCoastal: false,
+          },
+        ],
+        edges: [
+          {
+            fromProvinceId: remoteSource.provinceId,
+            toProvinceId: relayProvinceId,
+            mode: "road",
+            distance: 10,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+          {
+            fromProvinceId: relayProvinceId,
+            toProvinceId: localDestination.provinceId,
+            mode: "road",
+            distance: 10,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+
+    const planned = planSupplyShipments(world);
+    const shipment = planned.shipments[0];
+
+    expect(shipment?.route).toEqual([
+      remoteSource.provinceId,
+      relayProvinceId,
+      localDestination.provinceId,
+    ]);
+    expect(
+      planned.settlements.find(
+        (settlement) => settlement.id === remoteSource.id,
+      )?.resources.military,
+    ).toBe(0);
+    expect(
+      planned.depots[0]?.stockpile.military,
+    ).toBe(0);
+  });
+});
