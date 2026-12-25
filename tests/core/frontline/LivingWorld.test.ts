@@ -7,11 +7,11 @@ describe("regiment supply accounting", () => {
   it("deducts a requirement across depot and settlement without going negative", () => {
     const world = createLivingWorld();
     const depot = world.depots[0];
-    expect(depot).toBeDefined();
+    if (!depot) throw new Error("Expected a starting supply depot.");
     const settlement = world.settlements.find(
       (entry) => entry.id === depot.settlementId,
     );
-    expect(settlement).toBeDefined();
+    if (!settlement) throw new Error("Expected the depot's settlement.");
 
     const depotStock = { ...emptyStock(), food: 2 };
     const settlementStock = { ...emptyStock(), food: 3 };
@@ -51,11 +51,11 @@ describe("regiment supply accounting", () => {
   it("consumes available stock without creating negative carried supplies on shortage", () => {
     const world = createLivingWorld();
     const depot = world.depots[0];
-    expect(depot).toBeDefined();
+    if (!depot) throw new Error("Expected a starting supply depot.");
     const settlement = world.settlements.find(
       (entry) => entry.id === depot.settlementId,
     );
-    expect(settlement).toBeDefined();
+    if (!settlement) throw new Error("Expected the depot's settlement.");
 
     const prepared = {
       ...world,
