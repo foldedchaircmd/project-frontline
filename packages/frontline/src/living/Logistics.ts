@@ -191,7 +191,9 @@ export function planSupplyShipments(world: LivingWorld): LivingWorld {
     if (totalStock(cargo) <= 0) continue;
 
     const shipment: SupplyShipment = {
-      id: `ship-${depot.id}-${world.month}-${world.tick}-${newShipments.length}`,
+      id: `ship-${depot.id}-${world.month}-${world.tick}-${
+        newShipments.length
+      }`,
       mode: vehicle,
       nationId: depot.nationId,
       fromSettlementId: source.id,
