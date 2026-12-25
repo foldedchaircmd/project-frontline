@@ -343,7 +343,16 @@ export function rerouteShipment(
   return {
     ...world,
     shipments: world.shipments.map((s) =>
-      s.id === shipmentId ? { ...s, route, disrupted: false } : s,
+      s.id === shipmentId
+        ? {
+            ...s,
+            route,
+            routeIndex: 0,
+            progress: 0,
+            totalProgress: 0,
+            disrupted: false,
+          }
+        : s,
     ),
   };
 }
