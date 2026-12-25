@@ -1,3 +1,4 @@
+import type { FrontlineRenderSnapshot } from "@frontline/core/living/Snapshot";
 import {
   drawFrontlineSnapshot,
   drawPixelSprite,
@@ -9,7 +10,6 @@ import {
   UNITS,
   VEHICLES,
 } from "@frontline/core/sprites/FrontlineSprites";
-import type { FrontlineRenderSnapshot } from "@frontline/core/living/Snapshot";
 import { describe, expect, it } from "vitest";
 
 class RecordingContext implements PixelCanvasContext {
@@ -109,14 +109,14 @@ describe("Frontline pixel renderer", () => {
     drawFrontlineSnapshot(context, snapshot, 1000, 1);
 
     expect(context.pixels.length).toBeGreaterThan(30);
-    expect(context.pixels.some((pixel) => pixel.x >= 90 && pixel.x <= 110)).toBe(
-      true,
-    );
-    expect(context.pixels.some((pixel) => pixel.x >= 280 && pixel.x <= 320)).toBe(
-      true,
-    );
-    expect(context.pixels.some((pixel) => pixel.x >= 490 && pixel.x <= 510)).toBe(
-      true,
-    );
+    expect(
+      context.pixels.some((pixel) => pixel.x >= 90 && pixel.x <= 110),
+    ).toBe(true);
+    expect(
+      context.pixels.some((pixel) => pixel.x >= 280 && pixel.x <= 320),
+    ).toBe(true);
+    expect(
+      context.pixels.some((pixel) => pixel.x >= 490 && pixel.x <= 510),
+    ).toBe(true);
   });
 });
