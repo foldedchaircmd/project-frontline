@@ -2,6 +2,7 @@ import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import {
   advanceEconomyMonth,
   applyBilateralTrade,
+  computeProsperityFactors,
   applyPopulationMigration,
   updatePopulation,
 } from "@frontline/core/living/Economy";
@@ -649,5 +650,123 @@ describe("bilateral civilian trade", () => {
     );
     expect(updatedExporter?.tradeVolume).toBeGreaterThan(0);
     expect(updatedImporter?.tradeVolume).toBeGreaterThan(0);
+  });
+});
+
+
+describe("trade-driven prosperity", () => {
+  it("raises the trade prosperity factor when actual trade volume increases", () => {
+    const world = createLivingWorld();
+    const settlement = world.settlements[0];
+    if (!settlement) throw new Error("Expected a starting settlement.");
+
+    const noTrade = computeProsperityFactors(world, {
+      ...settlement,
+      tradeVolume: 0,
+    });
+    const activeTrade = computeProsperityFactors(world, {
+      ...settlement,
+      tradeVolume: 10000,
+    });
+
+    expect(activeTrade.trade).toBeGreaterThan(noTrade.trade);
+  });
+
+  it("does not trade across national borders or over disrupted links", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const second = initial.settlements[1];
+    const foreign = initial.settlements.find(
+      (settlement) => settlement.nationId !== first?.nationId,
+    );
+    if (!first || !second || !foreign) {
+      throw new Error("Expected domestic and foreign settlements.");
+    }
+
+    const market = {
+      typeId: "market",
+      level: 2,
+      monthsRemaining: 0,
+      paused: false,
+    };
+    const exporter = {
+      ...first,
+      nationId: "belgium",
+      foodStock: 2000,
+      resources: {
+        ...emptyStock(),
+        food: 2000,
+      },
+      buildings: [market],
+      tradeVolume: 0,
+    };
+    const domesticImporter = {
+      ...second,
+      nationId: "belgium",
+      foodStock: 0,
+      resources: {
+        ...emptyStock(),
+        materials: 2000,
+      },
+      buildings: [market],
+      tradeVolume: 0,
+    };
+    const foreignImporter = {
+      ...foreign,
+      foodStock: 0,
+      resources: {
+        ...emptyStock(),
+        materials: 2000,
+      },
+      buildings: [market],
+      tradeVolume: 0,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      network: {
+        ...initial.network,
+        edges: [
+          {
+            fromProvinceId: exporter.provinceId,
+            toProvinceId: domesticImporter.provinceId,
+            mode: "road",
+            distance: 100,
+            capacity: 100,
+            used: 0,
+            disrupted: true,
+          },
+          {
+            fromProvinceId: exporter.provinceId,
+            toProvinceId: foreignImporter.provinceId,
+            mode: "road",
+            distance: 100,
+            capacity: 100,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+
+    const result = applyBilateralTrade(world, [
+      exporter,
+      domesticImporter,
+      foreignImporter,
+    ]);
+
+    expect(result.every((settlement) => settlement.tradeVolume === 0)).toBe(
+      true,
+    );
+    expect(
+      result.find((settlement) => settlement.id === exporter.id)?.foodStock,
+    ).toBe(exporter.foodStock);
+    expect(
+      result.find((settlement) => settlement.id === domesticImporter.id)
+        ?.foodStock,
+    ).toBe(domesticImporter.foodStock);
+    expect(
+      result.find((settlement) => settlement.id === foreignImporter.id)
+        ?.resources.materials,
+    ).toBe(foreignImporter.resources.materials);
   });
 });
