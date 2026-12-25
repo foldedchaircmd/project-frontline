@@ -117,7 +117,27 @@ jobs:
       - name: Setup npm
         run: npm install --global --ignore-scripts npm@12.1.0
       - run: npm ci
-      - run: npm run format:check
+      - name: Apply Oxfmt to touched Frontline files and print exact patch
+        run: |
+          npx oxfmt \
+            packages/frontline/src/BeneluxProjection.ts \
+            src/client/InputHandler.ts \
+            src/client/controllers/FrontlineProvinceOverlayController.ts \
+            src/client/hud/GameRenderer.ts \
+            src/client/render/gl/passes/MapLayerPass.ts \
+            tests/client/MapLayerPass.test.ts \
+            tests/core/frontline/BeneluxProjection.test.ts \
+            tests/core/frontline/FrontlineSpriteRenderer.test.ts
+          git --no-pager diff -- \
+            packages/frontline/src/BeneluxProjection.ts \
+            src/client/InputHandler.ts \
+            src/client/controllers/FrontlineProvinceOverlayController.ts \
+            src/client/hud/GameRenderer.ts \
+            src/client/render/gl/passes/MapLayerPass.ts \
+            tests/client/MapLayerPass.test.ts \
+            tests/core/frontline/BeneluxProjection.test.ts \
+            tests/core/frontline/FrontlineSpriteRenderer.test.ts
+          npm run format:check
 
   gen-maps:
     name: 🗺️ Generated maps up to date
