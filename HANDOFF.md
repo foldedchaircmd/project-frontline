@@ -7,8 +7,8 @@ Updated: 2026-12-25
 - Repository: `foldedchaircmd/project-frontline`
 - Gameplay foundation: `frontline/low-countries-province-core`
 - Foundation SHA: `3cef5cf3568ad9bb11cb30b75438de0da2e649a2`
-- Current source branch: `review/frontline-living-world-checks-20261225`
-- Current review: fresh draft PR pending CI
+- Current review branch: `review/frontline-living-world-route-final-20261225`
+- Current review: PR #17 (draft; current head awaiting CI)
 - Do not modify `main`, `engine/openfront-foundation`, `frontline/low-countries-province-core`, or PR #7.
 
 The earlier candidate `review/frontline-living-world-candidate-20261225` was based on the old standalone map project. It remains a recovery reference only and must not be used as the gameplay base.
