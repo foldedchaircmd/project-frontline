@@ -512,23 +512,16 @@ function advanceConstruction(
   let queue = settlement.constructionQueue;
   let resources: ResourceStock = { ...settlement.resources };
 
-  // Progress / complete queued projects.
+  // Project costs were reserved when the queue entry was created.
+  // Do not charge the escrowed commitment again on every construction month.
   for (const project of queue) {
     const type = buildingType(project.typeId);
     if (!type) continue;
-    if (!canAfford(resources, project.committed)) {
-      queue = queue.map((p) =>
-        p.id === project.id ? { ...p, paused: true } : p,
-      );
-      continue;
-    }
     const remaining = project.monthsRemaining - 1;
     if (remaining <= 0) {
       buildings = [...buildings, emptyBuilding(project.typeId, 0)];
-      resources = subtractCost(resources, project.committed);
       queue = queue.filter((p) => p.id !== project.id);
     } else {
-      resources = subtractCost(resources, project.committed);
       queue = queue.map((p) =>
         p.id === project.id
           ? { ...p, monthsRemaining: remaining, paused: false }
