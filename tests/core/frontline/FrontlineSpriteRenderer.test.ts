@@ -42,7 +42,9 @@ describe("Frontline pixel renderer", () => {
     expect(context.pixels.every((pixel) => pixel.width === 2)).toBe(true);
     expect(context.pixels.every((pixel) => pixel.height === 2)).toBe(true);
     expect(
-      context.pixels.every((pixel) => pixel.colour in FRONTLINE_PALETTE),
+      context.pixels.every((pixel) =>
+        Object.values(FRONTLINE_PALETTE).includes(pixel.colour),
+      ),
     ).toBe(true);
   });
 
