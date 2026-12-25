@@ -257,10 +257,10 @@ describe("population migration", () => {
     );
 
     expect(migratedTotal).toBe(naturalTotal);
-    expect(afterMigration[0]?.population).toBeLessThan(
+    expect(afterMigration[0]?.population).toBeGreaterThan(
       afterNaturalGrowth[0]!.population,
     );
-    expect(afterMigration[1]?.population).toBeGreaterThan(
+    expect(afterMigration[1]?.population).toBeLessThan(
       afterNaturalGrowth[1]!.population,
     );
   });
