@@ -692,30 +692,11 @@ export function createLivingWorld(): LivingWorld {
       isCoastal: seed.isCoastal,
       hasRail: seed.hasRail,
       monthsAtTier: 0,
-      _neighbours: [],
     };
   });
 
-  // Resolve trade neighbours from the network.
-  const byProvince = new Map(
-    settlements.map((settlement) => [settlement.provinceId, settlement]),
-  );
-  const withNeighbours = settlements.map((settlement) => {
-    const neighbours: SettlementState[] = [];
-    for (const edge of network.edges) {
-      if (edge.fromProvinceId === settlement.provinceId) {
-        const other = byProvince.get(edge.toProvinceId);
-        if (other) neighbours.push(other);
-      } else if (edge.toProvinceId === settlement.provinceId) {
-        const other = byProvince.get(edge.fromProvinceId);
-        if (other) neighbours.push(other);
-      }
-    }
-    return { ...settlement, _neighbours: neighbours };
-  });
-
   // Depots: one per major settlement with military or transport focus.
-  const depots: SupplyDepot[] = withNeighbours
+  const depots: SupplyDepot[] = settlements
     .filter(
       (settlement) =>
         settlement.tier >= 2 ||
@@ -747,12 +728,12 @@ export function createLivingWorld(): LivingWorld {
     scenarioId: LOW_COUNTRIES_SCENARIO.id,
     month: 0,
     tick: 0,
-    settlements: withNeighbours,
+    settlements,
     depots,
     shipments: [],
     network,
     policies: Object.fromEntries(
-      withNeighbours.map((settlement) => [settlement.id, "balanced" as const]),
+      settlements.map((settlement) => [settlement.id, "balanced" as const]),
     ),
   };
 }
