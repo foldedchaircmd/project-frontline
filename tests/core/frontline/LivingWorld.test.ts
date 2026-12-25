@@ -1,4 +1,5 @@
 import { createLivingWorld } from "@frontline/core/living/World";
+import { updatePopulation } from "@frontline/core/living/Economy";
 import {
   advanceShipments,
   consumeRegimentSupplies,
@@ -185,5 +186,73 @@ describe("supply shipment lifecycle", () => {
     expect(deliveredShipment?.delivered).toBe(true);
     expect(depotAfterArrival?.stockpile.military).toBe(120);
     expect(destinationAfterArrival?.resources.military).toBe(0);
+  });
+});
+
+
+describe("population migration", () => {
+  it("moves residents between connected settlements without creating or losing population", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const second = initial.settlements[1];
+    if (!first || !second) {
+      throw new Error("Expected two starting settlements.");
+    }
+
+    const prosperous = {
+      ...first,
+      population: 10000,
+      foodStock: 100000,
+      housingCapacity: 20000,
+      prosperity: 100,
+    };
+    const struggling = {
+      ...second,
+      population: 5000,
+      foodStock: 100000,
+      housingCapacity: 10000,
+      prosperity: 0,
+    };
+    const edge = {
+      fromProvinceId: prosperous.provinceId,
+      toProvinceId: struggling.provinceId,
+      mode: "road" as const,
+      distance: 1,
+      capacity: 500,
+      used: 0,
+      disrupted: false,
+    };
+    const connectedNetwork: TransportNetwork = {
+      ...initial.network,
+      edges: [edge],
+    };
+    const disconnectedNetwork: TransportNetwork = {
+      ...initial.network,
+      edges: [],
+    };
+    const connectedWorld: LivingWorld = {
+      ...initial,
+      settlements: [prosperous, struggling],
+      network: connectedNetwork,
+    };
+    const disconnectedWorld: LivingWorld = {
+      ...initial,
+      settlements: [prosperous, struggling],
+      network: disconnectedNetwork,
+    };
+
+    const connectedAfter = [
+      updatePopulation(connectedWorld, prosperous).population,
+      updatePopulation(connectedWorld, struggling).population,
+    ];
+    const disconnectedAfter = [
+      updatePopulation(disconnectedWorld, prosperous).population,
+      updatePopulation(disconnectedWorld, struggling).population,
+    ];
+    const migrationDelta =
+      connectedAfter.reduce((sum, value) => sum + value, 0) -
+      disconnectedAfter.reduce((sum, value) => sum + value, 0);
+
+    expect(migrationDelta).toBe(0);
   });
 });
