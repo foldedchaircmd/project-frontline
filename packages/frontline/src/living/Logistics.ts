@@ -59,7 +59,7 @@ export function findRoute(
   >();
   for (const edge of network.edges) {
     if (edge.disrupted) continue;
-    if (mode === "rail" && edge.mode !== "rail") continue;
+    if (edge.mode !== mode) continue;
     const distance =
       Number.isFinite(edge.distance) && edge.distance > 0
         ? edge.distance
