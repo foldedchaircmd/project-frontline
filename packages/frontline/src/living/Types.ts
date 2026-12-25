@@ -170,7 +170,7 @@ export interface SettlementState {
   readonly stability: number;
   readonly isCoastal: boolean;
   readonly hasRail: boolean;
-  /** Months since the tier last changed; used to require sustained conditions. */
+  /** Months since the tier last changed; requires sustained conditions. */
   readonly monthsAtTier: number;
 }
 
