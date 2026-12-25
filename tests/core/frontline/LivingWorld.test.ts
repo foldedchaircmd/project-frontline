@@ -1,12 +1,12 @@
 import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import {
   advanceEconomyMonth,
-  advanceLivingWorld,
   applyBilateralTrade,
   applyPopulationMigration,
   computeProsperityFactors,
   updatePopulation,
 } from "@frontline/core/living/Economy";
+import { advanceLivingWorld } from "@frontline/core/living/Integration";
 import {
   advanceShipments,
   consumeRegimentSupplies,
