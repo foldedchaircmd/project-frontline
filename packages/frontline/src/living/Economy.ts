@@ -595,6 +595,7 @@ function advanceConstruction(
   // Project costs were reserved when the queue entry was created.
   // Do not charge the escrowed commitment again on every construction month.
   for (const project of queue) {
+    if (project.paused) continue;
     const type = buildingType(project.typeId);
     if (!type) continue;
     const remaining = project.monthsRemaining - 1;
