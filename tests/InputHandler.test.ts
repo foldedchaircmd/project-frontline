@@ -23,6 +23,8 @@ import {
   MouseMoveEvent,
   MouseOverEvent,
   MouseUpEvent,
+  MapPrimaryClickEvent,
+  MapSecondaryClickEvent,
   RefreshGraphicsEvent,
   ShowChatMenuEvent,
   ShowEmojiMenuEvent,
@@ -310,6 +312,93 @@ describe("InputHandler AutoUpgrade", () => {
           y: 200.7,
         }),
       );
+    });
+  });
+
+  describe("Frontline map command clicks", () => {
+    test("offers left map clicks to tools before the radial menu", () => {
+      testSettings.leftClickOpensMenu = () => true;
+      const received: MapPrimaryClickEvent[] = [];
+      eventBus.on(MapPrimaryClickEvent, (event) => received.push(event));
+      const emittedTypes: string[] = [];
+      eventBus.on(ContextMenuEvent, () => emittedTypes.push("context"));
+      eventBus.on(MapPrimaryClickEvent, () => emittedTypes.push("primary"));
+
+      beginTrackedPointer(149, 249);
+      inputHandler["onPointerUp"](
+        new PointerEvent("pointerup", {
+          button: 0,
+          clientX: 150,
+          clientY: 250,
+          pointerId: 1,
+        }),
+      );
+
+      expect(received).toHaveLength(1);
+      expect(received[0]?.x).toBe(150);
+      expect(received[0]?.y).toBe(250);
+      expect(emittedTypes).toEqual(["primary", "context"]);
+    });
+
+    test("lets a map tool consume a left click without opening the radial menu", () => {
+      testSettings.leftClickOpensMenu = () => true;
+      const emitted: object[] = [];
+      eventBus.on(MapPrimaryClickEvent, (event) => {
+        event.handled = true;
+      });
+      eventBus.on(ContextMenuEvent, (event) => emitted.push(event));
+      eventBus.on(MouseUpEvent, (event) => emitted.push(event));
+
+      beginTrackedPointer(149, 249);
+      const pointerUp = new PointerEvent("pointerup", {
+        button: 0,
+        clientX: 150,
+        clientY: 250,
+        pointerId: 1,
+      });
+      inputHandler["onPointerUp"](pointerUp);
+
+      expect(emitted).toHaveLength(0);
+      expect(pointerUp.preventDefault).toHaveBeenCalled();
+    });
+
+    test("offers a real secondary click to map tools before the radial menu", () => {
+      const event = new MouseEvent("contextmenu", {
+        button: 2,
+        clientX: 150,
+        clientY: 250,
+        cancelable: true,
+      });
+      const received: MapSecondaryClickEvent[] = [];
+      eventBus.on(MapSecondaryClickEvent, (click) => {
+        click.handled = true;
+        received.push(click);
+      });
+      const contexts: ContextMenuEvent[] = [];
+      eventBus.on(ContextMenuEvent, (context) => contexts.push(context));
+
+      inputHandler["onContextMenu"](event);
+
+      expect(received).toHaveLength(1);
+      expect(received[0]?.x).toBe(150);
+      expect(received[0]?.y).toBe(250);
+      expect(contexts).toHaveLength(0);
+      expect(event.defaultPrevented).toBe(true);
+    });
+
+    test("does not treat a primary-click radial menu event as a secondary map click", () => {
+      const received: MapSecondaryClickEvent[] = [];
+      eventBus.on(MapSecondaryClickEvent, (click) => received.push(click));
+      const event = new MouseEvent("contextmenu", {
+        button: 0,
+        clientX: 150,
+        clientY: 250,
+        cancelable: true,
+      });
+
+      inputHandler["onContextMenu"](event);
+
+      expect(received).toHaveLength(0);
     });
   });
 
