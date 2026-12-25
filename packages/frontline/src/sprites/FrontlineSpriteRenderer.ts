@@ -56,6 +56,27 @@ export function drawPixelSprite(
   }
 }
 
+function drawSelectionFrame(
+  context: PixelCanvasContext,
+  centerX: number,
+  centerY: number,
+  pixelSize: number,
+): void {
+  const cell = Math.max(1, Math.round(pixelSize));
+  const halfWidth = 7 * cell;
+  const halfHeight = 9 * cell;
+  const left = Math.round(centerX) - halfWidth;
+  const top = Math.round(centerY) - halfHeight;
+  const width = halfWidth * 2 + cell;
+  const height = halfHeight * 2 + cell;
+
+  context.fillStyle = FRONTLINE_PALETTE.select;
+  context.fillRect(left, top, width, cell);
+  context.fillRect(left, top + height - cell, width, cell);
+  context.fillRect(left, top, cell, height);
+  context.fillRect(left + width - cell, top, cell, height);
+}
+
 function buildingSprite(typeId: string): Sprite | undefined {
   const key = typeId.replace(/-([a-z])/g, (_match, letter: string) =>
     letter.toUpperCase(),
@@ -105,6 +126,9 @@ export function drawFrontlineSnapshot(
     const unit = UNITS[regiment.branch] ?? UNITS.infantry;
     const pose = regiment.moving ? unit.walk : unit.stand;
     drawPixelSprite(context, pose, regiment.x, regiment.y, pixelSize, timeMs);
+    if (regiment.selected) {
+      drawSelectionFrame(context, regiment.x, regiment.y, pixelSize);
+    }
   }
 
   for (const convoy of snapshot.convoys) {
