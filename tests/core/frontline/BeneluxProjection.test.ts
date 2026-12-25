@@ -18,10 +18,7 @@ describe("Benelux coordinate projection", () => {
         point.longitude,
         point.latitude,
       );
-      const geographic = unprojectBeneluxCoordinate(
-        projected.x,
-        projected.y,
-      );
+      const geographic = unprojectBeneluxCoordinate(projected.x, projected.y);
       expect(geographic.longitude).toBeCloseTo(point.longitude, 9);
       expect(geographic.latitude).toBeCloseTo(point.latitude, 9);
     }
