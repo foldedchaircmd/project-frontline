@@ -1,6 +1,11 @@
 import { createLivingWorld } from "@frontline/core/living/World";
-import { consumeRegimentSupplies } from "@frontline/core/living/Logistics";
-import { emptyStock } from "@frontline/core/living/Buildings";
+import {
+  advanceShipments,
+  consumeRegimentSupplies,
+  planSupplyShipments,
+} from "@frontline/core/living/Logistics";
+import { emptyStock, setResource } from "@frontline/core/living/Buildings";
+import type { LivingWorld, TransportNetwork } from "@frontline/core/living/Types";
 import { describe, expect, it } from "vitest";
 
 describe("regiment supply accounting", () => {
@@ -85,5 +90,100 @@ describe("regiment supply accounting", () => {
     expect(updatedDepot?.stockpile.food).toBe(0);
     expect(result.supplies.food).toBeGreaterThanOrEqual(0);
     expect(updatedDepot?.stockpile.food).toBeGreaterThanOrEqual(0);
+  });
+});
+
+
+describe("supply shipment lifecycle", () => {
+  it("keeps cargo in transit until arrival and credits the destination depot exactly once", () => {
+    const initial = createLivingWorld();
+    const source = initial.settlements[1];
+    const destination = initial.settlements[0];
+    if (!source || !destination) {
+      throw new Error("Expected two starting settlements.");
+    }
+    const originalDepot = initial.depots.find(
+      (entry) => entry.settlementId === destination.id,
+    );
+    if (!originalDepot) {
+      throw new Error("Expected a depot at the destination settlement.");
+    }
+
+    const sourceStock = setResource(emptyStock(), "military", 120);
+    const empty = emptyStock();
+    const network: TransportNetwork = {
+      nodes: [
+        {
+          provinceId: source.provinceId,
+          x: 0,
+          y: 0,
+          hasRail: false,
+          isCoastal: false,
+        },
+        {
+          provinceId: destination.provinceId,
+          x: 1,
+          y: 0,
+          hasRail: false,
+          isCoastal: false,
+        },
+      ],
+      edges: [
+        {
+          fromProvinceId: source.provinceId,
+          toProvinceId: destination.provinceId,
+          mode: "road",
+          distance: 1,
+          capacity: 500,
+          used: 0,
+          disrupted: false,
+        },
+      ],
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [
+        { ...source, resources: sourceStock, foodStock: 0 },
+        { ...destination, resources: empty, foodStock: 0 },
+      ],
+      depots: [
+        {
+          ...originalDepot,
+          stockpile: empty,
+          capacity: 1000,
+        },
+      ],
+      shipments: [],
+      network,
+    };
+
+    const planned = planSupplyShipments(world);
+    const shipment = planned.shipments[0];
+    if (!shipment) throw new Error("Expected a supply shipment to be planned.");
+
+    const depotAfterDispatch = planned.depots[0];
+    const sourceAfterDispatch = planned.settlements.find(
+      (entry) => entry.id === source.id,
+    );
+    expect(depotAfterDispatch?.stockpile.military).toBe(0);
+    expect(sourceAfterDispatch?.resources.military).toBe(0);
+    expect(shipment.delivered).toBe(false);
+
+    let inTransit = planned;
+    for (let tick = 0; tick < 13; tick++) {
+      inTransit = advanceShipments(inTransit);
+    }
+
+    const deliveredShipment = inTransit.shipments.find(
+      (entry) => entry.id === shipment.id,
+    );
+    const depotAfterArrival = inTransit.depots[0];
+    const destinationAfterArrival = inTransit.settlements.find(
+      (entry) => entry.id === destination.id,
+    );
+
+    expect(deliveredShipment?.delivered).toBe(true);
+    expect(depotAfterArrival?.stockpile.military).toBe(120);
+    expect(destinationAfterArrival?.resources.military).toBe(0);
   });
 });
