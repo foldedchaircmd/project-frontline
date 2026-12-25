@@ -1,10 +1,7 @@
-import { Cell, GameMapType } from "@openfront/engine-api/game/GameTypes";
-import { EventBus } from "@openfront/shared/EventBus";
 import {
   projectBeneluxCoordinate,
   unprojectBeneluxCoordinate,
 } from "@frontline/core/BeneluxProjection";
-import { provinceAt } from "@frontline/core/Geography";
 import {
   advanceFrontlineTick,
   createLowCountriesWorld,
@@ -19,16 +16,19 @@ import { REGIMENT_REQUIREMENTS } from "@frontline/core/living/Logistics";
 import { buildRenderSnapshot } from "@frontline/core/living/Snapshot";
 import type { RegimentSupply } from "@frontline/core/living/Types";
 import { createLivingWorld } from "@frontline/core/living/World";
-import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
-import {
-  MapPrimaryClickEvent,
-  MapSecondaryClickEvent,
-} from "../InputHandler";
 import {
   drawFrontlineSnapshot,
   type PixelCanvasContext,
 } from "@frontline/core/sprites/FrontlineSpriteRenderer";
+import { Cell, GameMapType } from "@openfront/engine-api/game/GameTypes";
+import { EventBus } from "@openfront/shared/EventBus";
+import { provinceAt } from "@frontline/core/Geography";
+import { LOW_COUNTRIES_PROVINCES } from "@frontline/core/LowCountries";
 import type { Controller } from "../Controller";
+import {
+  MapPrimaryClickEvent,
+  MapSecondaryClickEvent,
+} from "../InputHandler";
 import { MapRenderer } from "../render/gl";
 import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
@@ -246,12 +246,7 @@ export class FrontlineProvinceOverlayController implements Controller {
   private onMapPrimaryClick(event: MapPrimaryClickEvent): void {
     const world = this.frontlineWorld;
     const livingWorld = this.livingWorld;
-    if (
-      !world ||
-      !livingWorld ||
-      this.disposed ||
-      this.game.inSpawnPhase()
-    ) {
+    if (!world || !livingWorld || this.disposed || this.game.inSpawnPhase()) {
       return;
     }
 
@@ -270,14 +265,8 @@ export class FrontlineProvinceOverlayController implements Controller {
       const screen = this.transformHandler.worldToScreenCoordinates(
         new Cell(Math.floor(mapX), Math.floor(mapY)),
       );
-      const distance = Math.hypot(
-        event.x - screen.x,
-        event.y - screen.y,
-      );
-      if (
-        distance <= hitRadius &&
-        (!nearest || distance < nearest.distance)
-      ) {
+      const distance = Math.hypot(event.x - screen.x, event.y - screen.y);
+      if (distance <= hitRadius && (!nearest || distance < nearest.distance)) {
         nearest = { regimentId: regiment.id, distance };
       }
     }
