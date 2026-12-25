@@ -10,6 +10,7 @@ import {
   farmProduction,
   foodConsumption,
   prosperityFromFactors,
+  setResource,
   subtractCost,
   tierForProsperity,
 } from "./Buildings";
@@ -36,13 +37,18 @@ export function computeProsperityFactors(
   // --- Trade (25%): market/commerce buildings, transport, connectivity. ---
   const commerce = familyLevel(settlement, "commerce");
   const transport = familyLevel(settlement, "transport");
-  const trade = clamp01(
+  const marketPotential = clamp01(
     0.15 +
       commerce * 0.06 +
       transport * 0.04 +
       (settlement.hasRail ? 0.12 : 0) +
       (settlement.isCoastal ? 0.07 : 0),
   );
+  const realizedTrade = clamp01(
+    settlement.tradeVolume /
+      Math.max(10, foodConsumption(settlement.population) * 0.05),
+  );
+  const trade = clamp01(marketPotential * 0.35 + realizedTrade * 0.65);
 
   // --- Food security (15%): farm + granary output vs consumption. ---
   const farms = familyLevel(settlement, "agriculture");
@@ -366,88 +372,193 @@ function produceResources(settlement: SettlementState): SettlementState {
 
 function consumeUpkeep(settlement: SettlementState): SettlementState {
   let resources: ResourceStock = { ...settlement.resources };
-  const food = foodConsumption(settlement.population);
-  const foodStock = Math.max(0, settlement.foodStock - food);
+  let foodStock = Math.max(
+    0,
+    settlement.foodStock - foodConsumption(settlement.population),
+  );
+  resources = setResource(
+    resources,
+    "food",
+    Math.max(
+      0,
+      resources.food - foodConsumption(settlement.population),
+    ),
+  );
 
   for (const building of settlement.buildings) {
     if (building.monthsRemaining !== 0) continue;
     const type = buildingType(building.typeId);
     if (!type) continue;
     for (const key of Object.keys(type.upkeep) as ResourceType[]) {
-      resources = {
-        ...resources,
-        [key]: Math.max(0, resources[key] - type.upkeep[key]),
-      };
+      resources = setResource(
+        resources,
+        key,
+        Math.max(0, resources[key] - type.upkeep[key]),
+      );
+      if (key === "food") {
+        foodStock = Math.max(0, foodStock - type.upkeep[key]);
+      }
     }
   }
   return { ...settlement, resources, foodStock };
 }
 
 /**
- * Bilateral trade with each connected settlement: exchange surplus food for
- * materials, respecting market level, distance, and both parties' stockpiles.
- * Resources are conserved — nothing is created from nothing.
+ * Exchange surplus food for materials between connected settlements in the
+ * same nation. Both inventories are updated in one transaction, so the
+ * transfer conserves food and materials rather than creating either.
  */
-function tradeWithNeighbours(settlement: SettlementState): SettlementState {
-  const neighbours = settlement._neighbours ?? [];
-  if (neighbours.length === 0) return settlement;
+export function applyBilateralTrade(
+  world: LivingWorld,
+  settlements: readonly SettlementState[],
+): SettlementState[] {
+  const byProvince = new Map(
+    settlements.map((settlement) => [settlement.provinceId, settlement]),
+  );
+  const updated = new Map(
+    settlements.map((settlement) => [settlement.id, settlement]),
+  );
+  const processed = new Set<string>();
+  const edges = world.network.edges
+    .filter((edge) => !edge.disrupted)
+    .slice()
+    .sort((left, right) => {
+      const leftKey = [left.fromProvinceId, left.toProvinceId].sort().join("|");
+      const rightKey = [right.fromProvinceId, right.toProvinceId].sort().join("|");
+      return leftKey.localeCompare(rightKey);
+    });
 
-  let resources: ResourceStock = { ...settlement.resources };
-  let foodStock = settlement.foodStock;
+  for (const edge of edges) {
+    const key = [edge.fromProvinceId, edge.toProvinceId].sort().join("|");
+    if (processed.has(key)) continue;
+    processed.add(key);
 
-  for (const neighbour of neighbours) {
+    const left = updated.get(byProvince.get(edge.fromProvinceId)?.id ?? "");
+    const right = updated.get(byProvince.get(edge.toProvinceId)?.id ?? "");
+    if (!left || !right || left.nationId !== right.nationId) continue;
+
     const marketLevel =
-      familyLevel(settlement, "commerce") + familyLevel(neighbour, "commerce");
+      familyLevel(left, "commerce") + familyLevel(right, "commerce");
     if (marketLevel <= 0) continue;
 
-    const distance = routeDistance(settlement.provinceId, neighbour.provinceId);
-    const tradeVolume = Math.max(
-      1,
-      Math.round((marketLevel * 5) / (distance / 100)),
+    const availableCapacity = Math.max(0, edge.capacity - edge.used);
+    const distanceFactor = Math.max(1, edge.distance / 100);
+    const tradeCapacity = Math.min(
+      availableCapacity,
+      Math.floor((marketLevel * 5) / distanceFactor),
+    );
+    if (tradeCapacity <= 0) continue;
+
+    const leftFood = Math.min(left.foodStock, left.resources.food);
+    const rightFood = Math.min(right.foodStock, right.resources.food);
+    const leftReserve = foodConsumption(left.population) * 2;
+    const rightReserve = foodConsumption(right.population) * 2;
+
+    let source: SettlementState;
+    let destination: SettlementState;
+    let sourceFood: number;
+    let destinationFood: number;
+    let sourceReserve: number;
+    let destinationReserve: number;
+
+    if (leftFood > leftReserve && rightFood < rightReserve) {
+      source = left;
+      destination = right;
+      sourceFood = leftFood;
+      destinationFood = rightFood;
+      sourceReserve = leftReserve;
+      destinationReserve = rightReserve;
+    } else if (rightFood > rightReserve && leftFood < leftReserve) {
+      source = right;
+      destination = left;
+      sourceFood = rightFood;
+      destinationFood = leftFood;
+      sourceReserve = rightReserve;
+      destinationReserve = leftReserve;
+    } else {
+      continue;
+    }
+
+    const surplus = Math.max(0, Math.floor(sourceFood - sourceReserve));
+    const deficit = Math.max(
+      0,
+      Math.ceil(destinationReserve - destinationFood),
+    );
+    const payment = Math.max(0, Math.floor(destination.resources.materials));
+    const amount = Math.min(
+      surplus,
+      deficit,
+      tradeCapacity,
+      payment,
+    );
+    if (amount <= 0) continue;
+
+    const sourceResources = setResource(
+      setResource(
+        source.resources,
+        "food",
+        source.resources.food - amount,
+      ),
+      "materials",
+      source.resources.materials + amount,
+    );
+    const destinationResources = setResource(
+      setResource(
+        destination.resources,
+        "food",
+        destination.resources.food + amount,
+      ),
+      "materials",
+      destination.resources.materials - amount,
     );
 
-    const food = foodConsumption(settlement.population);
-    const surplus =
-      farmProduction(familyLevel(settlement, "agriculture")) - food;
-    if (surplus > tradeVolume && neighbour.foodStock < neighbour.population) {
-      const exported = Math.min(surplus, tradeVolume, foodStock);
-      if (exported > 0) {
-        foodStock -= exported;
-        resources = addResources(resources, {
-          food: 0,
-          materials: exported,
-          industrial: 0,
-          fuel: 0,
-          military: 0,
-          medical: 0,
-        });
-      }
-    } else if (surplus < -tradeVolume && foodStock > 0) {
-      const imported = Math.min(-surplus, tradeVolume, neighbour.foodStock);
-      if (imported > 0) {
-        foodStock += imported;
-        resources = subtractCost(resources, {
-          food: 0,
-          materials: imported,
-          industrial: 0,
-          fuel: 0,
-          military: 0,
-          medical: 0,
-        });
-      }
-    }
+    updated.set(source.id, {
+      ...source,
+      foodStock: source.foodStock - amount,
+      resources: sourceResources,
+      tradeVolume: source.tradeVolume + amount,
+    });
+    updated.set(destination.id, {
+      ...destination,
+      foodStock: destination.foodStock + amount,
+      resources: destinationResources,
+      tradeVolume: destination.tradeVolume + amount,
+    });
   }
 
-  return { ...settlement, resources, foodStock };
+  return settlements.map((settlement) => updated.get(settlement.id) ?? settlement);
 }
 
-function routeDistance(fromProvinceId: string, toProvinceId: string): number {
-  // Deterministic pseudo-distance from province ids; used only for relative
-  // trade weighting, not for navigation.
-  return (
-    100 +
-    ((fromProvinceId.charCodeAt(0) * 7 + toProvinceId.charCodeAt(0) * 13) % 40)
-  );
+/**
+ * Advance one monthly economic period: production and upkeep first, then
+ * bilateral trade, prosperity and autonomous construction.
+ */
+export function advanceEconomyMonth(world: LivingWorld): LivingWorld {
+  const produced = world.settlements.map((settlement) => {
+    let next = produceResources(settlement);
+    next = consumeUpkeep(next);
+    next = updatePopulation(world, next);
+    return updateHousing(next);
+  });
+
+  const traded = applyBilateralTrade(world, produced);
+  const tradeWorld: LivingWorld = { ...world, settlements: traded };
+  let settlements = traded.map((settlement) => {
+    let next = updateProsperityAndTier(tradeWorld, settlement);
+    next = {
+      ...next,
+      specialization: computeSpecialization(tradeWorld, next),
+    };
+    return advanceConstruction(tradeWorld, next);
+  });
+
+  settlements = applyPopulationMigration(tradeWorld, settlements);
+
+  return {
+    ...world,
+    month: world.month + 1,
+    settlements,
+  };
 }
 
 function updateProsperityAndTier(
