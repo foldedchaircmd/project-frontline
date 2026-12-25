@@ -7,8 +7,8 @@ Updated: 2026-12-25
 - Repository: `foldedchaircmd/project-frontline`
 - Gameplay foundation: `frontline/low-countries-province-core`
 - Foundation SHA: `3cef5cf3568ad9bb11cb30b75438de0da2e649a2`
-- Current review branch: `review/frontline-living-world-route-final-20261225`
-- Current review: PR #17 (draft; current head awaiting CI)
+- Current development branch: `review/frontline-living-world-route-final-20261225`
+- Current review snapshot: to be published after focused integration checks
 - Do not modify `main`, `engine/openfront-foundation`, `frontline/low-countries-province-core`, or PR #7.
 
 The earlier candidate `review/frontline-living-world-candidate-20261225` was based on the old standalone map project. It remains a recovery reference only and must not be used as the gameplay base.
@@ -32,12 +32,14 @@ The source defines settlement/resource state, a building catalogue, prosperity f
 
 The monthly economic tick applies bilateral food-for-materials trades across connected, non-disrupted links between settlements in the same nation. Both sides' food and material inventories are updated in one transaction. Realized trade volume contributes to the settlement's trade prosperity factor. Food-stock and resource-food accounting are synchronized during population consumption, building upkeep and trade.
 
-### Pixel-grid sprite catalogue
+### Pixel-grid sprite catalogue and renderer
 
 - `packages/frontline/src/sprites/FrontlineSprites.ts`
+- `packages/frontline/src/sprites/FrontlineSpriteRenderer.ts`
 - `tests/core/frontline/FrontlineSprites.test.ts`
+- `tests/core/frontline/FrontlineSpriteRenderer.test.ts`
 
-The catalogue defines compact ASCII pixel-grid unit poses, building sprites, development-tier markers and animated truck/train frames. Tests verify sprite definitions and frame selection. This is sprite data, not an in-game renderer: no visible units, buildings or convoy animations have been browser-verified.
+The catalogue defines compact ASCII pixel-grid unit poses, building sprites, development-tier markers and animated truck/train frames. The pure renderer draws opaque cells as crisp rectangles and renders only the buildings, regiments and convoys present in the authoritative render snapshot. Renderer unit tests use a recording canvas context. In-game visual quality and pixel scale still require browser/GPU verification.
 
 ### Milestone 2 — military logistics
 
@@ -52,6 +54,12 @@ Road links exist across scenario province adjacencies. Rail links are separate h
 Convoys advance by a fixed map distance per logistics tick. Each shipment stores its current route leg and progress along that leg, plus distance-weighted progress for the full journey. The render snapshot places vehicles between the current leg's province nodes instead of drawing a straight line between settlements. Regiments without a settlement in their province use the network node's position. Disrupted shipments are automatically offered an alternate route on the next living-world tick, with progress reset to the start of the new route.
 
 When a depot and its settlement share a province, local stock is transferred directly into the depot. It must not create a one-node shipment that can never move.
+
+### Client overlay integration
+
+`src/client/controllers/FrontlineProvinceOverlayController.ts` now owns the Benelux-only runtime slice. It creates the scenario's Frontline and living-world state, advances both from the existing 10 Hz controller tick, carries regiment supply state between ticks, builds one authoritative render snapshot, and draws province borders plus settlement buildings, regiments and convoys into the existing Frontline overlay. Rendering uses nearest-neighbour-style pixel rectangles and asynchronously replaces the overlay bitmap while closing stale images.
+
+This is a runtime simulation/render integration, not yet a complete player-facing gameplay loop. Regiments are not yet selectable or orderable through the browser UI, settlement panels and recruitment controls are not yet wired, and no browser session has verified the visual result.
 
 ## Correctness fixes and focused regression coverage
 
@@ -84,10 +92,10 @@ Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consump
 
 ## Known incomplete / still requiring work
 
-- The living-world simulation is not yet integrated into the authoritative Frontline game lifecycle.
-- Recruitment and regiments are not yet connected to settlement manpower/equipment in one authoritative runtime.
-- Settlement, building, unit and logistics snapshot data is not yet rendered by a working in-game renderer.
-- The sprite catalogue is not an in-game renderer; no pixel-art soldiers, settlement buildings, trucks or trains have been visually verified.
+- The living-world tick and snapshot renderer are now connected to the Benelux Frontline overlay controller, but the actual browser/GPU presentation has not been verified.
+- Recruitment and regiments are not yet connected to settlement manpower/equipment in one authoritative player-controlled loop.
+- Regiments are not yet selectable/orderable through browser controls, and settlement information/recruitment UI is not yet connected.
+- Pixel-grid units, settlement buildings and trucks/trains are drawn by the overlay renderer in code, but their in-game visual quality, map alignment and animation cadence have not been browser-verified.
 - Transport capacity/usage exists in the model, but shared congestion and reservation across civilian and military traffic are not fully enforced.
 - Civilian trade is a narrow food-for-materials barter slice, not a broad market or independent civilian shipment system.
 - Save/load, browser gameplay and visible shipment delivery remain unverified.
@@ -95,11 +103,11 @@ Focused tests in `tests/core/frontline/LivingWorld.test.ts` cover supply consump
 ## Next steps — keep scope narrow
 
 1. Verify current CI on the newest review head and fix only concrete failures.
-2. Add integration tests for production → warehouse/depot → shipment → regiment supply.
-3. Connect the living world to the authoritative Frontline simulation lifecycle without duplicating state.
-4. Connect settlement selection, recruitment, regiment supply and snapshots to that same state.
-5. Implement in-game rendering for actual settlement buildings, units and physical supply convoys.
-6. Launch the real browser game and verify player-facing interactions. Separate browser-verified behavior from unit-tested modules.
+2. Add an integration test covering production → depot → shipment → regiment supply across the unified living-world tick.
+3. Connect click selection, move/hold/defend/cancel orders and the regiment information panel to the authoritative Frontline state.
+4. Connect settlement selection, manpower/equipment-based recruitment and the settlement panel to the same authoritative living world.
+5. Browser-verify the existing overlay: borders, small pixel soldiers, settlement buildings, trucks/trains following routes, map-layer reload, zoom and resize.
+6. Add the actual player-facing City → Recruitment → Army → Orders loop. Do not expand into diplomacy, ships, aircraft or combined arms until this loop works.
 
 ## Engineering rules
 
