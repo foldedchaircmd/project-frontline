@@ -317,7 +317,7 @@ describe("InputHandler AutoUpgrade", () => {
 
   describe("Frontline map command clicks", () => {
     test("offers left map clicks to tools before the radial menu", () => {
-      testSettings.leftClickOpensMenu = () => true;
+      inputHandler["userSettings"].leftClickOpensMenu = () => true;
       const received: MapPrimaryClickEvent[] = [];
       eventBus.on(MapPrimaryClickEvent, (event) => received.push(event));
       const emittedTypes: string[] = [];
@@ -341,7 +341,7 @@ describe("InputHandler AutoUpgrade", () => {
     });
 
     test("lets a map tool consume a left click without opening the radial menu", () => {
-      testSettings.leftClickOpensMenu = () => true;
+      inputHandler["userSettings"].leftClickOpensMenu = () => true;
       const emitted: object[] = [];
       eventBus.on(MapPrimaryClickEvent, (event) => {
         event.handled = true;
