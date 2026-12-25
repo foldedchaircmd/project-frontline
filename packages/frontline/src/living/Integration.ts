@@ -4,6 +4,7 @@ import {
   advanceShipments,
   consumeRegimentSupplies,
   planSupplyShipments,
+  rerouteShipment,
 } from "./Logistics";
 import type {
   DevelopmentPolicy,
@@ -40,8 +41,15 @@ export function advanceLivingWorld(
 ): { world: LivingWorld; regiments: readonly RegimentLike[] } {
   const tick = world.tick + 1;
 
-  // Logistics: move shipments, then plan new ones from real stockpiles.
+  // Logistics: advance active convoys, reroute disrupted shipments, then
+  // plan new deliveries from real stockpiles.
   let next = advanceShipments(world);
+  const disruptedIds = next.shipments
+    .filter((shipment) => shipment.disrupted && !shipment.delivered)
+    .map((shipment) => shipment.id);
+  for (const shipmentId of disruptedIds) {
+    next = rerouteShipment(next, shipmentId);
+  }
   next = planSupplyShipments(next);
 
   // Regiment supply consumption, every tick. Thread the world through so
