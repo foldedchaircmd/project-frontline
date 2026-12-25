@@ -74,6 +74,26 @@ export class ContextMenuEvent implements GameEvent {
   ) {}
 }
 
+/** A primary map click that a strategic map tool may consume. */
+export class MapPrimaryClickEvent implements GameEvent {
+  handled = false;
+
+  constructor(
+    public readonly x: number,
+    public readonly y: number,
+  ) {}
+}
+
+/** A real secondary-button context click that a map tool may consume. */
+export class MapSecondaryClickEvent implements GameEvent {
+  handled = false;
+
+  constructor(
+    public readonly x: number,
+    public readonly y: number,
+  ) {}
+}
+
 /** Zoom sensitivity: scale is divided by `1 + delta / ZOOM_DELTA_DIVISOR`. */
 export const ZOOM_DELTA_DIVISOR = 600;
 
@@ -1418,6 +1438,19 @@ export class InputHandler {
       Math.abs(event.x - this.lastPointerDownX) +
       Math.abs(event.y - this.lastPointerDownY);
     if (dist < this.DRAG_THRESHOLD_PX) {
+      if (
+        event.button === 0 &&
+        this.uiState.ghostStructure === null &&
+        !(event.pointerType === "touch" && this.suppressNextTap)
+      ) {
+        const mapClick = new MapPrimaryClickEvent(event.clientX, event.clientY);
+        this.eventBus.emit(mapClick);
+        if (mapClick.handled) {
+          event.preventDefault();
+          return;
+        }
+      }
+
       if (event.pointerType === "touch") {
         if (this.suppressNextTap) {
           this.suppressNextTap = false;
@@ -1652,6 +1685,13 @@ export class InputHandler {
     if (this.unitSelectionActive) {
       this.eventBus.emit(new UnitSelectionEvent(null, false));
       return;
+    }
+    // Touch long-press is the mobile equivalent of a secondary map click.
+    // Ordinary touch taps do not emit contextmenu and remain on the normal path.
+    if (event.button === 2 || this.lastPointerType === "touch") {
+      const mapClick = new MapSecondaryClickEvent(event.clientX, event.clientY);
+      this.eventBus.emit(mapClick);
+      if (mapClick.handled) return;
     }
     this.eventBus.emit(new ContextMenuEvent(event.clientX, event.clientY));
   }

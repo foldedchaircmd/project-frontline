@@ -349,7 +349,12 @@ export function createRenderer(
     new SoundEffectController(game, eventBus),
     new AmbienceController(game, eventBus, transformHandler),
     ...(mapLayerController ? [mapLayerController] : []),
-    new FrontlineProvinceOverlayController(game, view),
+    new FrontlineProvinceOverlayController(
+      game,
+      view,
+      eventBus,
+      transformHandler,
+    ),
     eventsDisplay,
     actionableEvents,
     attacksDisplay,

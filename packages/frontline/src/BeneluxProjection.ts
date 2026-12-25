@@ -52,3 +52,48 @@ export function projectBeneluxCoordinate(
       (mapHeight / NATIVE_MAP_HEIGHT),
   };
 }
+
+export interface BeneluxGeographicPoint {
+  readonly longitude: number;
+  readonly latitude: number;
+}
+
+/**
+ * Inverts the same affine fit used by projectBeneluxCoordinate.
+ * This keeps picking aligned with the province outlines drawn by the overlay.
+ */
+export function unprojectBeneluxCoordinate(
+  x: number,
+  y: number,
+  mapWidth = NATIVE_MAP_WIDTH,
+  mapHeight = NATIVE_MAP_HEIGHT,
+): BeneluxGeographicPoint {
+  if (
+    !Number.isFinite(x) ||
+    !Number.isFinite(y) ||
+    !Number.isFinite(mapWidth) ||
+    !Number.isFinite(mapHeight) ||
+    mapWidth <= 0 ||
+    mapHeight <= 0
+  ) {
+    throw new Error("Invalid Benelux inverse projection input");
+  }
+
+  const normalizedX = (x * NATIVE_MAP_WIDTH) / mapWidth - GEO_TO_X.offset;
+  const normalizedY = (y * NATIVE_MAP_HEIGHT) / mapHeight - GEO_TO_Y.offset;
+  const determinant =
+    GEO_TO_X.longitude * GEO_TO_Y.latitude -
+    GEO_TO_X.latitude * GEO_TO_Y.longitude;
+  if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-9) {
+    throw new Error("Benelux projection matrix is not invertible");
+  }
+
+  return {
+    longitude:
+      (normalizedX * GEO_TO_Y.latitude - GEO_TO_X.latitude * normalizedY) /
+      determinant,
+    latitude:
+      (GEO_TO_X.longitude * normalizedY - GEO_TO_Y.longitude * normalizedX) /
+      determinant,
+  };
+}
