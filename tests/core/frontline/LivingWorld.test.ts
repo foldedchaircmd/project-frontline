@@ -1040,7 +1040,6 @@ describe("autonomous shipment rerouting", () => {
   });
 });
 
-
 describe("local depot replenishment", () => {
   it("transfers co-located settlement stock directly into its depot", () => {
     const initial = createLivingWorld();
@@ -1076,7 +1075,6 @@ describe("local depot replenishment", () => {
     expect(result.settlements[0]?.resources.military).toBe(0);
   });
 });
-
 
 describe("paused construction projects", () => {
   it("preserves remaining time and reserved resources until resumed", () => {
