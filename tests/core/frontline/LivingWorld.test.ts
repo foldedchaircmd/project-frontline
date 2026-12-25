@@ -7,11 +7,13 @@ import {
   advanceShipments,
   consumeRegimentSupplies,
   planSupplyShipments,
+  rerouteShipment,
 } from "@frontline/core/living/Logistics";
 import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import type {
   ConstructionProject,
   LivingWorld,
+  SupplyShipment,
   TransportNetwork,
 } from "@frontline/core/living/Types";
 import { describe, expect, it } from "vitest";
@@ -311,5 +313,85 @@ describe("construction resource accounting", () => {
       ),
     ).toBe(true);
     expect(secondMonth.settlements[0]?.resources.materials).toBe(0);
+  });
+});
+
+
+describe("shipment rerouting", () => {
+  it("restarts progress when a disrupted shipment is assigned a new route", () => {
+    const initial = createLivingWorld();
+    const origin = initial.settlements[0];
+    const relay = initial.settlements[1];
+    const destination = initial.settlements[2];
+    if (!origin || !relay || !destination) {
+      throw new Error("Expected three starting settlements.");
+    }
+
+    const shipment: SupplyShipment = {
+      id: "reroute-regression",
+      mode: "truck",
+      nationId: origin.nationId,
+      fromSettlementId: origin.id,
+      toSettlementId: destination.id,
+      cargo: emptyStock(),
+      route: [origin.provinceId, destination.provinceId],
+      routeIndex: 1,
+      progress: 0.8,
+      totalProgress: 0.8,
+      capacity: 120,
+      disrupted: true,
+      delivered: false,
+    };
+    const network: TransportNetwork = {
+      ...initial.network,
+      edges: [
+        {
+          fromProvinceId: origin.provinceId,
+          toProvinceId: destination.provinceId,
+          mode: "road",
+          distance: 1,
+          capacity: 500,
+          used: 0,
+          disrupted: true,
+        },
+        {
+          fromProvinceId: origin.provinceId,
+          toProvinceId: relay.provinceId,
+          mode: "road",
+          distance: 1,
+          capacity: 500,
+          used: 0,
+          disrupted: false,
+        },
+        {
+          fromProvinceId: relay.provinceId,
+          toProvinceId: destination.provinceId,
+          mode: "road",
+          distance: 1,
+          capacity: 500,
+          used: 0,
+          disrupted: false,
+        },
+      ],
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [origin, relay, destination],
+      shipments: [shipment],
+      network,
+    };
+
+    const rerouted = rerouteShipment(world, shipment.id);
+    const result = rerouted.shipments[0];
+
+    expect(result?.route).toEqual([
+      origin.provinceId,
+      relay.provinceId,
+      destination.provinceId,
+    ]);
+    expect(result?.disrupted).toBe(false);
+    expect(result?.routeIndex).toBe(0);
+    expect(result?.progress).toBe(0);
+    expect(result?.totalProgress).toBe(0);
   });
 });
