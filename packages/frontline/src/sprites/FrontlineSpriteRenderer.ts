@@ -90,6 +90,34 @@ function buildingSprite(typeId: string): Sprite | undefined {
  * invents decorative buildings. Unit and convoy positions come from the same
  * simulation snapshot.
  */
+function drawOrderRoute(
+  context: PixelCanvasContext,
+  points: readonly { readonly x: number; readonly y: number }[],
+  pixelSize: number,
+): void {
+  if (points.length < 2) return;
+  context.fillStyle = FRONTLINE_PALETTE.select;
+  const step = Math.max(2, Math.round(5 * pixelSize));
+  const size = Math.max(1, Math.round(1.5 * pixelSize));
+
+  for (let index = 0; index < points.length - 1; index++) {
+    const from = points[index];
+    const to = points[index + 1];
+    if (!from || !to) continue;
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    const distance = Math.hypot(dx, dy);
+    const samples = Math.max(1, Math.ceil(distance / step));
+
+    for (let sample = 0; sample <= samples; sample++) {
+      const progress = sample / samples;
+      const x = Math.round(from.x + dx * progress - size / 2);
+      const y = Math.round(from.y + dy * progress - size / 2);
+      context.fillRect(x, y, size, size);
+    }
+  }
+}
+
 export function drawFrontlineSnapshot(
   context: PixelCanvasContext,
   snapshot: FrontlineRenderSnapshot,
@@ -123,6 +151,9 @@ export function drawFrontlineSnapshot(
   }
 
   for (const regiment of snapshot.regiments) {
+    if (regiment.selected && regiment.moving) {
+      drawOrderRoute(context, regiment.route ?? [], pixelSize);
+    }
     const unit = UNITS[regiment.branch] ?? UNITS.infantry;
     const pose = regiment.moving ? unit.walk : unit.stand;
     drawPixelSprite(context, pose, regiment.x, regiment.y, pixelSize, timeMs);
