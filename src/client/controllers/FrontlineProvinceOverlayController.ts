@@ -1,4 +1,4 @@
-import { Cell } from "@openfront/engine-api/game/GameTypes";
+import { Cell, GameMapType } from "@openfront/engine-api/game/GameTypes";
 import { EventBus } from "@openfront/shared/EventBus";
 import {
   projectBeneluxCoordinate,
@@ -24,9 +24,10 @@ import {
   MapPrimaryClickEvent,
   MapSecondaryClickEvent,
 } from "../InputHandler";
-import { drawFrontlineSnapshot } from "@frontline/core/sprites/FrontlineSpriteRenderer";
-import type { PixelCanvasContext } from "@frontline/core/sprites/FrontlineSpriteRenderer";
-import { GameMapType } from "@openfront/engine-api/game/GameTypes";
+import {
+  drawFrontlineSnapshot,
+  type PixelCanvasContext,
+} from "@frontline/core/sprites/FrontlineSpriteRenderer";
 import type { Controller } from "../Controller";
 import { MapRenderer } from "../render/gl";
 import { TransformHandler } from "../TransformHandler";
