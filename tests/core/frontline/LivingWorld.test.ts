@@ -9,7 +9,11 @@ import {
   planSupplyShipments,
 } from "@frontline/core/living/Logistics";
 import { emptyStock, setResource } from "@frontline/core/living/Buildings";
-import type { LivingWorld, TransportNetwork } from "@frontline/core/living/Types";
+import type {
+  ConstructionProject,
+  LivingWorld,
+  TransportNetwork,
+} from "@frontline/core/living/Types";
 import { describe, expect, it } from "vitest";
 
 describe("regiment supply accounting", () => {
@@ -259,5 +263,53 @@ describe("population migration", () => {
     expect(afterMigration[1]?.population).toBeGreaterThan(
       afterNaturalGrowth[1]!.population,
     );
+  });
+});
+
+
+describe("construction resource accounting", () => {
+  it("uses committed construction resources once and progresses without charging them again", () => {
+    const initial = createLivingWorld();
+    const original = initial.settlements[0];
+    if (!original) throw new Error("Expected a starting settlement.");
+
+    const project: ConstructionProject = {
+      id: "test-house-project",
+      typeId: "house",
+      monthsRemaining: 2,
+      totalMonths: 2,
+      committed: setResource(emptyStock(), "materials", 50),
+      paused: false,
+    };
+    const settlement = {
+      ...original,
+      buildings: [],
+      constructionQueue: [project],
+      resources: emptyStock(),
+      foodStock: 0,
+      housingCapacity: Math.max(original.population, 2000),
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [settlement],
+      depots: [],
+      shipments: [],
+      network: { ...initial.network, edges: [] },
+    };
+
+    const firstMonth = advanceEconomyMonth(world);
+    const projectAfterFirstMonth =
+      firstMonth.settlements[0]?.constructionQueue[0];
+    expect(projectAfterFirstMonth?.monthsRemaining).toBe(1);
+    expect(projectAfterFirstMonth?.paused).toBe(false);
+    expect(firstMonth.settlements[0]?.resources.materials).toBe(0);
+
+    const secondMonth = advanceEconomyMonth(firstMonth);
+    expect(
+      secondMonth.settlements[0]?.buildings.some(
+        (building) => building.typeId === "house",
+      ),
+    ).toBe(true);
+    expect(secondMonth.settlements[0]?.resources.materials).toBe(0);
   });
 });
