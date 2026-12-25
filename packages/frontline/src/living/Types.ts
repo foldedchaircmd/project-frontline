@@ -158,6 +158,8 @@ export interface SettlementState {
   readonly housingCapacity: number;
   readonly foodStock: number;
   readonly resources: ResourceStock;
+  /** Actual food/materials traded during the most recent economic period. */
+  readonly tradeVolume: number;
   readonly prosperity: number;
   readonly prosperityFactors: ProsperityFactors;
   readonly tier: DevelopmentTier;
