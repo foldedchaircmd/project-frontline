@@ -91,7 +91,7 @@ export function computeProsperityFactors(
     0.15 + (education * 120) / Math.max(1000, settlement.population),
   );
 
-  // --- Security (10%): stability, fortifications, small-community baseline. ---
+  // --- Security (10%): stability, fortifications and community baseline. ---
   const fortifications = familyLevel(settlement, "military");
   const securityFactor = clamp01(
     settlement.stability * 0.7 +
@@ -399,7 +399,9 @@ export function applyBilateralTrade(
     .slice()
     .sort((left, right) => {
       const leftKey = [left.fromProvinceId, left.toProvinceId].sort().join("|");
-      const rightKey = [right.fromProvinceId, right.toProvinceId].sort().join("|");
+      const rightKey = [right.fromProvinceId, right.toProvinceId]
+        .sort()
+        .join("|");
       return leftKey.localeCompare(rightKey);
     });
 
@@ -504,7 +506,10 @@ export function applyBilateralTrade(
     });
   }
 
-  return settlements.map((settlement) => updated.get(settlement.id) ?? settlement);
+  return settlements.map((settlement) => {
+    const result = updated.get(settlement.id);
+    return result ?? settlement;
+  });
 }
 
 /**
