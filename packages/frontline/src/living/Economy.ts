@@ -210,13 +210,16 @@ export function applyPopulationMigration(
   settlements: readonly SettlementState[],
 ): SettlementState[] {
   const migrationWorld: LivingWorld = { ...world, settlements };
-  const deltas = new Map<string, number>();
-  const outgoing = new Map<string, number[]>();
+  const flows: {
+    readonly sourceId: string;
+    readonly destinationId: string;
+    readonly requested: number;
+  }[] = [];
 
   for (const source of settlements) {
     for (const destination of connectedNeighbours(migrationWorld, source)) {
       // Only the less prosperous settlement sends residents to the more
-      // prosperous one, so an undirected connection is processed once.
+      // prosperous one, so each undirected connection is processed once.
       if (source.prosperity >= destination.prosperity) continue;
 
       const pull =
@@ -228,71 +231,43 @@ export function applyPopulationMigration(
       );
       if (requested === 0) continue;
 
-      const requests = outgoing.get(source.id) ?? [];
-      requests.push(requested);
-      outgoing.set(source.id, requests);
-
-      const previous = deltas.get(destination.id) ?? 0;
-      deltas.set(destination.id, previous + requested);
+      flows.push({
+        sourceId: source.id,
+        destinationId: destination.id,
+        requested,
+      });
     }
   }
 
-  // Limit total monthly outflow to 1% of a source population, scaling all
-  // destination requests proportionally so no settlement sends residents
-  // more than once.
-  for (const source of settlements) {
-    const requests = outgoing.get(source.id);
-    if (!requests?.length) continue;
-
-    const requestedTotal = requests.reduce((sum, amount) => sum + amount, 0);
-    const maxOutflow = Math.floor(source.population * 0.01);
-    const actualTotal = Math.min(requestedTotal, maxOutflow);
-    const excess = requestedTotal - actualTotal;
-    if (excess <= 0) {
-      deltas.set(source.id, (deltas.get(source.id) ?? 0) - requestedTotal);
-      continue;
-    }
-
-    // Remove the original inbound credits, then distribute the capped total.
-    const destinations = connectedNeighbours(migrationWorld, source).filter(
-      (destination) => source.prosperity < destination.prosperity,
+  const requestedBySource = new Map<string, number>();
+  for (const flow of flows) {
+    requestedBySource.set(
+      flow.sourceId,
+      (requestedBySource.get(flow.sourceId) ?? 0) + flow.requested,
     );
-    for (const destination of destinations) {
-      const previous = deltas.get(destination.id) ?? 0;
-      const request = Math.max(
-        0,
-        Math.round(
-          (destination.prosperity - source.prosperity) *
-            0.02 *
-            source.population *
-            0.001,
-        ),
-      );
-      deltas.set(destination.id, previous - request);
-    }
+  }
 
-    let remaining = actualTotal;
-    for (let index = 0; index < destinations.length; index++) {
-      const destination = destinations[index]!;
-      const request = Math.max(
-        0,
-        Math.round(
-          (destination.prosperity - source.prosperity) *
-            0.02 *
-            source.population *
-            0.001,
-        ),
-      );
-      const amount =
-        index === destinations.length - 1
-          ? remaining
-          : Math.min(remaining, Math.floor((request / requestedTotal) * actualTotal));
-      if (amount > 0) {
-        deltas.set(destination.id, (deltas.get(destination.id) ?? 0) + amount);
-        remaining -= amount;
-      }
-    }
-    deltas.set(source.id, (deltas.get(source.id) ?? 0) - actualTotal);
+  const deltas = new Map<string, number>();
+  for (const flow of flows) {
+    const source = settlements.find(
+      (settlement) => settlement.id === flow.sourceId,
+    );
+    if (!source) continue;
+
+    const requestedTotal = requestedBySource.get(flow.sourceId) ?? 0;
+    const monthlyLimit = Math.floor(source.population * 0.01);
+    const scale =
+      requestedTotal > 0
+        ? Math.min(1, monthlyLimit / requestedTotal)
+        : 0;
+    const amount = Math.floor(flow.requested * scale);
+    if (amount === 0) continue;
+
+    deltas.set(flow.sourceId, (deltas.get(flow.sourceId) ?? 0) - amount);
+    deltas.set(
+      flow.destinationId,
+      (deltas.get(flow.destinationId) ?? 0) + amount,
+    );
   }
 
   return settlements.map((settlement) => {
