@@ -136,7 +136,7 @@ function clamp01(value: number): number {
  * industrial; a city may decline when it loses transport links).
  */
 export function computeSpecialization(
-  world: LivingWorld,
+  _world: LivingWorld,
   settlement: SettlementState,
 ): Specialization | null {
   const industry = familyLevel(settlement, "industry");
@@ -414,7 +414,10 @@ export function applyBilateralTrade(
       familyLevel(left, "commerce") + familyLevel(right, "commerce");
     if (marketLevel <= 0) continue;
 
-    const availableCapacity = Math.max(0, edge.capacity - edge.used);
+    const availableCapacity = Math.max(
+      0,
+      Math.floor(edge.capacity - edge.used),
+    );
     const distanceFactor = Math.max(1, edge.distance / 100);
     const tradeCapacity = Math.min(
       availableCapacity,
