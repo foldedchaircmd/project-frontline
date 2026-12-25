@@ -2,8 +2,8 @@ import { emptyStock, setResource } from "@frontline/core/living/Buildings";
 import {
   advanceEconomyMonth,
   applyBilateralTrade,
-  computeProsperityFactors,
   applyPopulationMigration,
+  computeProsperityFactors,
   updatePopulation,
 } from "@frontline/core/living/Economy";
 import {
@@ -768,5 +768,101 @@ describe("trade-driven prosperity", () => {
       result.find((settlement) => settlement.id === foreignImporter.id)
         ?.resources.materials,
     ).toBe(foreignImporter.resources.materials);
+  });
+});
+
+
+describe("national population movement", () => {
+  it("does not move residents across a national border", () => {
+    const initial = createLivingWorld();
+    const first = initial.settlements[0];
+    const foreign = initial.settlements.find(
+      (settlement) => settlement.nationId !== first?.nationId,
+    );
+    if (!first || !foreign) {
+      throw new Error("Expected two settlements from different nations.");
+    }
+
+    const source = {
+      ...first,
+      population: 10000,
+      foodStock: 100000,
+      housingCapacity: 20000,
+      prosperity: 0,
+    };
+    const destination = {
+      ...foreign,
+      population: 5000,
+      foodStock: 100000,
+      housingCapacity: 10000,
+      prosperity: 100,
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [source, destination],
+      network: {
+        ...initial.network,
+        edges: [
+          {
+            fromProvinceId: source.provinceId,
+            toProvinceId: destination.provinceId,
+            mode: "road",
+            distance: 1,
+            capacity: 500,
+            used: 0,
+            disrupted: false,
+          },
+        ],
+      },
+    };
+    const natural = [
+      updatePopulation(world, source),
+      updatePopulation(world, destination),
+    ];
+    const after = applyPopulationMigration(world, natural);
+
+    expect(after[0]?.population).toBe(natural[0]?.population);
+    expect(after[1]?.population).toBe(natural[1]?.population);
+  });
+});
+
+describe("transport mode separation", () => {
+  it("keeps road and rail paths on their matching edge types", () => {
+    const initial = createLivingWorld();
+    const network: TransportNetwork = {
+      ...initial.network,
+      edges: [
+        {
+          fromProvinceId: "A",
+          toProvinceId: "B",
+          mode: "rail",
+          distance: 1,
+          capacity: 400,
+          used: 0,
+          disrupted: false,
+        },
+        {
+          fromProvinceId: "A",
+          toProvinceId: "C",
+          mode: "road",
+          distance: 2,
+          capacity: 100,
+          used: 0,
+          disrupted: false,
+        },
+        {
+          fromProvinceId: "C",
+          toProvinceId: "B",
+          mode: "road",
+          distance: 2,
+          capacity: 100,
+          used: 0,
+          disrupted: false,
+        },
+      ],
+    };
+
+    expect(findRoute(network, "A", "B", "road")).toEqual(["A", "C", "B"]);
+    expect(findRoute(network, "A", "B", "rail")).toEqual(["A", "B"]);
   });
 });
