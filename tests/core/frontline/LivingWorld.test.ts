@@ -862,7 +862,6 @@ describe("transport mode separation", () => {
   });
 });
 
-
 describe("route-based convoy movement", () => {
   it("moves by route distance and renders along intermediate provinces", () => {
     const initial = createLivingWorld();
@@ -873,11 +872,7 @@ describe("route-based convoy movement", () => {
     }
 
     const middleProvince = "TEST-TRANSIT-MID";
-    const route = [
-      origin.provinceId,
-      middleProvince,
-      destination.provinceId,
-    ];
+    const route = [origin.provinceId, middleProvince, destination.provinceId];
     const shipment: SupplyShipment = {
       id: "route-distance-regression",
       mode: "truck",
@@ -967,7 +962,6 @@ describe("route-based convoy movement", () => {
     expect(middleSnapshot.convoys[0]?.y).toBe(0);
   });
 });
-
 
 describe("autonomous shipment rerouting", () => {
   it("reroutes a disrupted convoy on the next living-world tick", () => {
