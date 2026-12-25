@@ -174,10 +174,7 @@ function shipmentLegDistance(
     (node) => node.provinceId === toProvinceId,
   );
   if (fromNode && toNode) {
-    const distance = Math.hypot(
-      toNode.x - fromNode.x,
-      toNode.y - fromNode.y,
-    );
+    const distance = Math.hypot(toNode.x - fromNode.x, toNode.y - fromNode.y);
     if (Number.isFinite(distance) && distance > 0) return distance;
   }
   return 1;
@@ -208,20 +205,13 @@ export function advanceShipments(world: LivingWorld): LivingWorld {
 
     const speed = shipment.mode === "train" ? TRAIN_SPEED : TRUCK_SPEED;
     const lastRouteIndex = shipment.route.length - 1;
-    let routeIndex = Math.min(
-      lastRouteIndex,
-      Math.max(0, shipment.routeIndex),
-    );
+    let routeIndex = Math.min(lastRouteIndex, Math.max(0, shipment.routeIndex));
     let legProgress = Math.min(1, Math.max(0, shipment.progress));
     let remainingDistance = speed;
 
     // One tick may carry a fast train through more than one short province leg.
     while (routeIndex < lastRouteIndex && remainingDistance > 0) {
-      const legDistance = shipmentLegDistance(
-        world,
-        shipment,
-        routeIndex,
-      );
+      const legDistance = shipmentLegDistance(world, shipment, routeIndex);
       const distanceToNextProvince = legDistance * (1 - legProgress);
       if (remainingDistance + 1e-9 >= distanceToNextProvince) {
         remainingDistance = Math.max(
