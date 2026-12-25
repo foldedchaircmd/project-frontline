@@ -672,6 +672,7 @@ export function createLivingWorld(): LivingWorld {
       housingCapacity,
       foodStock: resources.food,
       resources,
+      tradeVolume: 0,
       prosperity: seed.tier >= 2 ? 50 + seed.tier * 5 : 25,
       prosperityFactors: {
         trade: 0.5,
