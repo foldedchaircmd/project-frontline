@@ -263,9 +263,7 @@ export function applyPopulationMigration(
     const requestedTotal = requestedBySource.get(flow.sourceId) ?? 0;
     const monthlyLimit = Math.floor(source.population * 0.01);
     const scale =
-      requestedTotal > 0
-        ? Math.min(1, monthlyLimit / requestedTotal)
-        : 0;
+      requestedTotal > 0 ? Math.min(1, monthlyLimit / requestedTotal) : 0;
     const amount = Math.floor(flow.requested * scale);
     if (amount === 0) continue;
 
@@ -281,8 +279,7 @@ export function applyPopulationMigration(
       0,
       settlement.population + (deltas.get(settlement.id) ?? 0),
     );
-    const foodAvailable =
-      settlement.foodStock >= foodConsumption(population);
+    const foodAvailable = settlement.foodStock >= foodConsumption(population);
     const manpower = Math.round(population * 0.12 * (foodAvailable ? 1 : 0.5));
     const jobs =
       familyLevel(settlement, "industry") * 80 +
@@ -354,10 +351,7 @@ function consumeUpkeep(settlement: SettlementState): SettlementState {
   resources = setResource(
     resources,
     "food",
-    Math.max(
-      0,
-      resources.food - foodConsumption(settlement.population),
-    ),
+    Math.max(0, resources.food - foodConsumption(settlement.population)),
   );
 
   for (const building of settlement.buildings) {
@@ -465,20 +459,11 @@ export function applyBilateralTrade(
       Math.ceil(destinationReserve - destinationFood),
     );
     const payment = Math.max(0, Math.floor(destination.resources.materials));
-    const amount = Math.min(
-      surplus,
-      deficit,
-      tradeCapacity,
-      payment,
-    );
+    const amount = Math.min(surplus, deficit, tradeCapacity, payment);
     if (amount <= 0) continue;
 
     const sourceResources = setResource(
-      setResource(
-        source.resources,
-        "food",
-        source.resources.food - amount,
-      ),
+      setResource(source.resources, "food", source.resources.food - amount),
       "materials",
       source.resources.materials + amount,
     );
