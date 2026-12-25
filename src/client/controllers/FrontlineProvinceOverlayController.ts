@@ -4,7 +4,10 @@ import {
 } from "@frontline/core/BeneluxProjection";
 import {
   advanceFrontlineTick,
+  cancelRegimentOrder,
   createLowCountriesWorld,
+  issueDefendOrder,
+  issueHoldOrder,
   issueMoveOrder,
 } from "@frontline/core/FrontlineWorld";
 import { emptyStock } from "@frontline/core/living/Buildings";
@@ -29,6 +32,10 @@ import {
   MapPrimaryClickEvent,
   MapSecondaryClickEvent,
 } from "../InputHandler";
+import {
+  FrontlineRegimentPanel,
+  type RegimentPanelCommand,
+} from "../components/FrontlineRegimentPanel";
 import { MapRenderer } from "../render/gl";
 import { TransformHandler } from "../TransformHandler";
 import { GameView } from "../view";
@@ -135,6 +142,8 @@ function pixelContext(context: CanvasRenderingContext2D): PixelCanvasContext {
 }
 
 export class FrontlineProvinceOverlayController implements Controller {
+  private regimentPanel: FrontlineRegimentPanel | null = null;
+  private moveMode = false;
   private disposed = false;
   private image: ImageBitmap | null = null;
   private canvas: HTMLCanvasElement | null = null;
@@ -162,6 +171,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     }
 
     this.disposed = false;
+    this.moveMode = false;
     this.frontlineWorld = createLowCountriesWorld();
     this.livingWorld = createLivingWorld();
     this.regimentSupplies = new Map(
@@ -183,6 +193,8 @@ export class FrontlineProvinceOverlayController implements Controller {
       return () => undefined;
     }
 
+    this.mountRegimentPanel();
+
     this.unsubscribeMapClicks = [
       this.eventBus.on(MapPrimaryClickEvent, (event) =>
         this.onMapPrimaryClick(event),
@@ -199,6 +211,9 @@ export class FrontlineProvinceOverlayController implements Controller {
 
     return () => {
       this.disposed = true;
+      this.regimentPanel?.remove();
+      this.regimentPanel = null;
+      this.moveMode = false;
       this.renderRevision++;
       this.view.setFrontlineOverlay(null);
       this.image?.close();
@@ -235,6 +250,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     for (const regiment of advanced.regiments) {
       this.regimentSupplies.set(regiment.id, regiment.supply);
     }
+    this.refreshRegimentPanel();
 
     // Simulation remains at 10 Hz; full-map canvas/texture refreshes at 5 Hz.
     const now = performance.now();
@@ -273,14 +289,22 @@ export class FrontlineProvinceOverlayController implements Controller {
 
     if (!nearest) return;
     this.selectedRegimentId = nearest.regimentId;
+    this.moveMode = false;
     event.handled = true;
+    this.refreshRegimentPanel();
     this.renderCurrentState();
   }
 
   private onMapSecondaryClick(event: MapSecondaryClickEvent): void {
     const world = this.frontlineWorld;
     const regimentId = this.selectedRegimentId;
-    if (!world || !regimentId || this.disposed || this.game.inSpawnPhase()) {
+    if (
+      !this.moveMode ||
+      !world ||
+      !regimentId ||
+      this.disposed ||
+      this.game.inSpawnPhase()
+    ) {
       return;
     }
 
@@ -299,13 +323,91 @@ export class FrontlineProvinceOverlayController implements Controller {
       geographic.longitude,
       geographic.latitude,
     );
-    if (!province) return;
+    if (!province) {
+      this.setRegimentPanelMessage("No province at that map position.");
+      return;
+    }
 
     const result = issueMoveOrder(world, regimentId, province.id);
-    if (!result.ok) return;
+    if (!result.ok) {
+      const messages: Record<typeof result.error, string> = {
+        "regiment-not-found": "Formation no longer exists.",
+        "province-not-found": "Unknown destination province.",
+        "destination-not-friendly": "Orders require a friendly province.",
+        "no-friendly-route": "No friendly route reaches that province.",
+      };
+      this.setRegimentPanelMessage(messages[result.error]);
+      return;
+    }
 
     this.frontlineWorld = result.world;
+    this.moveMode = false;
     event.handled = true;
+    this.refreshRegimentPanel();
+    this.renderCurrentState();
+  }
+
+  private mountRegimentPanel(): void {
+    const panel = document.createElement(
+      "frontline-regiment-panel",
+    ) as FrontlineRegimentPanel;
+    panel.onCommand = (command) => this.handleRegimentPanelCommand(command);
+    this.regimentPanel = panel;
+    document.body.append(panel);
+    this.refreshRegimentPanel();
+  }
+
+  private refreshRegimentPanel(): void {
+    const panel = this.regimentPanel;
+    if (!panel) return;
+
+    const regiment = this.frontlineWorld?.regiments.find(
+      (item) => item.id === this.selectedRegimentId,
+    );
+    panel.regiment = regiment ?? null;
+    panel.supply = regiment
+      ? this.regimentSupplies.get(regiment.id) ?? initialRegimentSupply()
+      : null;
+    panel.moveMode = this.moveMode;
+    panel.hidden = regiment === undefined;
+  }
+
+  private setRegimentPanelMessage(message: string): void {
+    if (!this.regimentPanel) return;
+    this.regimentPanel.message = message;
+    this.regimentPanel.requestUpdate();
+  }
+
+  private handleRegimentPanelCommand(
+    command: RegimentPanelCommand,
+  ): void {
+    const world = this.frontlineWorld;
+    const regimentId = this.selectedRegimentId;
+    if (!world || !regimentId || this.disposed) return;
+
+    switch (command) {
+      case "move":
+        this.moveMode = !this.moveMode;
+        this.regimentPanel!.message = "";
+        break;
+      case "hold":
+        this.frontlineWorld = issueHoldOrder(world, regimentId);
+        this.moveMode = false;
+        this.regimentPanel!.message = "";
+        break;
+      case "defend":
+        this.frontlineWorld = issueDefendOrder(world, regimentId);
+        this.moveMode = false;
+        this.regimentPanel!.message = "";
+        break;
+      case "cancel":
+        this.frontlineWorld = cancelRegimentOrder(world, regimentId);
+        this.moveMode = false;
+        this.regimentPanel!.message = "";
+        break;
+    }
+
+    this.refreshRegimentPanel();
     this.renderCurrentState();
   }
 
