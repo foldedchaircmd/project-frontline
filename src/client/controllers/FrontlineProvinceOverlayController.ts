@@ -134,6 +134,8 @@ export class FrontlineProvinceOverlayController implements Controller {
   private livingWorld: ReturnType<typeof createLivingWorld> | null = null;
   private regimentSupplies = new Map<string, RegimentSupply>();
   private renderRevision = 0;
+  private lastRenderAtMs = Number.NEGATIVE_INFINITY;
+  private readonly renderIntervalMs = 200;
 
   constructor(
     private readonly game: GameView,
@@ -177,6 +179,7 @@ export class FrontlineProvinceOverlayController implements Controller {
       this.frontlineWorld = null;
       this.livingWorld = null;
       this.regimentSupplies.clear();
+      this.lastRenderAtMs = Number.NEGATIVE_INFINITY;
     };
   }
 
@@ -202,7 +205,11 @@ export class FrontlineProvinceOverlayController implements Controller {
       this.regimentSupplies.set(regiment.id, regiment.supply);
     }
 
-    this.renderCurrentState(advanced.regiments);
+    // Simulation remains at 10 Hz; full-map canvas/texture refreshes at 5 Hz.
+    const now = performance.now();
+    if (now - this.lastRenderAtMs >= this.renderIntervalMs) {
+      this.renderCurrentState(advanced.regiments);
+    }
   }
 
   private renderCurrentState(
@@ -217,6 +224,7 @@ export class FrontlineProvinceOverlayController implements Controller {
     const canvas = this.canvas;
     const world = this.livingWorld;
     if (!context || !canvas || !world || this.disposed) return;
+    this.lastRenderAtMs = performance.now();
 
     context.clearRect(0, 0, canvas.width, canvas.height);
     drawProvinceBorders(context, canvas.width, canvas.height);
