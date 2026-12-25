@@ -206,7 +206,7 @@ describe("supply shipment lifecycle", () => {
 });
 
 describe("population migration", () => {
-  it("moves residents between connected settlements without duplication", () => {
+  it("conserves population during connected-settlement migration", () => {
     const initial = createLivingWorld();
     const first = initial.settlements[0];
     const second = initial.settlements[1];
@@ -1037,5 +1037,42 @@ describe("autonomous shipment rerouting", () => {
     expect(rerouted?.routeIndex).toBe(0);
     expect(rerouted?.progress).toBe(0);
     expect(rerouted?.totalProgress).toBe(0);
+  });
+});
+
+
+describe("local depot replenishment", () => {
+  it("transfers co-located settlement stock directly into its depot", () => {
+    const initial = createLivingWorld();
+    const originalDepot = initial.depots[0];
+    if (!originalDepot) throw new Error("Expected a starting supply depot.");
+    const originalSettlement = initial.settlements.find(
+      (settlement) => settlement.id === originalDepot.settlementId,
+    );
+    if (!originalSettlement) {
+      throw new Error("Expected the depot's local settlement.");
+    }
+
+    const settlement = {
+      ...originalSettlement,
+      resources: setResource(emptyStock(), "military", 120),
+      foodStock: 0,
+    };
+    const depot = {
+      ...originalDepot,
+      stockpile: emptyStock(),
+    };
+    const world: LivingWorld = {
+      ...initial,
+      settlements: [settlement],
+      depots: [depot],
+      shipments: [],
+    };
+
+    const result = planSupplyShipments(world);
+
+    expect(result.shipments).toHaveLength(0);
+    expect(result.depots[0]?.stockpile.military).toBe(120);
+    expect(result.settlements[0]?.resources.military).toBe(0);
   });
 });

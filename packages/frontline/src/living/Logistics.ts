@@ -311,12 +311,41 @@ export function planSupplyShipments(world: LivingWorld): LivingWorld {
     if (!settlement) continue;
 
     const demand = demandForDepot(depot);
-    const shortfall = demand - totalStock(depot.stockpile);
-    if (shortfall <= 0) continue;
+    const depotStock = totalStock(depot.stockpile);
+    const shortfall = demand - depotStock;
+    const availableCapacity = Math.max(0, depot.capacity - depotStock);
+    const deliveryBudget = Math.min(shortfall, availableCapacity);
+    if (deliveryBudget <= 0) continue;
     if ((activeBySettlement.get(depot.settlementId) ?? 0) >= 2) continue;
 
     const source = findSource(nextWorld, depot, settlement);
     if (!source) continue;
+
+    // A settlement and depot in the same province share a local stock point.
+    // Transfer directly; a one-node route is not a moving shipment.
+    if (source.id === settlement.id) {
+      const cargo = buildCargo(source, deliveryBudget, deliveryBudget);
+      if (totalStock(cargo) <= 0) continue;
+      const updatedSource = {
+        ...source,
+        resources: subtractCost(source.resources, cargo),
+        foodStock: Math.max(0, source.foodStock - cargo.food),
+      };
+      const updatedDepot = {
+        ...depot,
+        stockpile: addResources(depot.stockpile, cargo),
+      };
+      nextWorld = {
+        ...nextWorld,
+        settlements: nextWorld.settlements.map((item) =>
+          item.id === source.id ? updatedSource : item,
+        ),
+        depots: nextWorld.depots.map((item) =>
+          item.id === depot.id ? updatedDepot : item,
+        ),
+      };
+      continue;
+    }
 
     const mode = chooseMode(
       nextWorld.network,
@@ -329,11 +358,11 @@ export function planSupplyShipments(world: LivingWorld): LivingWorld {
       depot.provinceId,
       mode,
     );
-    if (!route) continue;
+    if (!route || route.length < 2) continue;
 
     const vehicle = vehicleForRoute(mode);
-    const capacity = capacityFor(vehicle);
-    const cargo = buildCargo(source, shortfall, capacity);
+    const capacity = Math.min(capacityFor(vehicle), deliveryBudget);
+    const cargo = buildCargo(source, deliveryBudget, capacity);
     if (totalStock(cargo) <= 0) continue;
 
     const shipment: SupplyShipment = {
