@@ -423,18 +423,31 @@ function findSource(
     return own;
   }
   const connected = world.settlements
-    .filter(
-      (source) =>
-        source.id !== settlement.id &&
-        source.nationId === depot.nationId &&
-        world.network.edges.some(
-          (edge) =>
-            (edge.fromProvinceId === settlement.provinceId &&
-              edge.toProvinceId === source.provinceId) ||
-            (edge.toProvinceId === settlement.provinceId &&
-              edge.fromProvinceId === source.provinceId),
-        ),
-    )
+    .filter((source) => {
+      if (
+        source.id === settlement.id ||
+        source.nationId !== depot.nationId ||
+        totalStock(source.resources) <= 100
+      ) {
+        return false;
+      }
+
+      // A source can be several provinces away. Only consider it when a
+      // complete, undisturbed route of one transport mode reaches the depot.
+      const mode = chooseMode(
+        world.network,
+        source.provinceId,
+        settlement.provinceId,
+      );
+      return (
+        findRoute(
+          world.network,
+          source.provinceId,
+          settlement.provinceId,
+          mode,
+        ) !== null
+      );
+    })
     .sort((a, b) => totalStock(b.resources) - totalStock(a.resources));
   return connected[0] ?? null;
 }
