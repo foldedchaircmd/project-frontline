@@ -1,7 +1,9 @@
+import { createSimulationClock, type SimulationClock } from "./clock";
+
 export interface InitialSimulationState {
   readonly seed: number;
   readonly theatreId: null;
-  readonly tick: 0;
+  readonly clock: SimulationClock;
 }
 
 export function createInitialState(seed = 1): InitialSimulationState {
@@ -12,6 +14,6 @@ export function createInitialState(seed = 1): InitialSimulationState {
   return Object.freeze({
     seed,
     theatreId: null,
-    tick: 0,
+    clock: createSimulationClock(),
   });
 }
